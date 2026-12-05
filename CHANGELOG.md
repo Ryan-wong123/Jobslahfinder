@@ -10,6 +10,8 @@
   for the new product.
 - Removed `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/TASKS.md`; their content now lives only in the Spec Kit
   files under `specs/001-job-search-companion/` (spec, plan, data model, contracts, tasks).
+- Switched Spec Kit from PowerShell to bash scripts (`.specify/scripts/bash/`) so Linux and cloud sessions can run
+  it, and added `.claude/settings.json` that blanks AI commit and pull request attribution (per `AGENTS.md` 10.1).
 - No application code has changed yet; implementation follows `specs/001-job-search-companion/tasks.md`.
   `docs/deploymentarchitecture.md` is untouched.
 
