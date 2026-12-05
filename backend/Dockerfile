@@ -15,6 +15,7 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
 
 COPY requirements.lock ./
 RUN python -m pip install --no-cache-dir --upgrade pip setuptools \
+    && find /usr/local/lib -path '*/ensurepip/_bundled/setuptools-*.whl' -delete \
     && python -m pip install --no-cache-dir --require-hashes -r requirements.lock
 
 COPY app ./app
