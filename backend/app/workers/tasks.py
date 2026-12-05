@@ -1,3 +1,4 @@
+import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from sqlalchemy import select
@@ -11,10 +12,26 @@ from app.services.resumes import run_resume_extraction
 from app.services.scraping import ScrapingError, run_scraper_for_source
 
 
-MAX_WEEKLY_SCRAPE_WORKERS = 3
+logger = logging.getLogger(__name__)
+
+# Each live scrape drives a headless Chromium inside a memory/PID-limited
+# container. Running several at once exhausts it and fails every source, so the
+# weekly run scrapes one source at a time.
+MAX_WEEKLY_SCRAPE_WORKERS = 1
+# Live browser scrapes legitimately run for several minutes; the global Celery
+# limits (540s/600s) were killing them. Keep hard limits below the broker
+# visibility timeout (3600s) to avoid duplicate redelivery.
+SCRAPE_TASK_SOFT_LIMIT_SECONDS = 900
+SCRAPE_TASK_HARD_LIMIT_SECONDS = 960
+WEEKLY_SCRAPE_SOFT_LIMIT_SECONDS = 3300
+WEEKLY_SCRAPE_HARD_LIMIT_SECONDS = 3420
 
 
-@celery_app.task(name="app.workers.tasks.run_pending_scraping")
+@celery_app.task(
+    name="app.workers.tasks.run_pending_scraping",
+    soft_time_limit=SCRAPE_TASK_SOFT_LIMIT_SECONDS,
+    time_limit=SCRAPE_TASK_HARD_LIMIT_SECONDS,
+)
 def run_pending_scraping():
     with SessionLocal() as db:
         run = db.scalar(select(ScrapingRun).where(ScrapingRun.status == ScrapingRunStatus.PENDING.value)
@@ -28,6 +45,7 @@ def run_pending_scraping():
             run_scraper_for_source(db, source=source, existing_run=run)
         except Exception:
             from app.services.scraping import fail_scraping_run
+            logger.exception("Pending scraping run %s failed unexpectedly", run.id)
             db.rollback()
             fail_scraping_run(db, run=run)
 
@@ -46,7 +64,11 @@ def healthcheck() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@celery_app.task(name="app.workers.tasks.run_mock_scraper")
+@celery_app.task(
+    name="app.workers.tasks.run_mock_scraper",
+    soft_time_limit=SCRAPE_TASK_SOFT_LIMIT_SECONDS,
+    time_limit=SCRAPE_TASK_HARD_LIMIT_SECONDS,
+)
 def run_mock_scraper(source_id: int) -> dict[str, int | str]:
     with SessionLocal() as db:
         source = db.get(JobSource, source_id)
@@ -56,7 +78,11 @@ def run_mock_scraper(source_id: int) -> dict[str, int | str]:
         return {"status": run.status, "source_id": source_id, "scraping_run_id": run.id}
 
 
-@celery_app.task(name="app.workers.tasks.run_weekly_scraping")
+@celery_app.task(
+    name="app.workers.tasks.run_weekly_scraping",
+    soft_time_limit=WEEKLY_SCRAPE_SOFT_LIMIT_SECONDS,
+    time_limit=WEEKLY_SCRAPE_HARD_LIMIT_SECONDS,
+)
 def run_weekly_scraping() -> dict[str, int | list[dict[str, int | str]]]:
     with SessionLocal() as db:
         sources = list(

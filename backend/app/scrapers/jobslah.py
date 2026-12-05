@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import time
 from pathlib import Path
@@ -49,7 +50,20 @@ def ensure_scraper_dependencies() -> None:
         raise RuntimeError("JobsLah scraper dependencies are not installed: " + ", ".join(missing))
 
 
+def chromium_executable_path() -> str | None:
+    configured_path = os.getenv("CHROME_BIN") or os.getenv("CHROMIUM_BIN")
+    if configured_path and Path(configured_path).exists():
+        return configured_path
+    for candidate in ("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"):
+        if Path(candidate).exists():
+            return candidate
+    return None
+
+
 def chrome_driver_path() -> str | None:
+    configured_path = os.getenv("CHROMEDRIVER_PATH")
+    if configured_path and Path(configured_path).exists():
+        return configured_path
     for candidate in ("/usr/bin/chromedriver", "/usr/local/bin/chromedriver"):
         if Path(candidate).exists():
             return candidate
@@ -69,6 +83,9 @@ def create_driver():
     options.add_argument(
         "--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
     )
+    chromium_path = chromium_executable_path()
+    if chromium_path:
+        options.binary_location = chromium_path
     driver_path = chrome_driver_path()
     service = Service(driver_path) if driver_path else Service(ChromeDriverManager().install())
     return webdriver.Chrome(service=service, options=options)
