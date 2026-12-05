@@ -42,7 +42,8 @@ visible within 20 s (SC-002); add-a-job flow under 30 s (SC-001)
 (SC-005); AI input capped (posting text 20,000 chars, profile summary 4,000 chars); no new always-on service
 
 **Scale/Scope**: Student-scale: hundreds of users, up to a few thousand applications each at the extreme; about
-14 new endpoints groups, 8 new tables, 8 new frontend pages
+7 new endpoint groups (applications, fit checks, drafts, interview prep, routine, guidance, AI consent), 10 new
+tables, about 9 new frontend pages
 
 ## Constitution Check
 
@@ -55,7 +56,7 @@ visible within 20 s (SC-002); add-a-job flow under 30 s (SC-001)
 | III Drafts and Suggestions Only | AI output labelled, editable, never submitted | PASS | PASS: every AI response carries `is_suggestion: true`; no outbound submit endpoint |
 | IV Untrusted Content | Delimited prompts, caps, plain-text rendering, no server-side fetch | PASS | PASS: R-05 prompt envelope; React text rendering only; URL validated by syntax only |
 | V Test-Backed Changes | Tests per endpoint for validation, auth, ownership | PASS | PASS: per-router test files listed in Project Structure |
-| VI Simplicity and Reuse | No new service; remove more than is added | PASS | PASS: net services drop from 9 to 6; zero new dependencies |
+| VI Simplicity and Reuse | No new service; remove more than is added | PASS | PASS: net services drop from 9 to 7; zero new dependencies |
 
 Result: all gates pass; Complexity Tracking is empty.
 
@@ -89,6 +90,7 @@ backend/
     │   ├── interview_prep.py   # questions, practice answers, negotiation notes
     │   ├── routine.py          # weekly goal, streak, check-ins, nudge preference
     │   ├── guidance.py         # guide topics (public read), roadmaps/salary trends stay in roadmaps.py
+    │   ├── ai_consent.py       # GET/PUT /me/ai-consent (grant, withdraw, status)
     │   ├── admin.py            # users, audit logs, health, guidance management (jobs/scraping removed)
     │   └── (jobs.py, activity.py recommendation parts removed in phase 6)
     ├── models/
@@ -103,7 +105,7 @@ backend/
     │   ├── interview_prep.py
     │   ├── routine.py          # streak and progress maths
     │   └── ai_gateway.py       # single place that builds delimited, capped prompts
-    ├── workers/tasks.py        # + send_due_reminders, weekly_nudges (beat); − scraping tasks
+    ├── workers/tasks.py        # + send_due_reminders, weekly_nudges, warn_and_delete_inactive_accounts (beat); − scraping tasks
     └── tests/                  # one file per router + test_migration_0012.py + test_no_outbound.py
 
 frontend/src/app/
@@ -121,6 +123,15 @@ infra/  # scraper-proxy (Squid) and scraper worker removed from compose files in
 
 **Structure Decision**: Keep the existing `backend/` + `frontend/` + `infra/` layout and add new modules beside
 the current ones. Nothing new is created at the top level; this honours Principle VI.
+
+## Approved Guide Link Hosts
+
+Guide topics (`guidance_items.official_url`) may link only to these exact hosts (https): `mom.gov.sg`,
+`www.mom.gov.sg`, `stats.mom.gov.sg`, `cpf.gov.sg`, `www.cpf.gov.sg`, `iras.gov.sg`, `www.iras.gov.sg`,
+`swda.gov.sg`, `www.swda.gov.sg`, `workforcesingapore.gov.sg`, `www.wsg.gov.sg`, `skillsfuture.gov.sg`,
+`www.skillsfuture.gov.sg`, `singstat.gov.sg`, `www.singstat.gov.sg`, `tal.sg`, `www.tal.sg`. Added by owner decision:
+`swda.gov.sg` (Workforce Singapore now redirects there) and `tal.sg` (TAFEP, not a `.gov.sg` host). Any other host
+needs a plan amendment.
 
 ## Delivery Phases
 

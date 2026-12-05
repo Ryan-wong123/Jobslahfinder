@@ -8,6 +8,16 @@
 
 **Input**: User description: "Revamp the website into a Job Search Companion that does not scrape any third-party site. Users bring their own jobs and the site makes the job search easier, less stressful and more effective."
 
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: Should users consent before their pasted job text or resume details are sent to the outside AI service? → A: Yes. One-time consent at first AI use, stored per user and withdrawable in settings; AI features stay off until the user agrees.
+- Q: Should wellbeing check-ins be kept out of backups? → A: No. They stay in the normal encrypted backups, and the privacy notice states the backup retention period after which a deleted account's data is gone from backups.
+- Q: Who writes the Singapore job-search guide before publishing? → A: In-house original summaries linking to official sources; each topic shows a last-reviewed date and a "general information, not legal or financial advice" notice; the owner reviews every topic before it is published and at least yearly after.
+- Q: Should follow-up reminder emails be on by default? → A: No. In-app reminders are always on; email is opt-in, offered with a tick box the first time the user marks a job Applied, and changeable in settings.
+- Q: How long are applications and notes kept if the user stops signing in? → A: 12 months without a sign-in triggers a warning email; the account and all its data are deleted 30 days later if there is still no sign-in.
+
 ## User Scenarios & Testing *(mandatory)*
 
 People searching for work in Singapore juggle many postings across many sites, lose track of what they
@@ -184,6 +194,8 @@ each appears as an application with its drafts and history, owned by the same us
 - A resume profile has no skills: the fit check explains why it cannot compare and suggests next steps.
 - A pasted posting tries to instruct the assistant ("ignore previous instructions"): it is treated as content
   only and does not change behaviour.
+- A user has not given, or has withdrawn, AI consent: AI actions explain why they are unavailable and offer the
+  consent step; the deterministic fit match and ranking still work.
 - A user deletes their account: all their applications, notes, drafts, fit checks, check-ins and goals are
   deleted with it.
 - A reminder falls due while the user is offline: it is shown the next time they sign in and is not lost.
@@ -236,6 +248,8 @@ each appears as an application with its drafts and history, owned by the same us
 - **FR-015**: Users MUST be able to set a weekly application goal and view progress and a streak.
 - **FR-016**: Users MUST be able to record an optional check-in (a simple rating and an optional note) and view
   or delete their own check-ins.
+- **FR-037**: Reminders MUST always appear in the product. Reminder emails MUST be off by default and sent only to
+  users who opted in (offered the first time the user marks a job Applied, and changeable in settings at any time).
 - **FR-017**: Users MUST be able to turn wellbeing nudges off; reminders the user explicitly set MUST still be
   delivered.
 - **FR-018**: Nudge and reminder wording MUST be supportive and MUST NOT shame or pressure the user.
@@ -246,6 +260,10 @@ each appears as an application with its drafts and history, owned by the same us
   sources, without reproducing official text.
 - **FR-020**: Existing career roadmaps and salary trends MUST remain available.
 - **FR-021**: Guidance MUST state it is general information and not legal or financial advice.
+- **FR-036**: Every guide topic MUST show its last-reviewed date, MUST NOT be published until the owner has reviewed
+  it (a topic with no review date cannot be published), and MUST be re-reviewed at least once every 12 months
+  (topics past due MUST be flagged to administrators). Guide topics MAY link only to an explicit list of approved
+  official hosts, which is maintained in the plan.
 
 **Accounts, privacy and safety (carried forward)**
 
@@ -263,10 +281,21 @@ each appears as an application with its drafts and history, owned by the same us
   changing or deleting applications, generating drafts, admin actions) MUST be audit logged without recording
   full resume text, posting text or prompts.
 - **FR-028**: AI features MUST be rate limited per user and MUST send only the data needed for the task.
-- **FR-029**: Deleting an account MUST delete all of the user's data across every feature.
+- **FR-029**: Deleting an account MUST delete all of the user's data across every feature from live storage
+  immediately; copies in encrypted backups MUST expire within the backup retention period (14 days, set by
+  `BACKUP_RETENTION_DAYS`; off-box copies MUST use the same period), a restore MUST be followed by re-deleting any
+  account deleted since the backup was taken, and the privacy notice MUST state the period.
+- **FR-035**: Before the first AI feature runs for a user, the system MUST show a plain-language notice of what data
+  is sent to the outside AI service and obtain the user's consent; consent MUST be stored per user with its date,
+  MUST be withdrawable in settings at any time, and no AI request MUST be made for a user without current consent.
+  Non-AI features (tracker, notes, reminders, deterministic fit matching, routine, guide) MUST work without consent.
 
 **Administration**
 
+- **FR-038**: An account with no sign-in for 12 months MUST be sent a warning email stating the deletion date; if
+  there is still no sign-in 30 days after the warning, the system MUST delete the account and all its data exactly
+  as in FR-029. Any sign-in after the warning MUST cancel the deletion. Each warning and deletion MUST be audit
+  logged without personal content.
 - **FR-030**: Administrators MUST be able to view and activate or deactivate users, view audit logs and see
   platform health, with every admin action logged.
 - **FR-031**: Administrators MUST NOT be able to read a user's notes, posting text, resume text, drafts or
@@ -311,6 +340,7 @@ each appears as an application with its drafts and history, owned by the same us
   changes assistant behaviour in 100% of tested cases.
 - **SC-008**: After the change, the system runs comfortably on the current single small server, with at least 1 GB
   of memory free in normal use.
+- **SC-010**: 0 requests are sent to the AI service for users without current consent, in 100% of tested cases.
 - **SC-009**: Users who enable follow-up reminders report that they "rarely forget to follow up" in at least 70% of
   survey responses.
 
@@ -319,13 +349,16 @@ each appears as an application with its drafts and history, owned by the same us
 - Target users are job seekers in Singapore who already use other sites to find jobs.
 - The product does not discover or recommend jobs from outside what the user supplies; "fit" and "ranking" only
   apply to the user's own tracked jobs.
-- Reminders are delivered in the product and, using the existing email capability, by email; the user can
-  disable email.
-- Data retention: user data is kept until the user deletes it or their account; account deletion removes it all.
+- Old job recommendations are retired together with job browsing; only saved jobs, cover letters and application
+  history are carried over (FR-034).
+- Reminders are always delivered in the product and, for users who opted in (FR-037), by email using the existing
+  email capability.
+- Data retention: user data is kept while the account is active; it is deleted when the user deletes it, or after
+  12 months of inactivity plus a 30-day warning period (FR-038).
 - Existing resume extraction, two-factor sign-in, audit logging, roadmaps and salary trends are reused unchanged.
 - Dates use Singapore time by default.
 - Mobile layout is supported, but a native mobile app is out of scope.
 - Notes for admins: admins manage users, health, audit logs and guidance, but never see private user content.
 - Open questions for the owner (defaults chosen, change if wrong): whether MyCareersFuture's official
-  partner or open-data route is pursued later; whether the Singapore guide is written in-house or reviewed by a
-  career professional; whether check-in data should be excluded from backups.
+  partner or open-data route is pursued later, and whether the Singapore guide is written in-house or reviewed by
+  a career professional.

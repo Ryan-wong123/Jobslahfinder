@@ -23,8 +23,9 @@ All Technical Context items were resolved from the existing repository and the u
 
 - **Decision**: Two migrations. 0012 is additive: create new tables and backfill from `saved_jobs`,
   `cover_letters` and `application_history` joined to `job_postings`, keeping the old tables intact. 0013 is
-  destructive and runs only in the retirement phase after verification. Supersedes the aborting guard in 0011
-  semantics: 0011 only removed rows for discontinued portals.
+  destructive and runs only in the retirement phase after verification. Migration 0011 (already merged) only
+  removed rows for the discontinued FastJobs and JobStreet portals and aborts if any user-owned row still
+  references them; 0012 and 0013 build on that state.
 - **Rationale**: Reversible until 0013; counts can be compared before and after (test_migration_0012).
 - **Alternatives**: One big migration (rejected: no rollback point); manual export and import (rejected: error
   prone).
@@ -60,7 +61,8 @@ All Technical Context items were resolved from the existing repository and the u
 
 - **Decision**: Celery beat task `send_due_reminders` every 15 minutes finds applications whose
   `follow_up_at <= now` and `follow_up_sent_at IS NULL`, writes an `application_events` row and queues an email
-  through the existing mail outbox if the user has email reminders on. A weekly task `weekly_nudges` (Monday
+  through the existing mail outbox only if the user opted in to reminder email (FR-037; off by default, offered the
+  first time a job is marked Applied). A weekly task `weekly_nudges` (Monday
   09:00 Singapore time) sends one supportive summary to users with nudges on and a goal set. Reminders the user
   set are independent of the nudge switch (FR-017).
 - **Rationale**: Reuses beat and the outbox; no new infrastructure; idempotent via `follow_up_sent_at`.
@@ -91,8 +93,9 @@ All Technical Context items were resolved from the existing repository and the u
 
 - **Decision**: Store guide topics as `guidance_items` rows (kind: `guide`, `roadmap`, `salary_trend` reserved;
   existing roadmap and salary trend tables remain untouched in v1). Each guide item has an original summary,
-  `official_url` (https, allowlist of `*.gov.sg` plus named agencies such as `cpf.gov.sg`, `mom.gov.sg`,
-  `iras.gov.sg`, `workforcesingapore.gov.sg`), a `last_reviewed_on` date and a `published` flag. Admin can edit,
+  `official_url` (https, exact-host allowlist defined in plan.md "Approved Guide Link Hosts"), a
+  `last_reviewed_on` date, a computed re-review due date (12 months later) and a `published` flag that cannot be set
+  without a review date. Draft summaries live in `content/guide-drafts.md` for owner review before publishing. Admin can edit,
   publish and unpublish; the first batch is seeded by migration from in-house text.
 - **Rationale**: FR-019 to FR-021, FR-032; linking avoids copying official text; review date keeps content honest.
 - **Alternatives**: Static markdown in the frontend (rejected: admin cannot manage it, FR-032).
@@ -111,6 +114,29 @@ All Technical Context items were resolved from the existing repository and the u
   Account deletion removes live rows immediately; backups age out under the existing retention (documented in the
   privacy notes). If the owner decides to exclude check-ins, move them to a separate table dump later.
 - **Rationale**: Simplicity; the backup is already encrypted and access-restricted.
+
+## R-13 AI consent
+
+- **Decision**: A `user_ai_consents` row per user records the notice version, `consented_at` and `withdrawn_at`.
+  `ai_gateway` refuses every call (HTTP 403 `{"detail":"AI consent required"}`) unless a current, non-withdrawn
+  consent for the current notice version exists, so no code path can reach the provider without it. Non-AI features
+  and the deterministic fit match never call the gateway. Withdrawal stops future calls; existing drafts and
+  results stay visible to the owner and can be deleted by them. A material notice change bumps the version and
+  requires re-consent.
+- **Rationale**: FR-035, SC-010, PDPA transparency; enforcing at the single gateway makes it testable.
+- **Alternatives**: per-endpoint checks (rejected: easy to miss one); per-request consent (rejected by the owner).
+
+## R-14 Inactive account deletion
+
+- **Decision**: Beat task `warn_and_delete_inactive_accounts` runs daily. Users whose `last_login_at` is older than
+  12 months and `inactivity_warned_at IS NULL` get a warning email and `inactivity_warned_at = now()`. Users warned
+  more than 30 days ago whose `last_login_at` is still older than the warning are deleted through the same account
+  deletion service as FR-029. A sign-in clears `inactivity_warned_at`. Admin accounts are never auto-deleted.
+  Deactivated accounts follow the same rule. If no valid address exists the account is deleted after the 30 days
+  without email. Audit events: `account.inactivity_warned`, `account.inactivity_deleted` (no personal content).
+  Sign-in means a completed login (password and any two-factor); password reset or API use does not count.
+- **Rationale**: FR-038, PDPA retention limitation; reuses existing deletion.
+- **Alternatives**: no purge (rejected by the owner); purge without warning (rejected).
 
 ## R-12 Rate limits
 

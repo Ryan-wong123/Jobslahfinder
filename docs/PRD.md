@@ -51,9 +51,9 @@ Requirements FR-001 to FR-034 and acceptance scenarios are in the spec; this tab
 | Fit check and ranking | FR-008 to FR-010 |
 | Drafts | FR-011, FR-012 |
 | Interview preparation | FR-013, FR-014 |
-| Routine and wellbeing | FR-015 to FR-018 |
-| Guidance | FR-019 to FR-021 |
-| Accounts, privacy and safety | FR-022 to FR-029 |
+| Routine and wellbeing | FR-015 to FR-018, FR-037 (email reminders are opt-in) |
+| Guidance | FR-019 to FR-021, FR-036 (review dates) |
+| Accounts, privacy and safety | FR-022 to FR-029, FR-035 (AI consent), FR-038 (inactivity deletion) |
 | Administration | FR-030 to FR-032 |
 | Retirement and migration | FR-033, FR-034 |
 
@@ -86,8 +86,9 @@ executes (SC-007).
 | Data loss in migration | Additive migration first, verification gate, destructive step last, backup before deploy |
 | Wellbeing content causes harm | Supportive wording, optional, link to official support resources; not medical advice |
 | MyCareersFuture partner or open-data route | Owner decision later; not planned for v1 |
-| Guide authorship (in-house or reviewed) | Default in-house with review dates; owner may add professional review |
-| Check-ins in backups | Default: included in encrypted backups; owner may exclude |
+| Guide authorship | Decided: in-house summaries, owner review before publishing, review date shown, re-review every 12 months (FR-036) |
+| Check-ins in backups | Decided: kept in encrypted backups; 14-day backup retention stated in the privacy notice (FR-029) |
+| AI consent, email opt-in, inactivity | Decided: consent before first AI use (FR-035); reminder email opt-in (FR-037); 12-month inactivity warning then deletion after 30 days (FR-038) |
 
 ## 8. Release plan
 

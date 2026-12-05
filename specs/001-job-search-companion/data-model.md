@@ -105,7 +105,8 @@ The two columns satisfy Story 3 scenario 2: the original generation is kept and 
 | user_id | int FK users, cascade | unique |
 | target_per_week | smallint NOT NULL | CHECK 1..50 |
 | nudges_enabled | boolean NOT NULL default true | wellbeing nudges only (FR-017) |
-| email_reminders_enabled | boolean NOT NULL default true | follow-up emails |
+| email_reminders_enabled | boolean NOT NULL default **false** | follow-up emails; opt-in (FR-037) |
+| email_opt_in_prompted | boolean NOT NULL default false | set true once the first-Applied prompt has been shown |
 | week_starts_on | smallint NOT NULL default 1 | Monday |
 | created_at, updated_at | timestamptz | |
 
@@ -131,14 +132,65 @@ to 0 with neutral wording (FR-018).
 | title | varchar(160) | |
 | summary | text | original text, max 4,000 |
 | official_url | varchar(2048) | https, host allowlist enforced in the schema |
-| last_reviewed_on | date | |
-| published | boolean default false | |
+| last_reviewed_on | date NULL | set by the owner at review; `next_review_due` = this + 12 months, computed |
+| published | boolean default false | CHECK `NOT published OR last_reviewed_on IS NOT NULL` (FR-036) |
 | created_at, updated_at | timestamptz | |
 
 Not user-owned; readable by any signed-in user when `published`, writable by `ADMIN` only, every write audited.
 
+### user_ai_consents
+| Column | Type | Notes |
+|--------|------|-------|
+| id | int PK | |
+| user_id | int FK users, cascade | unique |
+| notice_version | varchar(20) NOT NULL | version of the consent notice accepted |
+| consented_at | timestamptz NOT NULL | |
+| withdrawn_at | timestamptz NULL | non-null means consent withdrawn |
+| created_at, updated_at | timestamptz | |
+
+Consent is current when `withdrawn_at IS NULL` and `notice_version` equals the live notice version (FR-035, R-13).
+
+## Columns added to existing tables
+
+| Table.column | Type | Purpose |
+|--------------|------|---------|
+| users.inactivity_warned_at | timestamptz NULL | FR-038: when the 12-month inactivity warning was sent; cleared on sign-in |
+| users.migration_notice_dismissed_at | timestamptz NULL | Story 7: the user dismissed the "where did my saved jobs go" notice |
+
+Existing `users.last_login_at` is the inactivity clock (R-14).
+
+## Constrained field index (cite in tasks as `data-model.md Entity.field`)
+
+| Entity.field | Constraint |
+|--------------|------------|
+| applications.title, applications.company | varchar(200) NOT NULL, trimmed |
+| applications.link_url | varchar(2048) NULL, https only |
+| applications.link_key, applications.dedupe_key | char(64) |
+| applications.posting_text | text NULL, max 20,000 |
+| applications.location, applications.salary_text | varchar(120) NULL |
+| applications.source_label | varchar(80) NULL |
+| applications.status | enum application_status NOT NULL |
+| application_events.body | varchar(2000) NULL |
+| fit_checks.match_ratio | numeric(4,3) NOT NULL, 0.000 to 1.000 |
+| fit_checks.matched_skills, missing_skills | jsonb NOT NULL, at most 50 items |
+| fit_checks.suggestions | jsonb NULL, at most 5 items |
+| drafts.prompt_label | varchar(300) NULL |
+| drafts.generated_text, drafts.edited_text | text, max 8,000 |
+| interview_preps.questions | jsonb NOT NULL, at most 10 items |
+| interview_preps.negotiation_notes | text NULL, max 4,000 |
+| practice_answers.answer_text, feedback_text | text, max 4,000 |
+| weekly_goals.target_per_week | smallint NOT NULL, 1 to 50 |
+| weekly_goals.email_reminders_enabled | boolean NOT NULL, default false |
+| check_ins.rating | smallint NOT NULL, 1 to 5 |
+| check_ins.note | varchar(1000) NULL |
+| guidance_items.slug | varchar(80) UNIQUE |
+| guidance_items.title | varchar(160) |
+| guidance_items.summary | text, max 4,000 |
+| guidance_items.official_url | varchar(2048), https and approved host |
+| user_ai_consents.notice_version | varchar(20) NOT NULL |
+
 ## Tables retained unchanged
-`users`, `sessions`, `password_reset_tokens`, `user_profiles`, `resumes`, `resume_extractions`,
+`users` (plus the two added columns above), `sessions`, `password_reset_tokens`, `user_profiles`, `resumes`, `resume_extractions`,
 `email_change_tokens`, `email_deliveries`, `audit_logs`, `job_role_roadmaps`.
 
 ## Tables retired in migration 0013
@@ -147,7 +199,7 @@ Not user-owned; readable by any signed-in user when `published`, writable by `AD
 
 ## Migration sequence
 
-1. **0012 (additive)**: create enums and the nine tables above; create indexes; seed `guidance_items` as
+1. **0012 (additive)**: create enums and the ten tables above, and add the two `users` columns; create indexes; seed `guidance_items` as
    unpublished drafts; backfill `applications`, `application_events` and `drafts` from the old tables:
    - one `applications` row per `saved_jobs` row, same `user_id`, `status = SAVED`, title, company, link and text
      copied from the matched `job_postings` row, `migrated_from_job_id` set;

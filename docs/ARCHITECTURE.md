@@ -64,7 +64,11 @@ There is no flow from the system to any job site or user-supplied URL.
 
 - **Add application**: validate, normalise link, check duplicate, insert application and event, audit.
 - **Reminder**: beat runs every 15 minutes, selects due unsent reminders, writes event, queues email through the
-  outbox if enabled, sets `follow_up_sent_at` (idempotent).
+  outbox only if the user opted in (off by default), sets `follow_up_sent_at` (idempotent).
+- **AI consent**: every AI call goes through `ai_gateway`, which refuses unless the user has current consent for the
+  live notice version (403 `AI consent required`); non-AI features never call it.
+- **Inactive accounts**: a daily beat task warns users after 12 months without sign-in and deletes the account 30
+  days later if there is still no sign-in, reusing the account deletion service.
 - **Fit check**: load own application and own profile, deterministic match; optional AI suggestions through
   `ai_gateway`; save derived results only.
 - **Draft**: build minimal profile summary, call `ai_gateway`, store `generated_text`; edits go to `edited_text`.
@@ -75,7 +79,7 @@ There is no flow from the system to any job site or user-supplied URL.
 
 Authoritative definition: `specs/001-job-search-companion/data-model.md`. Tables: `applications`,
 `application_events`, `fit_checks`, `drafts`, `interview_preps`, `practice_answers`, `weekly_goals`, `check_ins`,
-`guidance_items` (new); `users`, `sessions`, `password_reset_tokens`, `user_profiles`, `resumes`,
+`guidance_items`, `user_ai_consents` (new), plus `users.inactivity_warned_at` and `users.migration_notice_dismissed_at`; `users`, `sessions`, `password_reset_tokens`, `user_profiles`, `resumes`,
 `resume_extractions`, `email_change_tokens`, `email_deliveries`, `audit_logs`, `job_role_roadmaps` (retained).
 Retired by migration 0013: `job_postings`, `job_sources`, `scraping_runs`, `saved_jobs`, `recommendations`,
 `cover_letters`, `application_history`.

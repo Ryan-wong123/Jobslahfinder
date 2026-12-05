@@ -22,7 +22,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 ## Phase 1: Setup
 
-- [ ] T001 Create branch work plan: confirm `pivot-spec-kit` is merged or rebased before coding; no code change
+- [ ] T001 Create a working branch from `main` (which now contains the specs and docs) for implementation, and confirm the baseline test suite and CI are green before any change
 - [ ] T002 [P] Add enums `ApplicationStatus`, `EventKind`, `DraftKind`, `GuidanceKind` in `backend/app/models/enums.py`
 - [ ] T003 [P] Add backend config entries (AI caps, rate limits, reminder interval) in `backend/app/core/config.py` and `.env.example` (placeholders only)
 - [ ] T004 [P] Add `backend/app/tests/test_no_outbound.py` that fails when HTTP-client or browser-automation imports appear outside the AI and mail client modules (R-04, SC-005)
@@ -31,15 +31,18 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T005 Create models `Application`, `ApplicationEvent`, `FitCheck`, `Draft`, `InterviewPrep`, `PracticeAnswer` in `backend/app/models/application.py`
-- [ ] T006 [P] Create models `WeeklyGoal`, `CheckIn` in `backend/app/models/routine.py` and `GuidanceItem` in `backend/app/models/guidance.py`; export all in `backend/app/models/__init__.py`
-- [ ] T007 Write additive migration `backend/alembic/versions/0012_companion_additive.py` creating the nine tables, CHECK constraints and indexes from data-model.md, and seeding unpublished guidance drafts
+- [ ] T005 Create models `Application`, `ApplicationEvent`, `FitCheck`, `Draft`, `InterviewPrep`, `PracticeAnswer` in `backend/app/models/application.py`, implementing every constraint listed for these entities in data-model.md "Constrained field index" (for example `applications.title`, `applications.posting_text`, `fit_checks.match_ratio`, `drafts.generated_text`, `practice_answers.answer_text`)
+- [ ] T006 [P] Create models `WeeklyGoal`, `CheckIn` in `backend/app/models/routine.py`, `GuidanceItem` in `backend/app/models/guidance.py` and `UserAiConsent` in `backend/app/models/consent.py`; add `users.inactivity_warned_at` and `users.migration_notice_dismissed_at` to `backend/app/models/account.py`; export all in `backend/app/models/__init__.py`; implement data-model.md `weekly_goals.target_per_week`, `weekly_goals.email_reminders_enabled` (default false), `check_ins.rating`, `check_ins.note`, `guidance_items.slug`, `guidance_items.summary`, `guidance_items.official_url` and `user_ai_consents.notice_version`
+- [ ] T007 Write additive migration `backend/alembic/versions/0012_companion_additive.py` creating the ten tables and the two `users` columns, with CHECK constraints (including `guidance_items` publish-needs-review-date) and indexes from data-model.md; it creates the empty guidance table only (content is seeded in T053)
 - [ ] T008 Add backfill to 0012 (saved_jobs, application_history, cover_letters into applications, events, drafts; user_id equality on every join; idempotent) per data-model.md
 - [ ] T009 [P] Implement `require_owned()` ownership helper and audit of `authz.denied` in `backend/app/security/ownership.py`
 - [ ] T010 [P] Implement URL validator (https only, no credentials, no private or loopback IP literals, 2,048 max, fragment stripped, SHA-256 `link_key`) in `backend/app/services/links.py`
 - [ ] T011 [P] Implement `ai_gateway` (delimited untrusted blocks, caps, JSON schema validation, metadata-only logging) in `backend/app/services/ai_gateway.py`
 - [ ] T012 [P] Add companion rate-limit presets using the existing Redis limiter in `backend/app/security/rate_limit.py`
 - [ ] T013 Register new routers in `backend/app/main.py`; add new audit event names to `backend/app/services/audit.py`
+- [ ] T069 Implement AI consent: `backend/app/services/ai_consent.py`, router `backend/app/api/ai_consent.py` (`GET/PUT /me/ai-consent`), and a hard check in `ai_gateway` that raises 403 `AI consent required` unless current, non-withdrawn consent for the current notice version exists (FR-035, research R-13); audit `ai_consent.grant` and `ai_consent.withdraw`
+- [ ] T070 [P] Tests `backend/app/tests/test_ai_consent.py`: no provider request without consent (SC-010), grant, withdraw, stale notice version, re-consent after version bump, non-AI features and deterministic fit still work, ownership of consent row, audit entries contain no content
+- [ ] T071 [P] Frontend consent dialog shown at first AI use and a settings toggle in `frontend/src/app/account/` using `frontend/src/lib/consent.ts`; the notice states what data is sent, to which kind of provider and why
 - [ ] T014 [P] Tests: `backend/app/tests/test_migration_0012.py` (per-user counts, no cross-user rows, idempotent rerun), `test_ownership.py`, `test_links.py`, `test_ai_gateway.py` (delimiters, caps, injection text stays inside the data block, no prompt logging)
 
 **Checkpoint**: schema, helpers and tests green; old routes still work.
@@ -54,11 +57,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 ### Tests (write first, confirm failing)
 - [ ] T015 [P] [US1] `backend/app/tests/test_applications_api.py`: create, list filters and pagination limits, board, update, delete cascade, note add, 422 on bad enum or oversize, 401, foreign id returns 404 plus `authz.denied` audit
 - [ ] T016 [P] [US1] `backend/app/tests/test_application_duplicates.py`: same link, same title and company, 409 then confirmed create
-- [ ] T017 [P] [US1] `backend/app/tests/test_application_reminders.py`: Applied schedules +7 days, user override, terminal statuses clear reminder, idempotent send, email honours `email_reminders_enabled`
+- [ ] T017 [P] [US1] `backend/app/tests/test_application_reminders.py`: Applied schedules +7 days, user override, terminal statuses clear reminder, idempotent send, email is sent only when the user opted in (`email_reminders_enabled` defaults to false) and the in-app reminder is always created
 - [ ] T018 [P] [US1] `backend/app/tests/test_application_hostile_text.py`: markup, script and injection phrases round-trip as data
 
 ### Implementation
-- [ ] T019 [P] [US1] Pydantic schemas in `backend/app/schemas/applications.py` (enums, trims, length limits, no `extra` fields)
+- [ ] T019 [P] [US1] Pydantic schemas in `backend/app/schemas/applications.py` mirroring data-model.md `applications.title`, `applications.company`, `applications.link_url`, `applications.posting_text`, `applications.location`, `applications.salary_text`, `applications.source_label`, `applications.status` and `application_events.body` (enums, trims, length limits, no `extra` fields)
 - [ ] T020 [US1] Service `backend/app/services/applications.py`: create, update, status transitions, dedupe keys, event writing, transactions
 - [ ] T021 [US1] Router `backend/app/api/applications.py` implementing contracts/api.md Applications table with audit events
 - [ ] T022 [US1] Celery beat tasks `send_due_reminders` (every 15 min) in `backend/app/workers/tasks.py` and `celery_app.py`; reminder email template using the mail outbox
@@ -66,6 +69,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [ ] T024 [P] [US1] Frontend `applications/new/page.tsx` (paste text, link, manual entry; duplicate warning dialog) and `applications/[id]/page.tsx` (details, notes, timeline, interview date, reminder)
 - [ ] T025 [US1] Frontend API client `frontend/src/lib/applications.ts`; render all untrusted text as text nodes only; external link shown with warning before opening
 - [ ] T026 [US1] Make `/board` the signed-in home and update navigation in `frontend/src/app/layout.tsx`
+- [ ] T072 [US1] First-Applied email opt-in prompt: the first time a user marks a job Applied, show a tick box "email me this reminder" (unticked), save `email_opt_in_prompted` and `email_reminders_enabled`; test that the prompt appears once and that declining sends no email (FR-037)
 
 **Checkpoint**: Story 1 works alone and is demonstrable.
 
@@ -78,7 +82,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 - [ ] T027 [US7] Run migration 0012 against a restored copy of production data and record per-user before and after counts in `docs/MIGRATION_NOTES.md` (no personal data)
 - [ ] T028 [P] [US7] Tests that migrated applications appear through the Story 1 API for the owning user only
-- [ ] T029 [US7] Frontend notice on first visit after migration explaining where saved jobs and cover letters went (dismissible, stored per user)
+- [ ] T029 [US7] Frontend notice on first visit after migration explaining where saved jobs and cover letters went and that old recommendations are retired; dismissal stored in `users.migration_notice_dismissed_at` via `PATCH /me` (`dismiss_migration_notice`)
 
 ---
 
@@ -87,7 +91,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Independent test**: quickstart Q-5.
 
 - [ ] T030 [P] [US2] Tests `backend/app/tests/test_fit_checks_api.py`: success, no profile 409, no text 409, ranking own jobs only, unranked list, rate limit on suggestions, AI down returns deterministic result
-- [ ] T031 [P] [US2] Schemas `backend/app/schemas/fit.py`
+- [ ] T031 [P] [US2] Schemas `backend/app/schemas/fit.py` mirroring data-model.md `fit_checks.matched_skills`, `fit_checks.missing_skills`, `fit_checks.suggestions` and `fit_checks.match_ratio`
 - [ ] T032 [US2] Service `backend/app/services/fit.py`: deterministic skill matching reusing the resume extractor's skill list; optional AI suggestions via `ai_gateway` (max 5)
 - [ ] T033 [US2] Router `backend/app/api/fit_checks.py` per contract; audit `fit_check.run` and `fit_check.rank`
 - [ ] T034 [P] [US2] Frontend fit panel on the application page and ranking view `frontend/src/app/applications/ranking/page.tsx`; label every result as a suggestion
@@ -99,7 +103,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Independent test**: quickstart Q-6.
 
 - [ ] T035 [P] [US3] Tests `backend/app/tests/test_drafts_api.py`: generate both kinds, `generated_text` never changes on edit, ownership, rate limit, AI failure stores nothing final, no submit route exists
-- [ ] T036 [P] [US3] Schemas `backend/app/schemas/drafts.py`
+- [ ] T036 [P] [US3] Schemas `backend/app/schemas/drafts.py` mirroring data-model.md `drafts.prompt_label`, `drafts.generated_text` and `drafts.edited_text`
 - [ ] T037 [US3] Service `backend/app/services/drafts.py` using `ai_gateway` with minimal profile summary
 - [ ] T038 [US3] Router `backend/app/api/drafts.py`; audit `draft.generate`, `draft.edit`, `draft.delete`
 - [ ] T039 [P] [US3] Frontend drafts panel with editor, copy button and suggestion label; no send or submit control
@@ -111,7 +115,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Independent test**: quickstart Q-8.
 
 - [ ] T040 [P] [US4] Tests `backend/app/tests/test_interview_prep_api.py`: bounded questions, practice feedback, salary-figure post-check, ownership, rate limit, refresh behaviour
-- [ ] T041 [P] [US4] Schemas `backend/app/schemas/interview_prep.py`
+- [ ] T041 [P] [US4] Schemas `backend/app/schemas/interview_prep.py` mirroring data-model.md `interview_preps.questions`, `interview_preps.negotiation_notes`, `practice_answers.answer_text` and `practice_answers.feedback_text`
 - [ ] T042 [US4] Service `backend/app/services/interview_prep.py` (question generation, feedback, negotiation notes with general-guidance guardrail)
 - [ ] T043 [US4] Router `backend/app/api/interview_prep.py`; audit events per contract
 - [ ] T044 [P] [US4] Frontend prep panel (questions, answer box, feedback, negotiation notes)
@@ -123,7 +127,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Independent test**: quickstart Q-10.
 
 - [ ] T045 [P] [US5] Tests `backend/app/tests/test_routine_api.py`: goal bounds, progress, streak reset wording, check-in rate limit, private check-ins, delete, nudges off blocks nudge but not follow-up reminders
-- [ ] T046 [P] [US5] Schemas `backend/app/schemas/routine.py`
+- [ ] T046 [P] [US5] Schemas `backend/app/schemas/routine.py` mirroring data-model.md `weekly_goals.target_per_week`, `weekly_goals.email_reminders_enabled`, `check_ins.rating` and `check_ins.note`
 - [ ] T047 [US5] Service `backend/app/services/routine.py` (computed progress and streak in Singapore time)
 - [ ] T048 [US5] Router `backend/app/api/routine.py`; beat task `weekly_nudges` (Monday 09:00 SGT) with supportive wording reviewed against FR-018
 - [ ] T049 [P] [US5] Frontend `frontend/src/app/routine/page.tsx` (goal, progress, streak, check-in, nudge switches)
@@ -134,10 +138,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 **Independent test**: quickstart Q-11.
 
-- [ ] T050 [P] [US6] Tests `backend/app/tests/test_guidance_api.py`: only published shown, admin-only writes, URL host allowlist, audit on admin change
-- [ ] T051 [P] [US6] Schemas and service for guidance, with host allowlist (`cpf.gov.sg`, `mom.gov.sg`, `iras.gov.sg`, `workforcesingapore.gov.sg` and other `.gov.sg` hosts)
-- [ ] T052 [US6] Routers `backend/app/api/guidance.py` and admin guidance routes in `backend/app/api/admin.py`
-- [ ] T053 [US6] Write original summaries for notice periods, CPF, work passes and salary norms (in-house; mark `last_reviewed_on`); load via a seed migration and publish after owner review
+- [ ] T050 [P] [US6] Tests `backend/app/tests/test_guidance_api.py`: only published shown, admin-only writes, exact-host allowlist (including `swda.gov.sg` and `tal.sg`, rejecting other hosts), publishing without `last_reviewed_on` rejected (422), overdue flag after 12 months, audit on admin change
+- [ ] T051 [P] [US6] Schemas and service for guidance mirroring data-model.md `guidance_items.slug`, `title`, `summary`, `official_url`, with the exact-host allowlist from plan.md "Approved Guide Link Hosts"
+- [ ] T052 [US6] Routers `backend/app/api/guidance.py` and admin guidance routes in `backend/app/api/admin.py`, including `overdue` filtering and `next_review_due`
+- [ ] T053 [US6] Seed the five guide topics from `specs/001-job-search-companion/content/guide-drafts.md` (notice-periods, cpf-basics, work-passes, salary-norms, job-seeker-support) through a seed migration as unpublished; the owner reviews each topic against its official page, sets `last_reviewed_on`, then publishes (FR-036)
+- [ ] T073 [US6] Admin page listing guide topics with an "overdue for review" badge and a "mark reviewed" action (FR-036)
 - [ ] T054 [P] [US6] Frontend `frontend/src/app/guide/page.tsx` and topic page, plus nav links to existing roadmaps and salary trends; show the "general information, not advice" notice; admin guidance page under `frontend/src/app/admin/`
 
 ---
@@ -159,8 +164,8 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 ## Phase 11: Documentation, hardening and polish
 
-- [ ] T063 [P] Rewrite `README.md` features and architecture overview for the Companion
-- [ ] T064 [P] Rewrite `AGENTS.md` and `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section), `docs/TASKS.md` and `CHANGELOG.md` from this spec, plan and tasks; leave `docs/deploymentarchitecture.md` for T062
+- [~] T063 [P] Rewrite `README.md` features and architecture overview for the Companion (top sections done in the pivot branch; operations sections after "Prerequisites" still describe the legacy scraper stack)
+- [~] T064 [P] (drafted in the pivot branch; update again when design changes) Rewrite `AGENTS.md` and `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section), `docs/TASKS.md` and `CHANGELOG.md` from this spec, plan and tasks; leave `docs/deploymentarchitecture.md` for T062
 - [ ] T065 [P] Review `docs/DEPLOYMENT.md`, `DEPLOYMENT_COMMANDS.md`, `security-hardening.md`, `infra/ci/security-checks.md` and `infra/security/README.md` for scraper references and fix them
 - [ ] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
 - [ ] T067 Run every scenario in quickstart.md (Q-1 to Q-14) and record the results; tick corresponding boxes only now
@@ -168,8 +173,22 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 ---
 
+## Phase 12: Account lifecycle, privacy and measurement (added after clarify and analyze)
+
+- [ ] T074 Implement `warn_and_delete_inactive_accounts` in `backend/app/workers/tasks.py` and `backend/app/services/inactivity.py` (FR-038, research R-14): 12 months since `users.last_login_at` sends a warning email and sets `users.inactivity_warned_at`; 30 days later with no sign-in the account is deleted through the existing account deletion service; admin accounts are never auto-deleted; audit `account.inactivity_warned` and `account.inactivity_deleted`
+- [ ] T075 [P] Tests `backend/app/tests/test_inactivity.py`: warning at 12 months, no early warning, sign-in clears warning, deletion only after 30 days, undeliverable address, deactivated and admin accounts, all user-owned rows removed, audit entries without personal content
+- [ ] T076 [P] Tests `backend/app/tests/test_account_deletion_cascade.py`: every new user-owned table (applications, events, fit checks, drafts, interview preps, practice answers, weekly goals, check-ins, AI consents) is empty for a deleted user; add a documented post-restore re-deletion procedure to `docs/DEPLOYMENT.md` and note the 14-day backup retention (FR-029)
+- [ ] T077 [P] Tests `backend/app/tests/test_admin_privacy.py`: no admin response contains posting text, notes, drafts, check-ins, resume text or prompts (FR-031, research R-10)
+- [ ] T078 [P] Performance smoke checks for SC-001 and SC-002 (add-a-job round trip, fit-check response time with a mocked provider) in `backend/app/tests/test_performance_smoke.py`
+- [ ] T079 Record SC-003 and SC-009 as post-launch measurements: add a short optional feedback prompt (no personal content stored) or document the manual survey method in `docs/PRD.md`
+- [ ] T080 Write the user-facing privacy notice (what is stored, AI consent text and version, 14-day backup retention, 12-month inactivity rule, deletion) as a page under `frontend/src/app/privacy/` and link it from registration and the consent dialog
+- [ ] T081 Review `specs/001-job-search-companion/checklists/security-privacy.md` item by item, fix or record a decision for every unchecked item, and tick it only after review
+
+---
+
 ## Dependencies and order
 
+- T069 to T071 (AI consent) must be done before any AI task: US2 suggestions, US3, US4.
 - Phase 1 then Phase 2 block everything.
 - US1 (Phase 3) is the MVP; US7 depends on 0012 and US1 read APIs; US2, US3, US4 each depend on US1 only; US5 depends on US1 (applied dates); US6 is independent after Phase 2.
 - Phase 10 depends on US1 to US7 being live and the owner gate T055. Phase 11 documentation tasks T063 to T065 can start once the design is stable, but final numbers in T062 wait for Phase 10.

@@ -19,6 +19,17 @@ are not repeated here.
 - **Pagination**: `page` (1..10000, default 1), `page_size` (1..100, default 25); response
   `{items, page, page_size, total}`.
 
+## AI consent (`api/ai_consent.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `GET /me/ai-consent` | Status | Returns `{consented: bool, notice_version, current_notice_version, consented_at, withdrawn_at, notice_text}`. |
+| `PUT /me/ai-consent` | Grant or withdraw | Body: `{"consent": bool, "notice_version": "<current>"}`. Granting with a stale version: `409`. |
+
+Every AI route (fit suggestions, drafts, interview prep, practice feedback) returns
+`403 {"detail":"AI consent required"}` without current consent, and makes no provider request. Audit:
+`ai_consent.grant`, `ai_consent.withdraw`.
+
 ## Applications (`api/applications.py`)
 
 | Method and path | Purpose | Notes |
@@ -76,7 +87,7 @@ and a post-check enforce this. Audit: `interview_prep.generate`, `interview_prep
 | Method and path | Purpose | Notes |
 |-----------------|---------|-------|
 | `GET /routine` | Goal, current week progress, streak, preferences | Computed, not stored. |
-| `PUT /routine/goal` | Set goal and preferences | Body: `target_per_week` (1..50), `nudges_enabled`, `email_reminders_enabled`. |
+| `PUT /routine/goal` | Set goal and preferences | Body: `target_per_week` (1..50), `nudges_enabled`, `email_reminders_enabled` (default false; opt-in per FR-037), `email_opt_in_prompted`. |
 | `POST /routine/check-ins` | Record check-in | Body: `rating` (1..5), optional `note` (max 1000). Rate limited to 10 per day. |
 | `GET /routine/check-ins` | List own | Pagination. |
 | `DELETE /routine/check-ins/{id}` | Delete own | |
@@ -89,11 +100,17 @@ Audit: `routine.goal_set`, `checkin.create`, `checkin.delete`. Check-in notes ar
 |-----------------|---------|-------|
 | `GET /guidance` | List published topics | Signed-in users. Fields: `slug`, `title`, `summary`, `official_url`, `last_reviewed_on`, `disclaimer`. |
 | `GET /guidance/{slug}` | One topic | Unpublished: `404`. |
-| `GET /admin/guidance` | Admin list (all) | `ADMIN` only. |
-| `POST /admin/guidance` | Create | `ADMIN`; `official_url` must be https and on the allowlisted host list. |
-| `PATCH /admin/guidance/{id}` | Edit, publish, unpublish | `ADMIN`; audited as `admin.guidance_update`. |
+| `GET /admin/guidance` | Admin list (all) | `ADMIN` only. Each item includes `next_review_due` and `overdue` (bool); supports `?overdue=true`. |
+| `POST /admin/guidance` | Create | `ADMIN`; `official_url` must be https and on the host list in plan.md "Approved Guide Link Hosts". |
+| `PATCH /admin/guidance/{id}` | Edit, publish, unpublish, mark reviewed | `ADMIN`; body may set `last_reviewed_on`. Publishing without a review date: `422`. Audited as `admin.guidance_update`. |
 
 Existing `GET /roadmaps*` and salary-trend routes are unchanged.
+
+## Account lifecycle (worker, no HTTP route)
+
+Daily task `warn_and_delete_inactive_accounts` (FR-038, research R-14). Audit events `account.inactivity_warned` and
+`account.inactivity_deleted`. A completed sign-in clears the warning. `GET /me` additionally returns
+`migration_notice_dismissed` and `PATCH /me` accepts `dismiss_migration_notice: true`.
 
 ## Removed in the retirement phase
 
