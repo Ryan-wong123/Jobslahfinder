@@ -794,4 +794,4 @@ Browsers will warn about the certificate. Do not use this for a public site.
 ### Related documents
 
 `TASK.md` (checklist for finishing and verifying the deployment, for a local assistant session),
-`docs/security-hardening.md`, `docs/ARCHITECTURE.md`, `docs/TASKS.md`, `README.md`.
+`docs/security-hardening.md`, `specs/001-job-search-companion/plan.md`, `specs/001-job-search-companion/tasks.md`, `README.md`.

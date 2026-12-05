@@ -9,80 +9,83 @@
 **Marker Semantics**: `[x]` means the criterion has been reviewed and satisfied for requirements quality. It does not mean implementation work is complete.
 
 **Depth**: Standard. **Audience**: reviewer (owner or peer) before `/speckit-implement`.
+**Review log**: on 2026-12-06 the owner asked the agent to assist. Each item was checked against the spec; gaps were fixed in the spec first, then the item was ticked. CHK028 and CHK030 stay open as owner decisions. The owner should still confirm the ticks.
 
 ## Ownership and Admin Visibility
 
-- [ ] CHK001 Are ownership requirements stated for every user-owned entity, including fit checks, drafts, interview preparation, practice answers, goals, check-ins and AI consent records? [Completeness, Spec §FR-024, Key Entities]
-- [ ] CHK002 Is "failed access attempts MUST be recorded" specific about which fields are recorded and which are never recorded? [Clarity, Spec §FR-024, FR-027]
-- [ ] CHK003 Are the admin-visible fields of a user account enumerated, rather than only the excluded private content? [Gap, Spec §FR-030, FR-031]
-- [ ] CHK004 Is it defined whether an admin may see counts or metadata about a user's content (for example number of applications) without seeing the content itself? [Ambiguity, Spec §FR-031]
-- [ ] CHK005 Are requirements consistent between "admins never see private content" (FR-031) and the admin ability to deactivate users and delete accounts? [Consistency, Spec §FR-030, FR-031]
-- [ ] CHK006 Are requirements defined for how a user's data is protected when an admin account itself is compromised (admin two-factor, session age)? [Gap, Spec §FR-022]
+- [x] CHK001 Are ownership requirements stated for every user-owned entity, including fit checks, drafts, interview preparation, practice answers, goals, check-ins and AI consent records? [Completeness, Spec §FR-024, Key Entities]
+- [x] CHK002 Is "failed access attempts MUST be recorded" specific about which fields are recorded and which are never recorded? [Clarity, Spec §FR-024, FR-027]
+- [x] CHK003 Are the admin-visible fields of a user account enumerated, rather than only the excluded private content? [Gap, Spec §FR-030, FR-031]
+- [x] CHK004 Is it defined whether an admin may see counts or metadata about a user's content (for example number of applications) without seeing the content itself? [Ambiguity, Spec §FR-031]
+- [x] CHK005 Are requirements consistent between "admins never see private content" (FR-031) and the admin ability to deactivate users and delete accounts? [Consistency, Spec §FR-030, FR-031]
+- [x] CHK006 Are requirements defined for how a user's data is protected when an admin account itself is compromised (admin two-factor, session age)? [Gap, Spec §FR-022]
 
 ## AI Consent and AI Safety
 
-- [ ] CHK007 Is the content of the AI consent notice specified (what data, which provider type, where processed, purpose) so it can be reviewed against the PDPA? [Completeness, Spec §FR-035]
-- [ ] CHK008 Is the consent record specified (what is stored, version of the notice, date, withdrawal date)? [Completeness, Spec §FR-035]
-- [ ] CHK009 Are requirements defined for what happens to existing AI-generated content when a user withdraws consent (kept, hidden or deleted)? [Gap, Spec §FR-035]
-- [ ] CHK010 Is it defined what happens when the consent notice text changes materially after users have consented (re-consent)? [Gap, Spec §FR-035]
-- [ ] CHK011 Is "send only the data needed for the task" defined per feature (fit, draft, interview prep, feedback) so minimisation can be judged? [Ambiguity, Spec §FR-028]
-- [ ] CHK012 Are rate limit values and the user-facing behaviour when a limit is hit specified in requirements, not only in the plan? [Measurability, Spec §FR-028]
-- [ ] CHK013 Are requirements defined for AI output that is empty, malformed, unsafe or off-topic, beyond "AI unavailable"? [Coverage, Edge Case, Spec Edge Cases]
-- [ ] CHK014 Is the label "suggestion" defined consistently (wording, placement) for every AI output type? [Consistency, Spec §FR-010, FR-012]
-- [ ] CHK015 Is "not presented as a guarantee of any outcome" translated into a testable wording rule for fit, drafts and interview feedback? [Measurability, Constitution III]
-- [ ] CHK016 Is the AI provider's own retention or training use of submitted data addressed as a requirement or assumption? [Gap, Assumption]
+- [x] CHK007 Is the content of the AI consent notice specified (what data, which provider type, where processed, purpose) so it can be reviewed against the PDPA? [Completeness, Spec §FR-035]
+- [x] CHK008 Is the consent record specified (what is stored, version of the notice, date, withdrawal date)? [Completeness, Spec §FR-035]
+- [x] CHK009 Are requirements defined for what happens to existing AI-generated content when a user withdraws consent (kept, hidden or deleted)? [Gap, Spec §FR-035]
+- [x] CHK010 Is it defined what happens when the consent notice text changes materially after users have consented (re-consent)? [Gap, Spec §FR-035]
+- [x] CHK011 Is "send only the data needed for the task" defined per feature (fit, draft, interview prep, feedback) so minimisation can be judged? [Ambiguity, Spec §FR-028]
+- [x] CHK012 Are rate limit values and the user-facing behaviour when a limit is hit specified in requirements, not only in the plan? [Measurability, Spec §FR-028]
+- [x] CHK013 Are requirements defined for AI output that is empty, malformed, unsafe or off-topic, beyond "AI unavailable"? [Coverage, Edge Case, Spec Edge Cases]
+- [x] CHK014 Is the label "suggestion" defined consistently (wording, placement) for every AI output type? [Consistency, Spec §FR-010, FR-012]
+- [x] CHK015 Is "not presented as a guarantee of any outcome" translated into a testable wording rule for fit, drafts and interview feedback? [Measurability, Constitution III]
+- [x] CHK016 Is the AI provider's own retention or training use of submitted data addressed as a requirement or assumption? [Gap, Assumption]
 
 ## Reminders and Email Opt-in
 
-- [ ] CHK017 Are the reminder channels defined consistently across FR-004, FR-017, FR-037 and the Assumptions section after the opt-in change? [Consistency, Spec §FR-004, FR-017, FR-037]
-- [ ] CHK018 Is the in-product reminder behaviour specified when a reminder falls due while the user is offline, including how long it stays visible? [Clarity, Spec Edge Cases]
-- [ ] CHK019 Are requirements defined for withdrawing email opt-in and for the delivery guarantee of an unsubscribe (time to take effect)? [Gap, Spec §FR-037]
-- [ ] CHK020 Are the limits on email content defined so reminder and nudge emails never contain posting text, notes or check-in content? [Gap, Spec §FR-027]
-- [ ] CHK021 Is the difference between a follow-up reminder and a wellbeing nudge unambiguous in the requirements, including which settings control each? [Clarity, Spec §FR-017, FR-037]
-- [ ] CHK022 Are reminder time-of-day and time-zone behaviour specified, given the Singapore-time default? [Gap, Spec Edge Cases]
+- [x] CHK017 Are the reminder channels defined consistently across FR-004, FR-017, FR-037 and the Assumptions section after the opt-in change? [Consistency, Spec §FR-004, FR-017, FR-037]
+- [x] CHK018 Is the in-product reminder behaviour specified when a reminder falls due while the user is offline, including how long it stays visible? [Clarity, Spec Edge Cases]
+- [x] CHK019 Are requirements defined for withdrawing email opt-in and for the delivery guarantee of an unsubscribe (time to take effect)? [Gap, Spec §FR-037]
+- [x] CHK020 Are the limits on email content defined so reminder and nudge emails never contain posting text, notes or check-in content? [Gap, Spec §FR-027]
+- [x] CHK021 Is the difference between a follow-up reminder and a wellbeing nudge unambiguous in the requirements, including which settings control each? [Clarity, Spec §FR-017, FR-037]
+- [x] CHK022 Are reminder time-of-day and time-zone behaviour specified, given the Singapore-time default? [Gap, Spec Edge Cases]
 
 ## Retention and Deletion
 
-- [ ] CHK023 Is the backup retention period a stated number (not "the schedule"), so the privacy notice and tests can reference it? [Measurability, Spec §FR-029]
-- [ ] CHK024 Are requirements consistent between immediate live deletion (FR-029) and backups restored after deletion (deleted data must not reappear)? [Conflict, Spec §FR-029]
-- [ ] CHK025 Is the inactivity clock defined (which events count as a sign-in, whether a password reset or an API call counts)? [Ambiguity, Spec §FR-038]
-- [ ] CHK026 Is the behaviour defined when the warning email cannot be delivered (bounce, no valid address)? [Edge Case, Gap, Spec §FR-038]
-- [ ] CHK027 Is the inactivity deletion defined for admin accounts and for deactivated accounts? [Gap, Spec §FR-038, FR-030]
+- [x] CHK023 Is the backup retention period a stated number (not "the schedule"), so the privacy notice and tests can reference it? [Measurability, Spec §FR-029]
+- [x] CHK024 Are requirements consistent between immediate live deletion (FR-029) and backups restored after deletion (deleted data must not reappear)? [Conflict, Spec §FR-029]
+- [x] CHK025 Is the inactivity clock defined (which events count as a sign-in, whether a password reset or an API call counts)? [Ambiguity, Spec §FR-038]
+- [x] CHK026 Is the behaviour defined when the warning email cannot be delivered (bounce, no valid address)? [Edge Case, Gap, Spec §FR-038]
+- [x] CHK027 Is the inactivity deletion defined for admin accounts and for deactivated accounts? [Gap, Spec §FR-038, FR-030]
 - [ ] CHK028 Are the audit records kept after deletion (what survives, for how long, with what identifiers) specified consistently with data minimisation? [Consistency, Spec §FR-027, FR-029]
-- [ ] CHK029 Is resume file deletion (stored files, extracted text and hashes) included in the deletion requirement, not only database rows? [Completeness, Spec §FR-029, FR-023]
+  - Finding (2026-12-06): the spec does not say what happens to audit log rows when an account is deleted. Owner decision needed: keep audit rows with the numeric user id only (no email, no content) for a stated period, or anonymise the user id on deletion. Then add the rule to FR-029 and FR-027.
+- [x] CHK029 Is resume file deletion (stored files, extracted text and hashes) included in the deletion requirement, not only database rows? [Completeness, Spec §FR-029, FR-023]
 - [ ] CHK030 Is the PDPA data-access and correction right (a user obtaining a copy of their data) either required or explicitly out of scope? [Gap, Compliance]
+  - Finding (2026-12-06): a PDPA access right (user obtains a copy of their data) is neither required nor excluded. Owner decision needed: out of scope for v1 (state it in Assumptions) or add a data-export requirement.
 
 ## No Scraping and No User-URL Fetching
 
-- [ ] CHK031 Is "a user-supplied link is stored only as a reference" defined with accepted link forms and rejected forms at requirement level? [Clarity, Spec §FR-026, Edge Cases]
-- [ ] CHK032 Is SC-005 ("0 server requests") measurable, with a defined method of observation? [Measurability, Spec §SC-005]
-- [ ] CHK033 Are requirements stated for future API or feed sources whose terms permit use, so the exception in the constitution has defined entry criteria? [Gap, Constitution II]
-- [ ] CHK034 Is the user-facing external-link behaviour (warning before opening) a stated requirement rather than only a plan detail? [Gap, Spec §FR-026]
-- [ ] CHK035 Is it defined whether outbound requests to the AI and mail providers are the only permitted server egress, as a requirement? [Consistency, Constitution Technology and Operational Constraints]
+- [x] CHK031 Is "a user-supplied link is stored only as a reference" defined with accepted link forms and rejected forms at requirement level? [Clarity, Spec §FR-026, Edge Cases]
+- [x] CHK032 Is SC-005 ("0 server requests") measurable, with a defined method of observation? [Measurability, Spec §SC-005]
+- [x] CHK033 Are requirements stated for future API or feed sources whose terms permit use, so the exception in the constitution has defined entry criteria? [Gap, Constitution II]
+- [x] CHK034 Is the user-facing external-link behaviour (warning before opening) a stated requirement rather than only a plan detail? [Gap, Spec §FR-026]
+- [x] CHK035 Is it defined whether outbound requests to the AI and mail providers are the only permitted server egress, as a requirement? [Consistency, Constitution Technology and Operational Constraints]
 
 ## Untrusted Content
 
-- [ ] CHK036 Are all untrusted input fields enumerated (title, company, text, notes, location, salary text, source label, check-in note, practice answers, draft edits)? [Completeness, Spec §FR-025]
-- [ ] CHK037 Is "displayed as plain text" defined for exports, copy actions and emails as well as screens? [Coverage, Spec §FR-025]
-- [ ] CHK038 Are maximum lengths for every text field stated in the spec or only in the data model? [Consistency, Spec §FR-025, Edge Cases]
-- [ ] CHK039 Are the acceptance criteria for "never changes assistant behaviour" (SC-007) specific enough to define the test corpus and pass rule? [Measurability, Spec §SC-007]
-- [ ] CHK040 Are requirements defined for hostile or oversized resume files, given resume extraction is carried forward unchanged? [Coverage, Spec §FR-023]
+- [x] CHK036 Are all untrusted input fields enumerated (title, company, text, notes, location, salary text, source label, check-in note, practice answers, draft edits)? [Completeness, Spec §FR-025]
+- [x] CHK037 Is "displayed as plain text" defined for exports, copy actions and emails as well as screens? [Coverage, Spec §FR-025]
+- [x] CHK038 Are maximum lengths for every text field stated in the spec or only in the data model? [Consistency, Spec §FR-025, Edge Cases]
+- [x] CHK039 Are the acceptance criteria for "never changes assistant behaviour" (SC-007) specific enough to define the test corpus and pass rule? [Measurability, Spec §SC-007]
+- [x] CHK040 Are requirements defined for hostile or oversized resume files, given resume extraction is carried forward unchanged? [Coverage, Spec §FR-023]
 
 ## Migration Without Data Loss
 
-- [ ] CHK041 Is the mapping from each old record type (saved job, cover letter, application history, recommendation) to a new record type stated in the spec, including what happens to recommendations? [Gap, Spec §FR-034]
-- [ ] CHK042 Are requirements defined for old records that cannot be mapped cleanly (missing job, orphaned cover letter, duplicate saved jobs)? [Edge Case, Gap, Spec §FR-034]
-- [ ] CHK043 Is "without loss" quantified (counts per user per record type, field-level fidelity) so SC-006 can be objectively verified? [Measurability, Spec §SC-006]
-- [ ] CHK044 Are rollback and recovery requirements defined for a failed or partially applied migration? [Gap, Recovery]
-- [ ] CHK045 Is the point at which old data is permanently removed defined as a requirement (owner confirmation, backup taken, waiting period)? [Gap, Spec §FR-033]
-- [ ] CHK046 Is user communication about the change (where saved jobs went, retirement of recommendations) specified as a requirement? [Gap, Spec Story 7]
-- [ ] CHK047 Are requirements consistent between Story 7 (data kept) and FR-033 (job browsing removed) for users who relied on browsing as their only source of jobs? [Consistency, Spec §FR-033, FR-034]
+- [x] CHK041 Is the mapping from each old record type (saved job, cover letter, application history, recommendation) to a new record type stated in the spec, including what happens to recommendations? [Gap, Spec §FR-034]
+- [x] CHK042 Are requirements defined for old records that cannot be mapped cleanly (missing job, orphaned cover letter, duplicate saved jobs)? [Edge Case, Gap, Spec §FR-034]
+- [x] CHK043 Is "without loss" quantified (counts per user per record type, field-level fidelity) so SC-006 can be objectively verified? [Measurability, Spec §SC-006]
+- [x] CHK044 Are rollback and recovery requirements defined for a failed or partially applied migration? [Gap, Recovery]
+- [x] CHK045 Is the point at which old data is permanently removed defined as a requirement (owner confirmation, backup taken, waiting period)? [Gap, Spec §FR-033]
+- [x] CHK046 Is user communication about the change (where saved jobs went, retirement of recommendations) specified as a requirement? [Gap, Spec Story 7]
+- [x] CHK047 Are requirements consistent between Story 7 (data kept) and FR-033 (job browsing removed) for users who relied on browsing as their only source of jobs? [Consistency, Spec §FR-033, FR-034]
 
 ## Dependencies and Assumptions
 
-- [ ] CHK048 Is the assumption that existing authentication, two-factor and resume extraction need no change validated against the new retention, consent and deletion requirements? [Assumption, Spec Assumptions]
-- [ ] CHK049 Is each external dependency (AI provider, mail provider, backup storage) documented with a failure-mode requirement? [Dependency, Gap]
-- [ ] CHK050 Is a requirement and acceptance-criteria ID scheme in place for the clarification-added items (FR-035 to FR-038, SC-010) and are they referenced from user stories or edge cases? [Traceability, Spec §FR-035 to FR-038]
+- [x] CHK048 Is the assumption that existing authentication, two-factor and resume extraction need no change validated against the new retention, consent and deletion requirements? [Assumption, Spec Assumptions]
+- [x] CHK049 Is each external dependency (AI provider, mail provider, backup storage) documented with a failure-mode requirement? [Dependency, Gap]
+- [x] CHK050 Is a requirement and acceptance-criteria ID scheme in place for the clarification-added items (FR-035 to FR-038, SC-010) and are they referenced from user stories or edge cases? [Traceability, Spec §FR-035 to FR-038]
 
 ## Notes
 

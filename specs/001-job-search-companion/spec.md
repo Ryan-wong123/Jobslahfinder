@@ -196,6 +196,13 @@ each appears as an application with its drafts and history, owned by the same us
   only and does not change behaviour.
 - A user has not given, or has withdrawn, AI consent: AI actions explain why they are unavailable and offer the
   consent step; the deterministic fit match and ranking still work.
+- The AI service returns nothing, malformed or off-topic output: the user sees a retry message and nothing is saved
+  as a result.
+- The email service is unavailable: reminders still appear in the product and email is retried later.
+- An uploaded resume is malformed or hostile: it is rejected or handled safely and affects no other user.
+- A saved job or cover letter cannot be matched cleanly during the conversion (missing job, orphaned cover letter,
+  the same job saved twice): nothing is dropped; a missing job becomes a Saved application from the data that
+  remains, and duplicates become one application.
 - A user deletes their account: all their applications, notes, drafts, fit checks, check-ins and goals are
   deleted with it.
 - A reminder falls due while the user is offline: it is shown the next time they sign in and is not lost.
@@ -214,8 +221,9 @@ each appears as an application with its drafts and history, owned by the same us
   users MUST be able to change it at any time.
 - **FR-003**: Users MUST be able to add dated notes and an interview date to an application and see a timeline of
   changes.
-- **FR-004**: Setting an application to Applied MUST schedule a follow-up reminder, defaulting to 7 days later,
-  which the user can change or remove.
+- **FR-004**: Setting an application to Applied MUST schedule a follow-up reminder, defaulting to 7 days later at
+  09:00 Singapore time, which the user can change or remove. A reminder stays visible in the product until the
+  user dismisses it.
 - **FR-005**: The system MUST warn about a likely duplicate (same link, or same title and company) and MUST NOT
   create duplicates silently.
 - **FR-006**: Users MUST be able to search and filter their own applications by status, company and text, with
@@ -228,7 +236,9 @@ each appears as an application with its drafts and history, owned by the same us
 - **FR-008**: Users MUST be able to run a fit check for one application using their own resume profile and that
   application's text, producing matched skills, gaps and suggested resume edits.
 - **FR-009**: Users MUST be able to rank their own applications that have text by fit.
-- **FR-010**: Fit results MUST be labelled as suggestions and MUST NOT claim to predict hiring outcomes.
+- **FR-010**: Every AI output (fit results, cover letters, short answers, interview questions, feedback) MUST carry
+  the same visible label "Suggestion: review before use" and MUST NOT use language that promises or predicts an
+  outcome (for example "guaranteed" or "you will get the job").
 
 **Drafts**
 
@@ -250,8 +260,10 @@ each appears as an application with its drafts and history, owned by the same us
   or delete their own check-ins.
 - **FR-037**: Reminders MUST always appear in the product. Reminder emails MUST be off by default and sent only to
   users who opted in (offered the first time the user marks a job Applied, and changeable in settings at any time).
+  Turning email off MUST take effect before the next email is sent. Emails MUST contain only the job title,
+  company, due date and a link back to the product, and never posting text, notes or check-in content.
 - **FR-017**: Users MUST be able to turn wellbeing nudges off; reminders the user explicitly set MUST still be
-  delivered.
+  delivered. A follow-up reminder concerns one application; a nudge is a general, optional wellbeing message.
 - **FR-018**: Nudge and reminder wording MUST be supportive and MUST NOT shame or pressure the user.
 
 **Guidance**
@@ -271,43 +283,63 @@ each appears as an application with its drafts and history, owned by the same us
   account deletion with re-authentication MUST continue to work as they do today.
 - **FR-023**: Resume upload and extraction MUST continue to work as they do today, including the editable
   extracted profile.
-- **FR-024**: Every user-owned item (applications, notes, fit checks, drafts, goals, check-ins, resumes) MUST be
-  accessible only to its owner, and failed access attempts MUST be recorded.
+- **FR-024**: Every user-owned item (applications, notes, fit checks, drafts, interview preparation, practice
+  answers, goals, check-ins, AI consent records, resumes) MUST be accessible only to its owner. Failed access
+  attempts MUST be recorded with time, user, event, target type and identifier, and outcome, and never with the
+  content of the item.
 - **FR-025**: All user-supplied text MUST be validated for length and content type and MUST be displayed as
-  plain text, never as executable content.
+  plain text, never as executable content, on screen, in copied text and in emails. Maximum lengths include 200
+  characters for title and company, 20,000 for posting text and 2,000 for a note, and the user MUST be told when a
+  limit is reached.
 - **FR-026**: The system MUST NOT fetch, crawl or scrape any web address a user supplies or any third-party job
-  site; a user-supplied link is stored only as a reference.
+  site; a user-supplied link is stored only as a reference. Only `https` links of at most 2,048 characters, without
+  embedded credentials and not pointing at private or local network addresses, MUST be accepted. A link MUST open
+  only when the user chooses to follow it, after a notice that it leaves the product. The only outbound requests
+  the system makes are to the AI service and the email service.
 - **FR-027**: Security-relevant actions (sign-in, account changes, resume upload and extraction, creating,
   changing or deleting applications, generating drafts, admin actions) MUST be audit logged without recording
   full resume text, posting text or prompts.
-- **FR-028**: AI features MUST be rate limited per user and MUST send only the data needed for the task.
-- **FR-029**: Deleting an account MUST delete all of the user's data across every feature from live storage
-  immediately; copies in encrypted backups MUST expire within the backup retention period (14 days, set by
+- **FR-028**: AI features MUST be rate limited to at most 20 AI actions per hour and 100 per day per user, with a
+  clear message and retry time when a limit is reached. AI features MUST send only the data needed for the task:
+  the user's skills, education summary and years of experience plus the relevant posting text or practice answer,
+  and never the user's name, email address, phone number, address or raw resume text.
+- **FR-029**: Deleting an account MUST delete all of the user's data across every feature, including uploaded
+  resume files, extracted resume text and file hashes, from live storage immediately; copies in encrypted backups MUST expire within the backup retention period (14 days, set by
   `BACKUP_RETENTION_DAYS`; off-box copies MUST use the same period), a restore MUST be followed by re-deleting any
   account deleted since the backup was taken, and the privacy notice MUST state the period.
 - **FR-035**: Before the first AI feature runs for a user, the system MUST show a plain-language notice of what data
-  is sent to the outside AI service and obtain the user's consent; consent MUST be stored per user with its date,
-  MUST be withdrawable in settings at any time, and no AI request MUST be made for a user without current consent.
-  Non-AI features (tracker, notes, reminders, deterministic fit matching, routine, guide) MUST work without consent.
+  is sent to the outside AI service (the data categories, the purpose, the kind of provider and where it processes
+  data) and obtain the user's consent. Consent MUST be stored per user with the notice version and date, MUST be
+  withdrawable in settings at any time, and no AI request MUST be made for a user without current consent.
+  Withdrawing stops future AI requests but keeps the user's existing results, which the user can delete. When the
+  notice changes materially its version changes and users MUST consent again before further AI use. Non-AI
+  features (tracker, notes, reminders, deterministic fit matching, routine, guide) MUST work without consent.
 
 **Administration**
 
 - **FR-038**: An account with no sign-in for 12 months MUST be sent a warning email stating the deletion date; if
   there is still no sign-in 30 days after the warning, the system MUST delete the account and all its data exactly
-  as in FR-029. Any sign-in after the warning MUST cancel the deletion. Each warning and deletion MUST be audit
-  logged without personal content.
+  as in FR-029. Any sign-in after the warning MUST cancel the deletion. Only a completed sign-in counts as
+  activity (a password reset request does not). If the warning cannot be delivered, deletion still follows after the
+  30 days. Administrator accounts MUST NOT be deleted automatically; deactivated accounts follow the same rule as
+  active ones. Each warning and deletion MUST be audit logged without personal content.
 - **FR-030**: Administrators MUST be able to view and activate or deactivate users, view audit logs and see
-  platform health, with every admin action logged.
+  platform health, with every admin action logged. Admin access MUST require two-factor sign-in and a recent
+  sign-in.
 - **FR-031**: Administrators MUST NOT be able to read a user's notes, posting text, resume text, drafts or
-  check-ins.
+  check-ins. The only user data an administrator can see is the account identifier, email address, role, active
+  status, creation date, last sign-in date and aggregate counts of the user's items.
 - **FR-032**: Administrators MUST be able to manage guidance content (create, edit, publish, unpublish).
 
 **Retirement and migration**
 
 - **FR-033**: The product MUST remove job aggregation, scraping, job sources, scraping runs and public job
-  browsing, and the services that supported them.
+  browsing, and the services that supported them. Retired data MUST be permanently removed only after the owner has
+  confirmed the per-user counts from the conversion and a fresh backup exists.
 - **FR-034**: Existing users' saved jobs, cover letters and application history MUST be converted into
-  applications without loss and without crossing between users.
+  applications without loss and without crossing between users. A backup MUST be taken before the conversion, and
+  the conversion MUST be additive so that a failure leaves the original data intact. Users MUST be told in the
+  product where their saved jobs and cover letters went and that old recommendations are retired.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -333,11 +365,13 @@ each appears as an application with its drafts and history, owned by the same us
 - **SC-003**: At least 90% of first-time users complete "add a job, change its status, add a note" without help.
 - **SC-004**: 100% of attempts to read or change another user's application, note, draft, fit check, goal or
   check-in are denied and recorded.
-- **SC-005**: 0 server requests are made to any address a user supplied or to any third-party job site.
+- **SC-005**: 0 server requests are made to any address a user supplied or to any third-party job site, shown by an
+  automated check that fails on any such request and by review of outbound traffic.
 - **SC-006**: 100% of existing users' saved jobs, drafts and history are present after the change, owned by the
-  same user.
+  same user, with title, company, link, text, dates and draft text identical, checked by per-user counts and a
+  field comparison.
 - **SC-007**: Hostile text pasted into any field (markup, script, prompt-injection phrases) never executes and never
-  changes assistant behaviour in 100% of tested cases.
+  changes assistant behaviour in 100% of tested cases, using a written set of at least 20 hostile samples.
 - **SC-008**: After the change, the system runs comfortably on the current single small server, with at least 1 GB
   of memory free in normal use.
 - **SC-010**: 0 requests are sent to the AI service for users without current consent, in 100% of tested cases.
@@ -355,7 +389,11 @@ each appears as an application with its drafts and history, owned by the same us
   email capability.
 - Data retention: user data is kept while the account is active; it is deleted when the user deletes it, or after
   12 months of inactivity plus a 30-day warning period (FR-038).
-- Existing resume extraction, two-factor sign-in, audit logging, roadmaps and salary trends are reused unchanged.
+- Existing resume extraction, two-factor sign-in, audit logging, roadmaps and salary trends are reused, extended
+  only where FR-035 and FR-038 require (consent, last sign-in tracking and account deletion).
+- The AI provider's terms must exclude retaining or training on submitted content; the owner verifies this before AI
+  features are enabled. Any future API or feed used as a job source needs written permission in its terms, recorded
+  in the plan, before any code uses it.
 - Dates use Singapore time by default.
 - Mobile layout is supported, but a native mobile app is out of scope.
 - Notes for admins: admins manage users, health, audit logs and guidance, but never see private user content.

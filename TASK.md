@@ -28,7 +28,7 @@ remaining production-deployment work for **Jobslahfinder**. Read `AGENTS.md` fir
   `git config user.email "42606643+Ryan-wong123@users.noreply.github.com"`. Do **not** add Claude as author or
   co-author, and do not add a Claude attribution line.
 - Do not commit `.env`, keys, or certificates. Work on branch `production`.
-- Tick items in `docs/TASKS.md` only after verifying them.
+- Tick items in `specs/001-job-search-companion/tasks.md` only after verifying them.
 
 ## Useful facts
 

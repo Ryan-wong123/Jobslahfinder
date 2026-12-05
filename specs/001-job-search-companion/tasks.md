@@ -165,7 +165,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 ## Phase 11: Documentation, hardening and polish
 
 - [~] T063 [P] Rewrite `README.md` features and architecture overview for the Companion (top sections done in the pivot branch; operations sections after "Prerequisites" still describe the legacy scraper stack)
-- [~] T064 [P] (drafted in the pivot branch; update again when design changes) Rewrite `AGENTS.md` and `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section), `docs/TASKS.md` and `CHANGELOG.md` from this spec, plan and tasks; leave `docs/deploymentarchitecture.md` for T062
+- [~] T064 [P] (drafted in the pivot branch; update again when design changes) Rewrite `AGENTS.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section) and `CHANGELOG.md` from this spec, plan and tasks; `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/TASKS.md` were deleted because Spec Kit files replace them; leave `docs/deploymentarchitecture.md` for T062
 - [ ] T065 [P] Review `docs/DEPLOYMENT.md`, `DEPLOYMENT_COMMANDS.md`, `security-hardening.md`, `infra/ci/security-checks.md` and `infra/security/README.md` for scraper references and fix them
 - [ ] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
 - [ ] T067 Run every scenario in quickstart.md (Q-1 to Q-14) and record the results; tick corresponding boxes only now
@@ -180,7 +180,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [ ] T076 [P] Tests `backend/app/tests/test_account_deletion_cascade.py`: every new user-owned table (applications, events, fit checks, drafts, interview preps, practice answers, weekly goals, check-ins, AI consents) is empty for a deleted user; add a documented post-restore re-deletion procedure to `docs/DEPLOYMENT.md` and note the 14-day backup retention (FR-029)
 - [ ] T077 [P] Tests `backend/app/tests/test_admin_privacy.py`: no admin response contains posting text, notes, drafts, check-ins, resume text or prompts (FR-031, research R-10)
 - [ ] T078 [P] Performance smoke checks for SC-001 and SC-002 (add-a-job round trip, fit-check response time with a mocked provider) in `backend/app/tests/test_performance_smoke.py`
-- [ ] T079 Record SC-003 and SC-009 as post-launch measurements: add a short optional feedback prompt (no personal content stored) or document the manual survey method in `docs/PRD.md`
+- [ ] T079 Record SC-003 and SC-009 as post-launch measurements: add a short optional feedback prompt (no personal content stored) or document the manual survey method in `specs/001-job-search-companion/quickstart.md`
 - [ ] T080 Write the user-facing privacy notice (what is stored, AI consent text and version, 14-day backup retention, 12-month inactivity rule, deletion) as a page under `frontend/src/app/privacy/` and link it from registration and the consent dialog
 - [ ] T081 Review `specs/001-job-search-companion/checklists/security-privacy.md` item by item, fix or record a decision for every unchecked item, and tick it only after review
 

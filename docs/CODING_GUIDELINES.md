@@ -54,9 +54,6 @@ Prefer this structure:
 |-- docker-compose.yml
 |-- .env.example
 |-- docs/
-|   |-- PRD.md
-|   |-- ARCHITECTURE.md
-|   |-- TASKS.md
 |   |-- CODING_GUIDELINES.md
 |   |-- DEPLOYMENT.md
 |   |-- DEPLOYMENT_COMMANDS.md
@@ -966,7 +963,7 @@ Before completing any feature, check:
 - Are secrets absent from code and commits?
 - Does this change preserve least privilege?
 - Does this change fail securely?
-- Does this change follow `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, and `docs/TASKS.md`?
+- Does this change follow `AGENTS.md`, the constitution, and the active feature's `spec.md`, `plan.md` and `tasks.md`?
 
 ---
 

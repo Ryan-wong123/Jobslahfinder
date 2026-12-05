@@ -506,9 +506,11 @@ code, tests and documentation are done and the tests were actually run.
 | File | Purpose |
 |------|---------|
 | `README.md` | Overview, run and operate instructions |
-| `docs/PRD.md` | Product requirements (derived from the spec) |
-| `docs/ARCHITECTURE.md` | Logical and physical architecture, data model, data flows |
-| `docs/TASKS.md` | Pointer and phase summary for `specs/001-job-search-companion/tasks.md` |
+| `.specify/memory/constitution.md` | Governing principles; outranks every other document |
+| `specs/001-job-search-companion/spec.md` | Product requirements, user stories, success criteria |
+| `specs/001-job-search-companion/plan.md`, `research.md`, `data-model.md`, `contracts/` | Architecture, decisions, data model, API contract |
+| `specs/001-job-search-companion/tasks.md` | Implementation checklist (the only task list) |
+| `specs/001-job-search-companion/checklists/` | Requirement-quality checklists reviewed by the owner |
 | `docs/CODING_GUIDELINES.md` | Coding, security, testing and deployment rules |
 | `docs/deploymentarchitecture.md` | Hand-maintained AWS deployment and cost record |
 | `.agent/policies/`, `.agent/prompts/` | Scoped policies and reusable prompts from the Spec-template layer |

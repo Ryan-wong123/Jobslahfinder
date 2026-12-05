@@ -6,8 +6,10 @@
   `CLAUDE.md`). Ratified constitution v1.0.0 (no third-party scraping, drafts only, untrusted content, test-backed
   changes, simplicity).
 - Added `specs/001-job-search-companion/` (spec, plan, research, data model, API contract, quickstart, tasks).
-- Rewrote `README.md`, `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/TASKS.md` and the scraping,
-  job-test and API sections of `docs/CODING_GUIDELINES.md` for the new product.
+- Rewrote `README.md`, `AGENTS.md` and the scraping, job-test and API sections of `docs/CODING_GUIDELINES.md`
+  for the new product.
+- Removed `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/TASKS.md`; their content now lives only in the Spec Kit
+  files under `specs/001-job-search-companion/` (spec, plan, data model, contracts, tasks).
 - No application code has changed yet; implementation follows `specs/001-job-search-companion/tasks.md`.
   `docs/deploymentarchitecture.md` is untouched.
 

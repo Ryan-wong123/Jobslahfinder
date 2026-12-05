@@ -99,7 +99,7 @@ Legacy pages removed in the final phase: `/jobs`, `/jobs/[jobId]`, `/saved-jobs`
 | `.specify/memory/constitution.md` | Governing principles (outranks other docs) |
 | `specs/001-job-search-companion/` | Spec, plan, research, data model, API contract, quickstart, tasks |
 | `AGENTS.md`, `CLAUDE.md`, `.agent/` | Agent instructions, policies and prompts |
-| `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/TASKS.md`, `docs/CODING_GUIDELINES.md` | Product, architecture, task summary, standards |
+| `docs/CODING_GUIDELINES.md` | Coding, security, testing and deployment standards |
 | `docs/deploymentarchitecture.md` | Hand-maintained AWS deployment and cost record |
 
 ## Prerequisites
