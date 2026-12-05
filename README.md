@@ -624,3 +624,27 @@ npm run test:selenium
 - Keep public job browsing limited to active, non-suspicious jobs; use admin routes for moderation filters.
 - Validate resume content type from file content/signature and protect DOCX parsing from archive bombs.
 - Validate structured AI output with response schemas before returning it to the frontend.
+
+
+# current prompt
+You are implementing the Job Search Companion on branch `main` of Ryan-wong123/Jobslahfinder using GitHub Spec Kit.
+
+SCOPE: tasks T001-T014 and T069-T071 in specs/001-job-search-companion/tasks.md (Phase 1 Setup and Phase 2 Foundations, including AI consent). Do not start any later task. Stop after this scope, open a pull request and report.
+
+READ FIRST, in order:
+1. AGENTS.md (workflow, git authorship policy section 10.1, project addendum A1-A6)
+2. .specify/memory/constitution.md (outranks everything)
+3. specs/001-job-search-companion/spec.md, plan.md, research.md, data-model.md, contracts/api.md, quickstart.md, tasks.md
+4. specs/001-job-search-companion/checklists/security-privacy.md
+Then inspect the existing backend (models, services, security helpers, rate limiter, ai/cover letter provider path, alembic versions 0001-0011) before writing code. Reuse existing patterns; add no new dependencies.
+
+RULES:
+- Spec Kit scripts are bash: .specify/scripts/bash/*.sh. Use the speckit-implement skill if available; otherwise follow tasks.md in order, writing tests first where the task says so.
+- Create a branch `impl/phase-1-foundations` from main. Commit in small focused commits as the repository owner identity (use git author name and email from the environment). Do NOT add Co-Authored-By trailers or any AI attribution to commit messages or the PR description (AGENTS.md 10.1).
+- Constitution principles are binding: no scraping, no server fetch of user URLs, ownership checks via require_owned, generic errors, audit events without content, tests for every endpoint, AI only through ai_gateway and only with consent.
+- Migration 0012 must be additive only and idempotent (data-model.md). The latest existing migration is 0011; check heads before numbering. Do NOT write migration 0013 and do NOT remove any existing route, table, scraper or service.
+- Do not touch docs/deploymentarchitecture.md. Do not modify .env files or secrets; use placeholders in .env.example only.
+- A task checkbox in tasks.md is ticked [x] only after its code AND tests were written and actually run and pass. If tests cannot run in this environment (no PostgreSQL, Redis or Docker), do not tick the task: mark it [~], say exactly which tests were not run and why.
+- If the spec, plan and tasks conflict, or something consequential is ambiguous, stop and ask rather than guess.
+
+DONE WHEN: T001-T014 and T069-T071 are implemented; every test you could run passes; tasks.md reflects the true status; the PR description lists tasks completed, tests run (with commands and results), tests not run, and any deviations. Do not merge the PR.
