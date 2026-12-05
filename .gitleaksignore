@@ -9,10 +9,10 @@
 # Full-history review, 2026-11-10: these 16 fingerprints are test-only password
 # fixtures (StrongPass123/AdminPass123 and equivalents), never live credentials.
 # Suppress exact fingerprints rather than excluding test files or generic rules.
-d8f2b7289c6639f89fb58c6c43bec32b34bf2b4a:backend/app/tests/test_backend_api_contracts_extra.py:generic-api-key:28
-d8f2b7289c6639f89fb58c6c43bec32b34bf2b4a:backend/app/tests/test_integration_saved_job_flow_extra.py:generic-api-key:18
-cf51fa89ef96d96bcdac9cdbb40c0ae8fd67f394:backend/app/tests/test_authorization.py:generic-api-key:22
-cf51fa89ef96d96bcdac9cdbb40c0ae8fd67f394:backend/app/tests/test_security_phase12.py:generic-api-key:45
+f07024f12877982b9e07576e84761ea2058fbc83:backend/app/tests/test_backend_api_contracts_extra.py:generic-api-key:28
+f07024f12877982b9e07576e84761ea2058fbc83:backend/app/tests/test_integration_saved_job_flow_extra.py:generic-api-key:18
+17af940de8205d3b4d62cc485f24643ac93a295b:backend/app/tests/test_authorization.py:generic-api-key:22
+17af940de8205d3b4d62cc485f24643ac93a295b:backend/app/tests/test_security_phase12.py:generic-api-key:45
 eaa1fdf227bff356b647e6bf6c536daf392f1dd6:backend/app/tests/test_two_factor.py:generic-api-key:19
 54cc7855b38ae19dcd6ae7e35c6cb3ecd305add6:backend/app/tests/test_roadmaps.py:generic-api-key:18
 98bfd4045608c414281c3a4b0867f696b3bd0b61:backend/app/tests/test_admin_phase11.py:generic-api-key:25
