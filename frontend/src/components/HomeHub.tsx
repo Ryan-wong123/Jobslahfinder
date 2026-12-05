@@ -105,14 +105,14 @@ export function HomeHub() {
 
         <div className="grid gap-3 sm:grid-cols-2">
           {workspaces.map((item) => (
-            <a
+            <Link
               key={item.label}
               className="min-h-28 rounded border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-teal-700"
               href={item.href}
             >
               <p className="text-sm text-zinc-500">{item.label}</p>
               <p className="mt-2 text-2xl font-semibold text-zinc-950">{item.value}</p>
-            </a>
+            </Link>
           ))}
           {user?.role === "ADMIN" ? (
             <a
