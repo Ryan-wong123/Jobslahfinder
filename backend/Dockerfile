@@ -14,7 +14,8 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.lock ./
-RUN python -m pip install --no-cache-dir --require-hashes -r requirements.lock
+RUN python -m pip install --no-cache-dir --upgrade pip setuptools \
+    && python -m pip install --no-cache-dir --require-hashes -r requirements.lock
 
 COPY app ./app
 COPY risk_engine ./risk_engine
