@@ -32,6 +32,7 @@ except ImportError:  # pragma: no cover - optional scraper dependencies
 
 JOBSLah_LISTING_URL = "https://www.jobslah.com/sg/jobsearch/singapore-jobs"
 JOBSLah_MAX_JOBS = 8
+PAGE_LOAD_TIMEOUT_SECONDS = 45
 WORK_MODE_PATTERN = re.compile(r"(On-site|Remote|Hybrid)", re.IGNORECASE)
 
 
@@ -77,6 +78,9 @@ def create_driver():
     if proxy:
         options.add_argument(f"--proxy-server={proxy}")
     options.add_argument("--headless=new")
+    # Do not wait for every ad/tracker resource; hung subresources otherwise block
+    # driver.get() for Selenium's 300s default and the whole scrape fails.
+    options.page_load_strategy = "eager"
     options.add_argument("--disable-gpu")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
@@ -88,7 +92,17 @@ def create_driver():
         options.binary_location = chromium_path
     driver_path = chrome_driver_path()
     service = Service(driver_path) if driver_path else Service(ChromeDriverManager().install())
-    return webdriver.Chrome(service=service, options=options)
+    driver = webdriver.Chrome(service=service, options=options)
+    driver.set_page_load_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
+    driver.set_script_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
+    return driver
+
+
+def quit_driver_quietly(driver: Any) -> None:
+    try:
+        driver.quit()
+    except Exception:  # noqa: BLE001 - never mask the scrape result with a cleanup error
+        pass
 
 
 def clean(value: str | None) -> str | None:
@@ -164,7 +178,11 @@ def scrape_jobslah_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]:
     scraped_jobs: list[dict[str, Any]] = []
 
     try:
-        driver.get(JOBSLah_LISTING_URL)
+        try:
+            driver.get(JOBSLah_LISTING_URL)
+        except TimeoutException:
+            # Page is slow to finish loading; use whatever has rendered so far.
+            driver.execute_script("window.stop();")
         wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "div[id^='jobpostsidecard']")))
         cards = driver.find_elements(By.CSS_SELECTOR, "div[id^='jobpostsidecard']")
         card_ids = [card.get_attribute("id") for card in cards[:JOBSLah_MAX_JOBS] if card.get_attribute("id")]
@@ -207,7 +225,7 @@ def scrape_jobslah_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]:
             except (NoSuchElementException, StaleElementReferenceException, TimeoutException):
                 continue
     finally:
-        driver.quit()
+        quit_driver_quietly(driver)
 
     if not scraped_jobs:
         raise RuntimeError("No JobsLah jobs were scraped.")
