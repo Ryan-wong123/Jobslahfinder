@@ -1,3 +1,4 @@
+import logging
 import random
 from concurrent.futures import ThreadPoolExecutor
 import time
@@ -37,6 +38,8 @@ except ImportError:  # pragma: no cover - optional scraper dependencies
     EC = None
     WebDriverWait = None
     ChromeDriverManager = None
+
+logger = logging.getLogger(__name__)
 
 scrapeCSV = "mcf_Scraped.csv"
 MYCAREERSFUTURE_PAGE_COUNT = 3
@@ -199,7 +202,20 @@ def write_jobs_to_csv(job_list, csv_file):
 
 # Function to scrape a single page
 def scrape_page(page, *, max_jobs=8, deadline=None):
+    # Always release the browser, even when the page scrape raises: leaked
+    # Chromium processes exhaust the scraper container's memory and PID limits
+    # and make later runs fail intermittently.
     driver = create_driver()
+    try:
+        return _scrape_page_with_driver(driver, page, max_jobs=max_jobs, deadline=deadline)
+    finally:
+        try:
+            driver.quit()
+        except Exception:  # noqa: BLE001 - best-effort cleanup
+            pass
+
+
+def _scrape_page_with_driver(driver, page, *, max_jobs=8, deadline=None):
     driver.implicitly_wait(10)
 
     #Take in user input for industry and create query_final based on industry input
@@ -213,7 +229,6 @@ def scrape_page(page, *, max_jobs=8, deadline=None):
         print(f"[{threading.current_thread().name}] Card container found.")
     except (NoSuchElementException, TimeoutException):
         print(f"[{threading.current_thread().name}] Card container not found.")
-        driver.quit()
         return []
 
     job_count = 0
@@ -364,7 +379,6 @@ def scrape_page(page, *, max_jobs=8, deadline=None):
 
         time.sleep(random.uniform(0.5, 1.5))
 
-    driver.quit()
     return all_jobs
 
 
@@ -375,13 +389,17 @@ def scrape_mycareersfuture_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]
     for page in range(MYCAREERSFUTURE_PAGE_COUNT):
         if time.monotonic() >= deadline:
             break
-        all_jobs.extend(
-            scrape_page(
-                page,
-                max_jobs=MYCAREERSFUTURE_JOBS_PER_PAGE,
-                deadline=deadline,
+        try:
+            all_jobs.extend(
+                scrape_page(
+                    page,
+                    max_jobs=MYCAREERSFUTURE_JOBS_PER_PAGE,
+                    deadline=deadline,
+                )
             )
-        )
+        except Exception:  # noqa: BLE001 - keep jobs already collected from earlier pages
+            logger.warning("MyCareersFuture page %s failed; continuing with collected jobs", page, exc_info=True)
+            continue
 
     if not all_jobs:
         raise RuntimeError("No MyCareersFuture jobs were scraped.")

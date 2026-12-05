@@ -526,3 +526,36 @@ def test_admin_can_seed_sources_and_trigger_mock_scraping(
     }
     assert "admin.job_source.seed" in audit_events
     assert "scraping_run.completed" in audit_events
+
+
+def test_live_browser_scraper_retries_once_after_transient_failure(
+    db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sources = seed_approved_job_sources(db_session, get_settings())
+    source = next(item for item in sources if item.source_name == "JobsLah")
+    calls = {"count": 0}
+
+    def flaky_live_scraper(*, timeout_seconds: int) -> list[dict[str, str]]:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise RuntimeError("browser hiccup")
+        return [
+            {
+                "external_job_id": "jobslah-retry-1",
+                "title": "Support Engineer",
+                "company": "Example Company",
+                "job_url": "https://www.jobslah.com/sg/jobsearch/jobslah-retry-1",
+            }
+        ]
+
+    monkeypatch.setitem(SCRAPER_ADAPTERS, "JobsLah", flaky_live_scraper)
+    run = run_scraper_for_source(db_session, source=source)
+
+    assert calls["count"] == 2
+    assert run.status == ScrapingRunStatus.SUCCESS.value
+
+
+def test_weekly_scraping_runs_sources_one_at_a_time() -> None:
+    assert worker_tasks.MAX_WEEKLY_SCRAPE_WORKERS == 1
+    weekly = celery_app.tasks["app.workers.tasks.run_weekly_scraping"]
+    assert weekly.soft_time_limit > 600 and weekly.time_limit < 3600

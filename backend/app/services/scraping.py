@@ -4,6 +4,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from datetime import UTC, datetime
 import inspect
+import logging
 import threading
 from typing import Any
 
@@ -21,7 +22,10 @@ from app.services.audit import create_audit_log
 from app.services.jobs import JobValidationError, normalize_job, store_normalized_job, validate_source_base_url
 
 
+logger = logging.getLogger(__name__)
+
 GENERIC_SCRAPING_ERROR = "Scraping failed for source."
+LIVE_BROWSER_MAX_ATTEMPTS = 2
 DEFAULT_SCRAPER_TIMEOUT_SECONDS = 15
 
 
@@ -99,6 +103,31 @@ def fetch_with_retry(
             if attempts > max_retries:
                 raise ScrapingError("Scraper failed after retry limit.") from exc
     raise ScrapingError("Scraper failed after retry limit.")
+
+
+def fetch_live_browser_with_retry(
+    fetcher: ScraperFetcher,
+    source: JobSource,
+    *,
+    timeout_seconds: int,
+    max_retries: int,
+) -> tuple[list[dict[str, Any]], int]:
+    attempts = 0
+    while True:
+        attempts += 1
+        try:
+            return call_fetcher(fetcher, source, timeout_seconds=timeout_seconds), attempts
+        except Exception as exc:
+            logger.warning(
+                "Live scrape attempt %s/%s failed for %s (%s): %s",
+                attempts,
+                max_retries + 1,
+                source.source_name,
+                type(exc).__name__,
+                str(exc)[:300],
+            )
+            if attempts > max_retries:
+                raise
 
 
 def start_scraping_run(db: Session, *, source: JobSource) -> ScrapingRun:
@@ -224,7 +253,9 @@ def run_scraper_for_source(
         else max(0, min(max_retries, 5))
     )
     if is_live_browser_scraper:
-        retry_limit = 0
+        # Live browser scrapes run inline (an abandoned timeout thread would leave
+        # Chromium running), so allow at most one extra sequential attempt.
+        retry_limit = min(retry_limit, LIVE_BROWSER_MAX_ATTEMPTS - 1)
 
     # Serialize scheduling across API and worker processes, not just local threads.
     lock_job_source(db, source.id)
@@ -239,8 +270,9 @@ def run_scraper_for_source(
             lock_acquired = source_lock.acquire(blocking=False)
             if not lock_acquired:
                 raise ScrapingError("A live browser scrape is already running for this source.")
-            raw_jobs = call_fetcher(selected_fetcher, source, timeout_seconds=request_timeout)
-            attempts = 1
+            raw_jobs, attempts = fetch_live_browser_with_retry(
+                selected_fetcher, source, timeout_seconds=request_timeout, max_retries=retry_limit
+            )
         else:
             raw_jobs, attempts = fetch_with_retry(
                 selected_fetcher,
@@ -281,7 +313,15 @@ def run_scraper_for_source(
         db.commit()
         db.refresh(run)
         return run
-    except Exception:
+    except Exception as exc:
+        # Internal diagnostics only; the stored/user-facing message stays generic.
+        logger.error(
+            "Scraping run failed for source %s (%s): %s",
+            source.source_name,
+            type(exc).__name__,
+            str(exc)[:300],
+            exc_info=True,
+        )
         db.rollback()
         run = db.merge(run)
         return fail_scraping_run(db, run=run, request=request, user_id=user_id)
