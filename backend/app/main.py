@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.activity import router as activity_router
+from app.api.ai_consent import router as ai_consent_router
 from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
@@ -39,6 +40,7 @@ app.include_router(resumes_router)
 app.include_router(roadmaps_router)
 app.include_router(activity_router)
 app.include_router(admin_router)
+app.include_router(ai_consent_router)
 app.mount("/risk-engine", risk_engine_app)
 
 
