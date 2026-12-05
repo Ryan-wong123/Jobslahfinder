@@ -1,9 +1,9 @@
 # Coding Guidelines
 
 ## 1. Purpose
-This document defines the coding, security, testing, deployment, and review standards for the Secure AI-Assisted Job Aggregation and Application Support Platform.
+This document defines the coding, security, testing, deployment, and review standards for the Job Search Companion (formerly the Secure AI-Assisted Job Aggregation and Application Support Platform).
 
-The project handles sensitive account data, uploaded resumes, extracted profile data, saved jobs, generated cover letters, audit logs, external scraped data, and AI-generated output. Therefore, security must be treated as a core development requirement, not an afterthought.
+The project handles sensitive account data, uploaded resumes, extracted profile data, tracked applications and pasted job text, drafts, check-ins, audit logs, and AI-generated output. Therefore, security must be treated as a core development requirement, not an afterthought.
 
 These guidelines are intended for human developers and coding agents such as Codex.
 
@@ -473,41 +473,33 @@ Do not trust the client-provided MIME type by itself.
 
 ---
 
-## 13. Scraping and External Job Data Guidelines
+## 13. User-Supplied Job Data Guidelines (no scraping)
 
-### 13.1 Approved Sources
+### 13.1 No third-party scraping (constitution II)
 
-- Scrape only approved and configured job sources.
-- Use a source allowlist.
-- Store source attribution and scrape timestamp.
+- Never scrape or crawl another website, and never add a crawler, Selenium, Chromium or a scraping dependency.
+- Job content enters only when the user supplies it (pasted text, a link kept as a reference, manual entry) or from
+  an API or feed whose terms explicitly permit the use.
+- Respect robots.txt and terms of use; never evade bot protection or CAPTCHAs.
 
-### 13.2 Data Normalization
+### 13.2 No server-side fetch of user input (constitution IV)
 
-Normalize these fields:
+- Never make a server request to a user-supplied URL or address.
+- Links: https only, at most 2,048 characters, no credentials, no private or loopback IP literals, fragment stripped.
+  Store as inert text with a SHA-256 key for duplicate detection.
+- A test (`test_no_outbound.py`) fails if HTTP-client or browser-automation imports appear outside the AI and mail
+  client modules.
 
-- title
-- company
-- location
-- category
-- description
-- source
-- posting date
-- application link
+### 13.3 Data quality
 
-### 13.3 Data Quality
+- Trim and length-limit title and company (200), location and salary text (120), posting text (20,000).
+- Warn on likely duplicates (same link, or same normalised title and company); the user decides.
+- Treat all pasted text as untrusted: render as text, never raw HTML; delimit it in prompts.
 
-- Reject or flag malformed jobs.
-- Detect duplicates using source ID, external job ID, normalized fields, or content hash.
-- Mark suspicious jobs before presenting them to users.
-- Allow admins to disable or delete invalid or suspicious jobs.
+### 13.4 Outbound destinations
 
-### 13.4 Security
-
-- Treat all scraped content as untrusted.
-- Sanitize/encode descriptions before display.
-- Validate job URLs against approved source domains where possible.
-- Show external link warning when redirecting users.
-- Log scraping run success/failure and number of jobs retrieved.
+- The only outbound server requests are to the AI provider and the mail provider. Document any addition in the
+  plan and allowlist it.
 
 ---
 
@@ -816,17 +808,16 @@ Test:
 - path traversal filename rejected
 - parser failure handled safely
 
-### 22.5 Job Tests
+### 22.5 Application Tests
 
 Test:
 
-- job search works
-- filters work
-- pagination works
-- duplicate job detection works
-- suspicious job flagging works
-- malicious HTML is sanitized or encoded
-- external job links are validated or warned
+- create, list, filter, pagination limits, update, delete cascade
+- duplicate detection by link and by title plus company
+- reminder scheduling (default 7 days), override and clearing, idempotent sending
+- malicious HTML and prompt-injection text stored and returned as data
+- link validation (https only, credentials, private IPs, oversize) and no outbound request
+- migration 0012 per-user counts with no cross-user rows
 
 ### 22.6 AI Feature Tests
 
@@ -920,40 +911,41 @@ Resumes:
 - `DELETE /resumes/{resume_id}`
 - `GET /resumes/{resume_id}/extraction`
 
-Jobs:
+Applications:
 
-- `GET /jobs`
-- `GET /jobs/{job_id}`
-- `POST /jobs/{job_id}/save`
-- `DELETE /jobs/{job_id}/save`
-- `GET /saved-jobs`
+- `POST /applications`, `GET /applications`, `GET /applications/board`
+- `GET /applications/{id}`, `PATCH /applications/{id}`, `DELETE /applications/{id}`
+- `POST /applications/{id}/notes`, `POST /applications/duplicate-check`
 
-Recommendations:
+Fit checks:
 
-- `POST /recommendations/refresh`
-- `GET /recommendations`
+- `POST /applications/{id}/fit-check`, `GET /applications/{id}/fit-checks`, `GET /applications/ranking`
 
-Cover letters:
+Drafts:
 
-- `POST /jobs/{job_id}/cover-letter`
-- `GET /cover-letters`
-- `GET /cover-letters/{cover_letter_id}`
-- `PATCH /cover-letters/{cover_letter_id}`
+- `POST /applications/{id}/drafts`, `GET /applications/{id}/drafts`
+- `GET /drafts/{draft_id}`, `PATCH /drafts/{draft_id}`, `DELETE /drafts/{draft_id}`
 
-Application history:
+Interview preparation:
 
-- `GET /application-history`
+- `POST|GET|DELETE /applications/{id}/interview-prep`, `POST /applications/{id}/interview-prep/answers`
+
+Routine:
+
+- `GET /routine`, `PUT /routine/goal`, `POST|GET /routine/check-ins`, `DELETE /routine/check-ins/{id}`
+
+Guidance:
+
+- `GET /guidance`, `GET /guidance/{slug}`
 
 Admin:
 
-- `GET /admin/users`
-- `PATCH /admin/users/{user_id}`
-- `GET /admin/jobs`
-- `PATCH /admin/jobs/{job_id}`
-- `DELETE /admin/jobs/{job_id}`
-- `GET /admin/scraping-runs`
-- `GET /admin/audit-logs`
-- `GET /admin/health`
+- `GET /admin/users`, `PATCH /admin/users/{user_id}`
+- `GET|POST /admin/guidance`, `PATCH /admin/guidance/{id}`
+- `GET /admin/audit-logs`, `GET /admin/health`
+
+The full contract is `specs/001-job-search-companion/contracts/api.md`. Legacy job, recommendation, cover-letter,
+application-history, job-source and scraping routes are removed in the retirement phase.
 
 ---
 

@@ -1,0 +1,6 @@
+# Testing policy
+- Derive tests from requirements and risk; cover normal, boundary, invalid-input and failure cases. Establish a baseline when practical; distinguish existing failures from regressions.
+- Choose focused tests for each task and broader tests for integration and final acceptance. Use real integrations where required; mocks alone do not prove runtime behavior.
+- Add regression coverage for fixes where feasible; do not weaken assertions to pass. Capture commands, exit status, relevant results and unavailable checks; redact secrets.
+- Select relevant methods: web (browser, responsive, accessibility, API); mobile (emulator/device, permissions, lifecycle); game (engine compilation, asset import, scenes, input, gameplay, saves); desktop (installation, OS and UI); API (contracts, auth, error cases); CLI (arguments, output, exit codes); ML (leakage, evaluation, reproducibility); cybersecurity (authorized controlled lab); infrastructure (validation, dry run, rollback); data pipeline (schema, transformations, recovery); library (public API and examples); embedded (simulation, hardware, resource constraints).
+- Do not treat this list as mandatory for every task. Required unavailable checks remain open; record genuine non-applicability separately.

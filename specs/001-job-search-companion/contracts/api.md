@@ -1,0 +1,109 @@
+# HTTP API Contract: Job Search Companion
+
+Routes follow the existing style (no `/api` prefix inside FastAPI; Nginx maps the public path). Unchanged routes
+(`/auth/*`, `/me`, `/me/profile`, `/resumes*`, `/roadmaps*`, `/admin/users*`, `/admin/audit-logs`, `/admin/health`)
+are not repeated here.
+
+## Conventions
+
+- **Authentication**: every route below requires a valid session cookie unless marked `public`. Missing or invalid
+  session: `401 {"detail": "Not authenticated"}`.
+- **Ownership**: user-owned resources are looked up by `(id, user_id = current user)`. A missing or foreign id
+  returns the same `404 {"detail": "Not found"}` so existence is not revealed; foreign access is audit logged as
+  `authz.denied`.
+- **Validation errors**: `422` with a generic body `{"detail": "Invalid request"}` plus a field list of names only,
+  never echoing submitted values.
+- **Rate limit**: `429 {"detail": "Too many requests"}` with `Retry-After`.
+- **AI responses** always include `"is_suggestion": true` and a `"disclaimer"` string.
+- **Errors never include** stack traces, SQL, paths or configuration.
+- **Pagination**: `page` (1..10000, default 1), `page_size` (1..100, default 25); response
+  `{items, page, page_size, total}`.
+
+## Applications (`api/applications.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `POST /applications` | Create | Body: `title`, `company`, optional `link_url`, `posting_text`, `location`, `salary_text`, `source_label`, `status` (default SAVED), `confirm_duplicate` (bool). If a likely duplicate exists and `confirm_duplicate` is false: `409 {"detail":"Possible duplicate","existing_id":N}`. |
+| `GET /applications` | List and search | Query: `status`, `company`, `q` (text over title, company, notes; max 100 chars), pagination. Returns summaries without `posting_text`. |
+| `GET /applications/board` | Board | Counts and the most recent 50 per status as summaries. |
+| `GET /applications/{id}` | Detail | Includes `posting_text`, events (latest 200), latest fit check id. |
+| `PATCH /applications/{id}` | Update fields and status | Entering APPLIED schedules `follow_up_at`; body may set `follow_up_at` (or null to remove) and `interview_at`. |
+| `DELETE /applications/{id}` | Delete | Cascades events, fit checks, drafts, prep. |
+| `POST /applications/{id}/notes` | Add note | Body: `body` (1..2000). Creates a NOTE event. |
+| `POST /applications/duplicate-check` | Pre-check | Body: `title`, `company`, `link_url`; returns `{duplicate: bool, existing_id}`. No data stored. |
+
+Audit events: `application.create`, `application.update`, `application.status_change`, `application.delete`,
+`application.note_add`, `application.duplicate_blocked`. Details contain ids and status names only.
+
+## Fit checks (`api/fit_checks.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `POST /applications/{id}/fit-check` | Run | Body: `{"include_suggestions": bool}`. `409` if the user has no extracted profile (`{"detail":"Upload a resume first"}`) or the application has no posting text. Rate limited when `include_suggestions` is true. |
+| `GET /applications/{id}/fit-checks` | History | Latest 20 for that application. |
+| `GET /applications/ranking` | Rank | Own applications with text, ordered by `match_ratio` descending; applications without text listed in `unranked`. Uses the deterministic layer only. |
+
+Response fields: `matched_skills`, `missing_skills`, `match_ratio`, `suggestions` (optional), `is_suggestion`.
+Audit: `fit_check.run`, `fit_check.rank`.
+
+## Drafts (`api/drafts.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `POST /applications/{id}/drafts` | Generate | Body: `kind` (COVER_LETTER or SHORT_ANSWER), `prompt_label` (required for SHORT_ANSWER, max 300), optional `tone` (enum: FORMAL, FRIENDLY, CONCISE). Rate limited. |
+| `GET /applications/{id}/drafts` | List | Newest first. |
+| `GET /drafts/{draft_id}` | Read | Ownership checked. |
+| `PATCH /drafts/{draft_id}` | Save edit | Body: `edited_text` (1..8000). Never changes `generated_text`. |
+| `DELETE /drafts/{draft_id}` | Delete | |
+
+There is deliberately no route that sends, submits or exports a draft to a third party.
+Audit: `draft.generate`, `draft.edit`, `draft.delete` (no text in details).
+
+## Interview preparation (`api/interview_prep.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `POST /applications/{id}/interview-prep` | Generate questions and negotiation notes | Needs posting text. Rate limited. Idempotent per application: regenerates only with `?refresh=true`. |
+| `GET /applications/{id}/interview-prep` | Read | Includes questions, notes, practice answers. |
+| `POST /applications/{id}/interview-prep/answers` | Submit practice answer | Body: `question_id`, `answer_text` (1..4000). Returns feedback (rate limited). |
+| `DELETE /applications/{id}/interview-prep` | Delete | |
+
+Negotiation notes are general guidance and never state a specific salary as fact (FR-014); the generation prompt
+and a post-check enforce this. Audit: `interview_prep.generate`, `interview_prep.feedback`, `interview_prep.delete`.
+
+## Routine and wellbeing (`api/routine.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `GET /routine` | Goal, current week progress, streak, preferences | Computed, not stored. |
+| `PUT /routine/goal` | Set goal and preferences | Body: `target_per_week` (1..50), `nudges_enabled`, `email_reminders_enabled`. |
+| `POST /routine/check-ins` | Record check-in | Body: `rating` (1..5), optional `note` (max 1000). Rate limited to 10 per day. |
+| `GET /routine/check-ins` | List own | Pagination. |
+| `DELETE /routine/check-ins/{id}` | Delete own | |
+
+Audit: `routine.goal_set`, `checkin.create`, `checkin.delete`. Check-in notes are never logged.
+
+## Guidance (`api/guidance.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `GET /guidance` | List published topics | Signed-in users. Fields: `slug`, `title`, `summary`, `official_url`, `last_reviewed_on`, `disclaimer`. |
+| `GET /guidance/{slug}` | One topic | Unpublished: `404`. |
+| `GET /admin/guidance` | Admin list (all) | `ADMIN` only. |
+| `POST /admin/guidance` | Create | `ADMIN`; `official_url` must be https and on the allowlisted host list. |
+| `PATCH /admin/guidance/{id}` | Edit, publish, unpublish | `ADMIN`; audited as `admin.guidance_update`. |
+
+Existing `GET /roadmaps*` and salary-trend routes are unchanged.
+
+## Removed in the retirement phase
+
+`GET/POST /jobs*`, `GET /saved-jobs`, `POST/DELETE /jobs/{id}/save`, `POST /recommendations/refresh`,
+`GET /recommendations`, `POST /jobs/{id}/cover-letter`, `GET/PATCH /cover-letters*`,
+`GET /application-history`, `GET/PATCH/DELETE /admin/jobs*`, `GET/PATCH/POST /admin/job-sources*`,
+`GET/POST /admin/scraping-runs*`. Until migration 0013 ships these continue to work so the frontend can be switched
+over page by page; after it they return `404`.
+
+## Security tests required per route group
+Each group has tests for: success, validation failure (length, enum, malformed link), unauthenticated `401`,
+foreign-owner `404` with audit entry, rate limit `429` where listed, hostile text stored and returned verbatim as
+data (no execution, no HTML interpretation), and absence of sensitive values in audit details.

@@ -1,5 +1,16 @@
 # Changelog
 
+## Job Search Companion pivot (unreleased, branch `pivot-spec-kit`)
+
+- Adopted GitHub Spec Kit and the Spec-template agent layer (`.specify/`, `.claude/skills/speckit-*`, `.agent/`,
+  `CLAUDE.md`). Ratified constitution v1.0.0 (no third-party scraping, drafts only, untrusted content, test-backed
+  changes, simplicity).
+- Added `specs/001-job-search-companion/` (spec, plan, research, data model, API contract, quickstart, tasks).
+- Rewrote `README.md`, `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/TASKS.md` and the scraping,
+  job-test and API sections of `docs/CODING_GUIDELINES.md` for the new product.
+- No application code has changed yet; implementation follows `specs/001-job-search-companion/tasks.md`.
+  `docs/deploymentarchitecture.md` is untouched.
+
 ## Security remediation (unreleased)
 
 - Added atomic password recovery, verified email changes, encrypted asynchronous

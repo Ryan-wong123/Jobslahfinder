@@ -1,111 +1,106 @@
-# Secure AI-Assisted Job Aggregation and Application Support Platform
+# Job Search Companion
 
-> **Security upgrade (10 November 2026):** follow [the remediation and upgrade runbook](docs/SECURITY_REMEDIATION.md) before using older build/migration examples below. Production now deploys scanned image digests, uses restricted database/Redis roles, and requires encrypted backups. Administrator credentials belong only in one-shot migration processes.
+> **Security upgrade (10 November 2026):** follow [the remediation and upgrade runbook](docs/SECURITY_REMEDIATION.md) before using older build/migration examples below. Production deploys scanned image digests, uses restricted database/Redis roles and requires encrypted backups. Administrator credentials belong only in one-shot migration processes.
 
-This project is a secure job aggregation and application support platform. It uses a Next.js frontend, FastAPI backend, PostgreSQL database, Redis queue/cache, worker processes, and Nginx reverse proxy.
+> **Pivot in progress:** the site is being rebuilt from a job aggregator into a non-scraping Job Search Companion.
+> The specification lives in `specs/001-job-search-companion/` (Spec Kit) and the governing principles in
+> `.specify/memory/constitution.md`. Sections below that mention scraping, job sources or the scraper service
+> describe the legacy system that is removed in the final phase (see `specs/001-job-search-companion/tasks.md`).
+
+Job Search Companion helps people in Singapore manage, prepare for and cope with a job search. It does **not**
+scrape or crawl any website: users bring their own jobs by pasting a posting, keeping a link as a plain reference or
+typing the details. It uses a Next.js frontend, FastAPI backend, PostgreSQL, Redis, Celery workers and an Nginx
+reverse proxy, deployed with Docker Compose on one small AWS VM.
 
 ## What The Website Can Do
 
-The website supports two main roles: job seekers and administrators. The backend enforces authentication, ownership checks, admin RBAC, validation, safe errors, and audit logging for protected workflows.
+The backend enforces authentication, ownership checks, admin RBAC, validation, safe errors and audit logging for
+every protected workflow.
 
-### Job Seeker Features
+### Job Seeker Features (target)
 
-Authenticated users can:
+| Priority | Feature | What it does |
+|----------|---------|--------------|
+| P1 | Application tracker | Board with Saved, Applied, Interviewing, Offer, Rejected, Withdrawn; notes; interview dates; follow-up reminders (default 7 days after applying); duplicate warning |
+| P2 | Fit check | Compares the user's extracted resume profile with a pasted posting: matched skills, gaps, suggested resume edits; ranks the user's own tracked jobs |
+| P3 | Cover letters and short answers | Editable drafts for a tracked job; never submitted anywhere automatically |
+| P4 | Interview preparation | Likely questions, practice answers with feedback, general negotiation notes |
+| P5 | Routine and wellbeing | Weekly application goal, streak, optional check-ins, gentle nudges that can be switched off |
+| P6 | Career guidance | Singapore job-search guide (notice periods, CPF, work passes, salary norms) linking to official sources, plus roadmaps and salary trends |
 
-- Register, log in, log out, reset passwords, change passwords, and manage their own account.
-- View and update their own profile.
-- Delete their own account after re-authentication.
-- Browse job postings from approved Singapore job sources.
-- Search and filter jobs by keyword, company, location, category, and source.
-- View job details with sanitized descriptions and an external-link warning.
-- Save and unsave jobs for later review.
-- Upload PDF or DOCX resumes with extension, declared MIME, content-derived type/signature, size, DOCX archive safety, and path traversal validation.
-- View uploaded resume metadata and extraction status.
-- Review and edit structured extracted profile data such as skills, education, experience, and years of experience.
-- Generate ranked job recommendations from their own extracted profile and active job postings.
-- Generate editable cover letter drafts for selected jobs.
-- Edit saved cover letter drafts.
-- View application preparation history for saved jobs, recommendation refreshes, and cover letter activity.
+Carried forward unchanged: registration, login, two-factor sign-in, password change and reset, profile management,
+account deletion with re-authentication, PDF and DOCX resume upload with validation, resume extraction and the
+editable extracted profile.
 
-Normal users cannot:
-
-- Access another user's profile, resumes, saved jobs, recommendations, cover letters, or application history.
-- Access admin pages or admin APIs.
-- Submit generated cover letters automatically to external job platforms.
-- See password hashes, session tokens, reset tokens, raw resume storage paths, or internal errors.
+Normal users cannot access another user's applications, notes, drafts, fit checks, goals, check-ins, resumes or
+profile, cannot reach admin pages or APIs, and cannot submit anything to an external site through the product. All
+AI output is a labelled, editable suggestion.
 
 ### Administrator Features
 
 Administrators can use `/admin` to:
 
-- View safe platform health status for the backend, database, Redis, and worker.
-- View users with safe fields only: ID, email, role, active status, created date, and last login.
-- Open a user detail page with safe activity counts only, not resume contents or cover letter text.
-- Activate or deactivate users, with safeguards against deactivating their own account or locking out the last active admin.
-- Review job summaries, including active/disabled and suspicious/reviewed status.
-- Enable or disable job postings.
-- Mark or clear suspicious job flags.
-- Prepare approved job sources.
-- Trigger scraping runs for approved sources.
-- View scraping run lists and scraping run detail pages with safe status/count/error fields.
-- View audit log metadata.
-- Filter audit logs by event type, outcome, user ID, and date range.
+- View safe platform health for the backend, database, Redis and worker.
+- View users (safe fields only), and activate or deactivate them, with safeguards against self-lockout and removing
+  the last active admin.
+- Manage Singapore guide content (create, edit, publish, unpublish).
+- View and filter audit log metadata.
 
-Administrators cannot:
-
-- Impersonate users.
-- Reset user passwords to a known value.
-- View password hashes, session token hashes, reset token hashes, full resume contents, raw extracted resume text, full cover letter text, full AI prompts, API keys, secrets, or stack traces through admin APIs.
-- Bypass audit logging for admin modifications.
+Administrators cannot impersonate users, set passwords, or read application text, notes, drafts, check-ins, resume
+contents, prompts, secrets or stack traces through admin APIs, and every admin action is audit logged.
 
 ### Authentication Risk Engine
 
-The authentication risk engine is integrated into the main application login flow. `/auth/login` evaluates the real login context through the risk engine before creating a full user session.
-
-Login decisions work as follows:
+The authentication risk engine is integrated into the login flow. `/auth/login` evaluates the real login context
+before creating a full session:
 
 - `block` - the login is rejected with a safe generic error or rate-limit message.
-- `challenge` - users who already enabled two-factor authentication must complete the TOTP verification flow before a session is created.
+- `challenge` - users with two-factor authentication must complete TOTP verification before a session is created.
 - `allow` - users with confirmed two-factor authentication receive a normal session.
 
-New users receive a limited setup session after their first successful password login. That session can only access two-factor setup, two-factor confirmation, and logout until setup is complete. The two-factor flow uses Microsoft Authenticator-compatible TOTP codes.
+New users receive a limited setup session after their first successful password login that can only reach two-factor
+setup, confirmation and logout. The two-factor flow uses Microsoft Authenticator-compatible TOTP codes. Trusted device
+cookies are issued only after successful two-factor setup or verification. Pending login challenges are stored in
+Redis with a short TTL and consumed after verification to prevent replay.
 
-Trusted device cookies are issued and learned only after successful two-factor setup or successful two-factor verification. Password-only setup login does not mark a device as trusted. Pending two-factor login challenges are stored in Redis with a short TTL and are consumed after successful verification to prevent replay.
+The risk engine has a separate admin surface under `/risk-engine/admin/*`. Access uses the main application's admin
+session: sign in at `/login` as an `ADMIN` user with two-factor enabled (and a login less than
+`ADMIN_SESSION_MAX_AGE_MINUTES` old), then open `/risk-engine/admin/dashboard`.
 
-The risk engine has its own separate admin surface under `/risk-engine/admin/*`. This is intentionally separate from the resume analysis platform admin dashboard at `/admin`. Access uses the main application's admin session: sign in at `/login` as an `ADMIN` user with two-factor enabled (and a login less than `ADMIN_SESSION_MAX_AGE_MINUTES` old), then open `/risk-engine/admin/dashboard` (also linked from the scraping panel in `/admin`). `/risk-engine/admin` and `/risk-engine/admin/login` only redirect to the main sign-in page.
-
-The main application calls the risk engine in-process, so login scoring works without any extra setup. Initializing the engine is only needed if you want the separate machine-to-machine API (protected by an API key):
+The main application calls the risk engine in-process, so login scoring works without extra setup. Initializing the
+engine is only needed for the separate machine-to-machine API (protected by an API key):
 
 ```powershell
 Invoke-RestMethod -Method Post http://localhost:8080/risk-engine/setup
 ```
 
-Store the returned API key in a protected deployment secret or password manager. Do not commit it. The key is shown once and does not sign you in to the dashboard.
-
-The risk engine configuration page allows for configuration of device, IP-prefix, impossible-travel, missing-user-agent, rate-limit, baseline-size, and decision-threshold settings.
+Store the returned API key in a protected deployment secret or password manager. Do not commit it.
 
 ### Main Pages
 
-- `/` - home hub
-- `/register` - create account
-- `/login` - sign in
-- `/forgot-password` and `/reset-password` - password reset flow
+Target pages (new pages arrive phase by phase; see `tasks.md`):
+
+- `/board` - application board (signed-in home); `/applications/new`; `/applications/[id]` (notes, timeline, fit
+  check, drafts, interview preparation); `/applications/ranking`
+- `/routine` - weekly goal, streak, check-ins
+- `/guide`, `/roadmaps`, `/salary-trends` - career guidance
+- `/register`, `/login`, `/forgot-password`, `/reset-password`, `/two-factor` - account access
 - `/account` - account and profile management
-- `/jobs` - job search and browsing
-- `/jobs/[jobId]` - job detail and cover letter generation entry point
-- `/saved-jobs` - saved jobs
-- `/resumes` - resume upload and resume list
-- `/resumes/[resumeId]` - resume metadata and extraction status
-- `/resumes/[resumeId]/profile` - extracted profile review
-- `/resumes/[resumeId]/profile/edit` - extracted profile editing
-- `/recommendations` - ranked job recommendations
-- `/cover-letters` - cover letter drafts
-- `/cover-letters/[coverLetterId]` - cover letter editor
-- `/application-history` - application preparation history
-- `/admin` - admin dashboard
-- `/admin/users/[userId]` - safe admin user detail
-- `/admin/scraping-runs/[runId]` - safe scraping run detail
-- `/risk-engine/admin` - separate risk engine dashboard for login risk events and scoring configuration
+- `/resumes`, `/resumes/[resumeId]`, `/resumes/[resumeId]/profile`, `/resumes/[resumeId]/profile/edit` - resumes
+- `/admin`, `/admin/users/[userId]`, `/risk-engine/admin` - administration
+
+Legacy pages removed in the final phase: `/jobs`, `/jobs/[jobId]`, `/saved-jobs`, `/recommendations`,
+`/cover-letters`, `/application-history` and the admin scraping pages.
+
+### Documentation Map
+
+| Document | Purpose |
+|----------|---------|
+| `.specify/memory/constitution.md` | Governing principles (outranks other docs) |
+| `specs/001-job-search-companion/` | Spec, plan, research, data model, API contract, quickstart, tasks |
+| `AGENTS.md`, `CLAUDE.md`, `.agent/` | Agent instructions, policies and prompts |
+| `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/TASKS.md`, `docs/CODING_GUIDELINES.md` | Product, architecture, task summary, standards |
+| `docs/deploymentarchitecture.md` | Hand-maintained AWS deployment and cost record |
 
 ## Prerequisites
 
