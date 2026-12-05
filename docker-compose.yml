@@ -96,7 +96,7 @@ services:
       DATABASE_URL: ${SCRAPER_DATABASE_URL:?SCRAPER_DATABASE_URL is required}
       RESUME_EXTRACTION_PROVIDER: local
       COVER_LETTER_GENERATION_PROVIDER: local
-    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "scraping", "--loglevel=INFO", "--concurrency=1", "-Ofair"]
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "scraping", "--loglevel=INFO", "--concurrency=1", "--max-tasks-per-child=1", "-Ofair"]
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
