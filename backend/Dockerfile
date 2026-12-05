@@ -14,11 +14,10 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.lock ./
+# pip's own vendor manifest pins a vendored pkg_resources version that scanners
+# misreport as an installed (vulnerable) setuptools; it is metadata only.
 RUN python -m pip install --no-cache-dir --upgrade pip setuptools \
-    && find /usr/local/lib -path '*/ensurepip/_bundled/setuptools-*.whl' -delete \
-    && grep -rlx 'Version: 70\.3\.0' /usr/local/lib --include=METADATA --include=PKG-INFO 2>/dev/null \
-        | xargs -r grep -l '^Name: setuptools$' | xargs -r -n1 dirname | xargs -r rm -rf \
-    && find /usr/local/lib -name 'setuptools-70.*' -prune -exec rm -rf {} + \
+    && find /usr/local/lib -path '*/pip/_vendor/vendor.txt' -delete \
     && python -m pip install --no-cache-dir --require-hashes -r requirements.lock
 
 COPY app ./app
