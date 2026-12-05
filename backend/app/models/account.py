@@ -10,7 +10,10 @@ from app.models.enums import UserRole
 
 if TYPE_CHECKING:
     from app.models.activity import ApplicationHistory, CoverLetter, Recommendation, SavedJob
+    from app.models.application import Application
     from app.models.audit import AuditLog
+    from app.models.consent import UserAiConsent
+    from app.models.routine import CheckIn, WeeklyGoal
     from app.models.roadmap import JobRoleRoadmap
     from app.models.resume import Resume
 
@@ -43,6 +46,10 @@ class User(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # FR-038: when the 12-month inactivity warning was sent; cleared on a completed sign-in.
+    inactivity_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Story 7: the user dismissed the "where did my saved jobs go" notice.
+    migration_notice_dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     profile: Mapped["UserProfile | None"] = relationship(
         back_populates="user", cascade="all, delete-orphan"
@@ -70,6 +77,18 @@ class User(Base):
         back_populates="user", cascade="all, delete-orphan"
     )
     audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="user")
+    # Companion data: removed with the account (FR-029). The database also cascades (ON DELETE CASCADE); the ORM
+    # cascade keeps deletion correct on engines that do not enforce foreign keys.
+    applications: Mapped[list["Application"]] = relationship(
+        cascade="all, delete-orphan"
+    )
+    weekly_goal: Mapped["WeeklyGoal | None"] = relationship(
+        cascade="all, delete-orphan", uselist=False
+    )
+    check_ins: Mapped[list["CheckIn"]] = relationship(cascade="all, delete-orphan")
+    ai_consent: Mapped["UserAiConsent | None"] = relationship(
+        cascade="all, delete-orphan", uselist=False
+    )
 
 
 class Session(Base):
