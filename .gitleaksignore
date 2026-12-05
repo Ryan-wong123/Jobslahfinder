@@ -25,3 +25,17 @@ c66878c4ad3fa648cca8fbe38a7af38e9a4a592b:backend/app/tests/test_jobs_phase6.py:g
 980baf415817bc9fc5b6c663eaa708b5eb57bdeb:backend/app/tests/test_jobs_phase5.py:generic-api-key:30
 274c0ea7c4284324eebf0a946af2f5b3ea6e29e6:backend/app/tests/test_authorization.py:generic-api-key:20
 274c0ea7c4284324eebf0a946af2f5b3ea6e29e6:backend/app/tests/test_auth.py:generic-api-key:21
+
+# Re-attributed after the 2026-12-05 history rewrite: the same test-only password
+# fixtures (USER_PASSWORD/STRONG_PASSWORD in backend tests) now surface on this commit.
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_activity_authorization.py:generic-api-key:21
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_admin_phase11.py:generic-api-key:25
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_application_history_phase10.py:generic-api-key:21
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_auth.py:generic-api-key:21
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_cover_letters_phase9.py:generic-api-key:25
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_jobs_phase5.py:generic-api-key:35
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_jobs_phase6.py:generic-api-key:21
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_recommendations_phase8.py:generic-api-key:22
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_resumes_phase7.py:generic-api-key:26
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_roadmaps.py:generic-api-key:18
+2f8a87921db48b03dea5d5a9ed4fd623eaf4a999:backend/app/tests/test_two_factor.py:generic-api-key:19
