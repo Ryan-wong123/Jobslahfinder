@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 
 try:
     from selenium import webdriver
+    from selenium.common.exceptions import TimeoutException
     from selenium.webdriver.chrome.options import Options
     from selenium.webdriver.chrome.service import Service
     from selenium.webdriver.common.by import By
@@ -22,6 +23,7 @@ try:
     from webdriver_manager.chrome import ChromeDriverManager
 except ImportError:  # pragma: no cover - optional scraper dependencies
     webdriver = None
+    TimeoutException = Exception
     Options = None
     Service = None
     By = None
@@ -32,6 +34,7 @@ except ImportError:  # pragma: no cover - optional scraper dependencies
 
 FASTJOBS_BASE_URL = "https://www.fastjobs.sg"
 FASTJOBS_LISTING_URL = f"{FASTJOBS_BASE_URL}/singapore-jobs/en/all-categories-jobs/"
+PAGE_LOAD_TIMEOUT_SECONDS = 45
 FASTJOBS_MAX_JOBS = 12
 FASTJOBS_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -139,6 +142,9 @@ def create_driver():
     if proxy:
         options.add_argument(f"--proxy-server={proxy}")
     options.add_argument("--headless=new")
+    # Do not wait for every ad/tracker resource; hung subresources otherwise block
+    # driver.get() for Selenium's 300s default and the whole scrape fails.
+    options.page_load_strategy = "eager"
     options.add_argument("--disable-gpu")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
@@ -148,7 +154,10 @@ def create_driver():
         options.binary_location = chromium_path
     driver_path = chrome_driver_path()
     service = Service(driver_path) if driver_path else Service(ChromeDriverManager().install())
-    return webdriver.Chrome(service=service, options=options)
+    driver = webdriver.Chrome(service=service, options=options)
+    driver.set_page_load_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
+    driver.set_script_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
+    return driver
 
 
 def clean(value: str | None) -> str | None:
@@ -189,10 +198,14 @@ def fetch_html(url: str, *, timeout_seconds: int) -> str:
 
 def fetch_html_with_browser(driver: Any, url: str, *, timeout_seconds: int) -> str:
     safe_url = validate_fastjobs_url(url)
-    driver.set_page_load_timeout(max(timeout_seconds, 1))
-    driver.get(safe_url)
-    WebDriverWait(driver, min(max(timeout_seconds, 5), 30)).until(
-        EC.presence_of_element_located((By.TAG_NAME, "body"))
+    driver.set_page_load_timeout(max(min(timeout_seconds, PAGE_LOAD_TIMEOUT_SECONDS), 1))
+    try:
+        driver.get(safe_url)
+    except TimeoutException:
+        driver.execute_script("window.stop();")
+    # The listing is rendered client-side: wait for real job links, not just <body>.
+    WebDriverWait(driver, 30).until(
+        EC.presence_of_element_located((By.CSS_SELECTOR, f"a[href*='{JOB_AD_PATH_PREFIX}']"))
     )
     return driver.page_source
 
@@ -353,7 +366,10 @@ def scrape_fastjobs_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]:
         listings = extract_listing_links(listing_html)[:FASTJOBS_MAX_JOBS]
         scraped_jobs = [parse_detail_text(listing.text, listing) for listing in listings]
     finally:
-        driver.quit()
+        try:
+            driver.quit()
+        except Exception:  # noqa: BLE001 - never mask the scrape result with a cleanup error
+            pass
 
     if not scraped_jobs:
         raise RuntimeError("No FastJobs jobs were scraped.")

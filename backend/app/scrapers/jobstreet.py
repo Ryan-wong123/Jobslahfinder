@@ -47,6 +47,7 @@ except ImportError:  # pragma: no cover - optional scraper dependency
 
 
 # settings variables
+PAGE_LOAD_TIMEOUT_SECONDS = 45
 debug_flag = False
 TOTAL_SCRAPE_PAGE = 5
 JOBSTREET_CATEGORY_URLS = [
@@ -119,6 +120,9 @@ def create_selenium_driver():
     if proxy:
         options.add_argument(f"--proxy-server={proxy}")
     options.add_argument("--headless=new")
+    # Do not wait for every ad/tracker resource; hung subresources otherwise block
+    # driver.get() for Selenium's 300s default and the whole scrape fails.
+    options.page_load_strategy = "eager"
     options.add_argument("--disable-gpu")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
@@ -131,7 +135,10 @@ def create_selenium_driver():
 
     driver_path = chrome_driver_path()
     service = Service(driver_path) if driver_path else Service(ChromeDriverManager().install())
-    return webdriver.Chrome(service=service, options=options)
+    driver = webdriver.Chrome(service=service, options=options)
+    driver.set_page_load_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
+    driver.set_script_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
+    return driver
 
 
 def selenium_text(parent: Any, by: Any, selector: str) -> str | None:
@@ -310,7 +317,10 @@ def scrape_jobstreet_jobs_with_selenium(*, timeout_seconds: int) -> list[dict[st
                 except (NoSuchElementException, TimeoutException):
                     break
     finally:
-        driver.quit()
+        try:
+            driver.quit()
+        except Exception:  # noqa: BLE001 - never mask the scrape result with a cleanup error
+            pass
 
     if not scraped_jobs:
         raise RuntimeError("No JobStreet jobs were scraped.")
