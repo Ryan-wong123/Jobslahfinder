@@ -46,6 +46,8 @@ except ImportError:  # pragma: no cover - optional scraper dependency
 
 
 
+from app.scrapers.diagnostics import is_driver_dead, page_diagnostics, quit_driver_quietly
+
 # settings variables
 PAGE_LOAD_TIMEOUT_SECONDS = 45
 debug_flag = False
@@ -239,6 +241,7 @@ def scrape_jobstreet_jobs_with_selenium(*, timeout_seconds: int) -> list[dict[st
     wait = WebDriverWait(driver, min(max(timeout_seconds, 5), 30))
     scraped_jobs: list[dict[str, Any]] = []
     deadline = datetime.now().timestamp() + max(timeout_seconds - 2, 1)
+    last_diagnostics = ""
 
     try:
         for url in JOBSTREET_CATEGORY_URLS:
@@ -248,7 +251,8 @@ def scrape_jobstreet_jobs_with_selenium(*, timeout_seconds: int) -> list[dict[st
                 driver.get(url)
                 wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "[data-automation='jobTitle']")))
             except TimeoutException:
-                logger.warning("Unable to load JobStreet category page: %s", url)
+                last_diagnostics = page_diagnostics(driver)
+                logger.warning("Unable to load JobStreet category page: %s (%s)", url, last_diagnostics)
                 continue
 
             current_page = 1
@@ -306,6 +310,10 @@ def scrape_jobstreet_jobs_with_selenium(*, timeout_seconds: int) -> list[dict[st
                             }
                         )
                     except Exception as exc:
+                        if is_driver_dead(exc):
+                            # Browser/chromedriver is gone: every further command would hang
+                            # for the full HTTP timeout, so fail now with the real cause.
+                            raise
                         logger.warning("Unable to scrape JobStreet card: %s", exc)
                         continue
 
@@ -317,13 +325,11 @@ def scrape_jobstreet_jobs_with_selenium(*, timeout_seconds: int) -> list[dict[st
                 except (NoSuchElementException, TimeoutException):
                     break
     finally:
-        try:
-            driver.quit()
-        except Exception:  # noqa: BLE001 - never mask the scrape result with a cleanup error
-            pass
+        quit_driver_quietly(driver)
 
     if not scraped_jobs:
-        raise RuntimeError("No JobStreet jobs were scraped.")
+        detail = f" ({last_diagnostics})" if last_diagnostics else ""
+        raise RuntimeError(f"No JobStreet jobs were scraped{detail}.")
     return scraped_jobs
 
 

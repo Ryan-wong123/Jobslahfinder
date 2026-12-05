@@ -32,6 +32,9 @@ except ImportError:  # pragma: no cover - optional scraper dependencies
     ChromeDriverManager = None
 
 
+from app.scrapers.diagnostics import page_diagnostics, quit_driver_quietly
+
+
 FASTJOBS_BASE_URL = "https://www.fastjobs.sg"
 FASTJOBS_LISTING_URL = f"{FASTJOBS_BASE_URL}/singapore-jobs/en/all-categories-jobs/"
 PAGE_LOAD_TIMEOUT_SECONDS = 45
@@ -204,9 +207,14 @@ def fetch_html_with_browser(driver: Any, url: str, *, timeout_seconds: int) -> s
     except TimeoutException:
         driver.execute_script("window.stop();")
     # The listing is rendered client-side: wait for real job links, not just <body>.
-    WebDriverWait(driver, 30).until(
-        EC.presence_of_element_located((By.CSS_SELECTOR, f"a[href*='{JOB_AD_PATH_PREFIX}']"))
-    )
+    try:
+        WebDriverWait(driver, 30).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, f"a[href*='{JOB_AD_PATH_PREFIX}']"))
+        )
+    except TimeoutException as exc:
+        raise RuntimeError(
+            f"Timed out waiting for FastJobs job links ({page_diagnostics(driver)})"
+        ) from exc
     return driver.page_source
 
 
@@ -366,10 +374,7 @@ def scrape_fastjobs_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]:
         listings = extract_listing_links(listing_html)[:FASTJOBS_MAX_JOBS]
         scraped_jobs = [parse_detail_text(listing.text, listing) for listing in listings]
     finally:
-        try:
-            driver.quit()
-        except Exception:  # noqa: BLE001 - never mask the scrape result with a cleanup error
-            pass
+        quit_driver_quietly(driver)
 
     if not scraped_jobs:
         raise RuntimeError("No FastJobs jobs were scraped.")
