@@ -43,11 +43,11 @@ def run_pending_scraping():
         source = db.get(JobSource, run.source_id)
         try:
             run_scraper_for_source(db, source=source, existing_run=run)
-        except Exception:
-            from app.services.scraping import fail_scraping_run
+        except Exception as exc:
+            from app.services.scraping import describe_scraping_error, fail_scraping_run
             logger.exception("Pending scraping run %s failed unexpectedly", run.id)
             db.rollback()
-            fail_scraping_run(db, run=run)
+            fail_scraping_run(db, run=run, error_detail=describe_scraping_error(exc))
 
 
 @celery_app.task(name="app.workers.tasks.deliver_mail", ignore_result=True)

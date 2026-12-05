@@ -329,12 +329,12 @@ def test_scraping_failure_handling_records_safe_run_and_audit(db_session: Sessio
 
     assert run.status == ScrapingRunStatus.FAILED.value
     assert run.jobs_retrieved == 0
-    assert run.error_message == GENERIC_SCRAPING_ERROR
-    assert "network stack trace" not in (run.error_message or "")
+    assert run.error_message.startswith(GENERIC_SCRAPING_ERROR)
+    assert "RuntimeError: network stack trace with private details" in run.error_message
     audit = db_session.scalar(select(AuditLog).where(AuditLog.event_type == "scraping_run.failed"))
     assert audit is not None
     assert audit.outcome == "FAILURE"
-    assert audit.details_json == {"source_id": source.id, "reason": "scraper_error"}
+    assert audit.details_json == {"source_id": source.id, "reason": "scraper_error", "error": audit.details_json["error"]}
 
 
 def test_approved_source_adapters_are_registered_and_store_jobs(db_session: Session) -> None:
@@ -425,10 +425,12 @@ def test_scraper_timeout_records_safe_failure(db_session: Session) -> None:
     )
 
     assert run.status == ScrapingRunStatus.FAILED.value
-    assert run.error_message == GENERIC_SCRAPING_ERROR
+    assert run.error_message.startswith(GENERIC_SCRAPING_ERROR)
+    assert "timed out" in run.error_message
     audit = db_session.scalar(select(AuditLog).where(AuditLog.event_type == "scraping_run.failed"))
     assert audit is not None
-    assert audit.details_json == {"source_id": source.id, "reason": "scraper_error"}
+    assert "timed out" in audit.details_json["error"]
+    assert audit.details_json == {"source_id": source.id, "reason": "scraper_error", "error": audit.details_json["error"]}
 
 
 def test_weekly_scraping_schedule_is_registered() -> None:
@@ -559,3 +561,16 @@ def test_weekly_scraping_runs_sources_one_at_a_time() -> None:
     assert worker_tasks.MAX_WEEKLY_SCRAPE_WORKERS == 1
     weekly = celery_app.tasks["app.workers.tasks.run_weekly_scraping"]
     assert weekly.soft_time_limit > 600 and weekly.time_limit < 3600
+
+
+def test_scraping_error_description_strips_traces_and_secrets() -> None:
+    from app.services.scraping import describe_scraping_error
+
+    exc = RuntimeError(
+        "Message: connect failed via http://user:hunter2@proxy:3128 password=abc123\n"
+        "Stacktrace:\n#0 0x55d1c2a3b4c5 <unknown>"
+    )
+    text = describe_scraping_error(exc)
+    assert text.startswith("RuntimeError: connect failed via http://proxy:3128")
+    assert "hunter2" not in text and "abc123" not in text and "Stacktrace" not in text
+    assert len(describe_scraping_error(RuntimeError("x" * 5000))) <= 300

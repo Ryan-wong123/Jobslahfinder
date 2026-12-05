@@ -196,7 +196,7 @@ function AuditDetails({ log }: { log: AdminAuditLog }) {
             {contextItems.slice(0, 6).map((item) => (
               <div key={item.label} className="min-w-0">
                 <dt className="text-[11px] font-medium uppercase text-zinc-500">{item.label}</dt>
-                <dd className="mt-0.5 truncate text-xs text-zinc-800" title={item.value}>{item.value}</dd>
+                <dd className={`mt-0.5 text-xs text-zinc-800 ${item.label === "Error" ? "break-words" : "truncate"}`} title={item.value}>{item.value}</dd>
               </div>
             ))}
           </dl>

@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from datetime import UTC, datetime
 import inspect
 import logging
+import re
 import threading
 from typing import Any
 
@@ -26,6 +27,10 @@ logger = logging.getLogger(__name__)
 
 GENERIC_SCRAPING_ERROR = "Scraping failed for source."
 LIVE_BROWSER_MAX_ATTEMPTS = 2
+MAX_ERROR_DETAIL_LENGTH = 300
+_URL_CREDENTIALS = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@")
+_SECRET_ASSIGNMENT = re.compile(r"(?i)\b(password|passwd|token|secret|api[_-]?key|authorization)\b\s*[=:]\s*\S+")
+_HEX_ADDRESS = re.compile(r"\b0x[0-9a-f]{6,}\b", re.IGNORECASE)
 DEFAULT_SCRAPER_TIMEOUT_SECONDS = 15
 
 
@@ -42,6 +47,25 @@ SCRAPER_ADAPTERS: dict[str, ScraperFetcher] = {
 }
 LIVE_BROWSER_SOURCES = frozenset(SCRAPER_ADAPTERS)
 LIVE_BROWSER_SOURCE_LOCKS = {source_name: threading.Lock() for source_name in LIVE_BROWSER_SOURCES}
+
+
+def describe_scraping_error(exc: BaseException) -> str:
+    """Short, admin-facing failure reason: exception type plus the first message line.
+
+    Stack traces, credentials in URLs and secret-looking assignments are removed so the
+    text is safe to store and show on the admin scraping page and in the audit log.
+    """
+    root = exc
+    while isinstance(root, ScrapingError) and root.__cause__ is not None and str(root.__cause__).strip():
+        root = root.__cause__
+    message = next((line.strip() for line in str(root).splitlines() if line.strip()), "")
+    message = re.sub(r"^Message:\s*", "", message)
+    message = _URL_CREDENTIALS.sub(r"\1", message)
+    message = _SECRET_ASSIGNMENT.sub(r"\1=[REDACTED]", message)
+    message = _HEX_ADDRESS.sub("", message)
+    message = "".join(ch for ch in message if ch.isprintable())
+    detail = f"{type(root).__name__}: {message}" if message else type(root).__name__
+    return detail[:MAX_ERROR_DETAIL_LENGTH]
 
 
 def lock_job_source(db: Session, source_id: int) -> None:
@@ -201,11 +225,14 @@ def fail_scraping_run(
     run: ScrapingRun,
     request: Any | None = None,
     user_id: int | None = None,
+    error_detail: str | None = None,
 ) -> ScrapingRun:
     run.status = ScrapingRunStatus.FAILED.value
     run.completed_at = utc_now()
     run.jobs_retrieved = 0
-    run.error_message = GENERIC_SCRAPING_ERROR
+    run.error_message = (
+        f"{GENERIC_SCRAPING_ERROR} Reason: {error_detail}" if error_detail else GENERIC_SCRAPING_ERROR
+    )
     create_audit_log(
         db,
         event_type="scraping_run.failed",
@@ -214,7 +241,7 @@ def fail_scraping_run(
         user_id=user_id,
         target_type="scraping_run",
         target_id=run.id,
-        details={"source_id": run.source_id, "reason": "scraper_error"},
+        details={"source_id": run.source_id, "reason": "scraper_error", "error": error_detail},
     )
     db.commit()
     db.refresh(run)
@@ -324,7 +351,9 @@ def run_scraper_for_source(
         )
         db.rollback()
         run = db.merge(run)
-        return fail_scraping_run(db, run=run, request=request, user_id=user_id)
+        return fail_scraping_run(
+            db, run=run, request=request, user_id=user_id, error_detail=describe_scraping_error(exc)
+        )
     finally:
         if lock_acquired and source_lock is not None:
             source_lock.release()
