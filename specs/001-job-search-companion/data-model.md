@@ -159,6 +159,17 @@ Consent is current when `withdrawn_at IS NULL` and `notice_version` equals the l
 
 Existing `users.last_login_at` is the inactivity clock (R-14).
 
+### audit_logs changes (FR-029)
+
+| Change | Detail |
+|--------|--------|
+| Drop foreign key `audit_logs.user_id -> users.id` (currently `ON DELETE SET NULL`) | The column stays as a plain numeric id so rows about a deleted account keep the id only |
+| Add `audit_logs.subject_deleted_at` timestamptz NULL, indexed | Set when the account is deleted; drives the 12-month purge |
+
+At account deletion, in the same transaction: for that user's audit rows set `ip_address = NULL`,
+`user_agent = NULL`, `details_json = NULL` and `subject_deleted_at = now()`. A daily task deletes rows whose
+`subject_deleted_at` is older than 12 months.
+
 ## Constrained field index (cite in tasks as `data-model.md Entity.field`)
 
 | Entity.field | Constraint |
@@ -199,7 +210,7 @@ Existing `users.last_login_at` is the inactivity clock (R-14).
 
 ## Migration sequence
 
-1. **0012 (additive)**: create enums and the ten tables above, and add the two `users` columns; create indexes; seed `guidance_items` as
+1. **0012 (additive)**: create enums and the ten tables above, and add the two `users` columns; apply the `audit_logs` changes; create indexes; seed `guidance_items` as
    unpublished drafts; backfill `applications`, `application_events` and `drafts` from the old tables:
    - one `applications` row per `saved_jobs` row, same `user_id`, `status = SAVED`, title, company, link and text
      copied from the matched `job_postings` row, `migrated_from_job_id` set;

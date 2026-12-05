@@ -182,6 +182,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [ ] T078 [P] Performance smoke checks for SC-001 and SC-002 (add-a-job round trip, fit-check response time with a mocked provider) in `backend/app/tests/test_performance_smoke.py`
 - [ ] T079 Record SC-003 and SC-009 as post-launch measurements: add a short optional feedback prompt (no personal content stored) or document the manual survey method in `specs/001-job-search-companion/quickstart.md`
 - [ ] T080 Write the user-facing privacy notice (what is stored, AI consent text and version, 14-day backup retention, 12-month inactivity rule, deletion) as a page under `frontend/src/app/privacy/` and link it from registration and the consent dialog
+- [ ] T082 Audit retention after deletion (FR-029, research R-15): migration step in `0012` dropping the `audit_logs.user_id` foreign key and adding `audit_logs.subject_deleted_at`; in the account deletion service strip `ip_address`, `user_agent` and `details_json` and set `subject_deleted_at` in the same transaction; daily beat task purging rows 12 months after deletion
+- [ ] T083 [P] Tests `backend/app/tests/test_audit_retention.py`: user id kept and personal fields removed after deletion, rows purged only after 12 months, other users' rows untouched, deletion is atomic
+- [ ] T084 Data export (FR-039, R-15): service `backend/app/services/data_export.py` and router `backend/app/api/data_export.py` (`POST /me/export`) streaming a ZIP with `data.json` and the user's resume files; password re-entry, 3 per day, audit `account.export`
+- [ ] T085 [P] Tests `backend/app/tests/test_data_export.py`: only the requester's data, no password hashes, tokens or internal paths, wrong password gives a generic 403, rate limit 429, content matches stored records, audit entry without content (SC-011)
+- [ ] T086 [P] Frontend "Download my data" button with password confirmation on `frontend/src/app/account/`
 - [ ] T081 Review `specs/001-job-search-companion/checklists/security-privacy.md` item by item, fix or record a decision for every unchecked item, and tick it only after review
 
 ---

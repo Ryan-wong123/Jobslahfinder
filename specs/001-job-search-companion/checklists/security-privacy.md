@@ -9,7 +9,7 @@
 **Marker Semantics**: `[x]` means the criterion has been reviewed and satisfied for requirements quality. It does not mean implementation work is complete.
 
 **Depth**: Standard. **Audience**: reviewer (owner or peer) before `/speckit-implement`.
-**Review log**: on 2026-12-06 the owner asked the agent to assist. Each item was checked against the spec; gaps were fixed in the spec first, then the item was ticked. CHK028 and CHK030 stay open as owner decisions. The owner should still confirm the ticks.
+**Review log**: on 2026-12-06 the owner asked the agent to assist. Each item was checked against the spec; gaps were fixed in the spec first, then the item was ticked. CHK028 and CHK030 were closed after the owner decided them. The owner should still confirm the ticks.
 
 ## Ownership and Admin Visibility
 
@@ -49,11 +49,11 @@
 - [x] CHK025 Is the inactivity clock defined (which events count as a sign-in, whether a password reset or an API call counts)? [Ambiguity, Spec §FR-038]
 - [x] CHK026 Is the behaviour defined when the warning email cannot be delivered (bounce, no valid address)? [Edge Case, Gap, Spec §FR-038]
 - [x] CHK027 Is the inactivity deletion defined for admin accounts and for deactivated accounts? [Gap, Spec §FR-038, FR-030]
-- [ ] CHK028 Are the audit records kept after deletion (what survives, for how long, with what identifiers) specified consistently with data minimisation? [Consistency, Spec §FR-027, FR-029]
-  - Finding (2026-12-06): the spec does not say what happens to audit log rows when an account is deleted. Owner decision needed: keep audit rows with the numeric user id only (no email, no content) for a stated period, or anonymise the user id on deletion. Then add the rule to FR-029 and FR-027.
+- [x] CHK028 Are the audit records kept after deletion (what survives, for how long, with what identifiers) specified consistently with data minimisation? [Consistency, Spec §FR-027, FR-029]
+  - Resolved (2026-12-06, owner decision): audit rows keep the numeric user id only; personal fields removed at deletion; purged 12 months after deletion (FR-029, research R-15, tasks T082 and T083).
 - [x] CHK029 Is resume file deletion (stored files, extracted text and hashes) included in the deletion requirement, not only database rows? [Completeness, Spec §FR-029, FR-023]
-- [ ] CHK030 Is the PDPA data-access and correction right (a user obtaining a copy of their data) either required or explicitly out of scope? [Gap, Compliance]
-  - Finding (2026-12-06): a PDPA access right (user obtains a copy of their data) is neither required nor excluded. Owner decision needed: out of scope for v1 (state it in Assumptions) or add a data-export requirement.
+- [x] CHK030 Is the PDPA data-access and correction right (a user obtaining a copy of their data) either required or explicitly out of scope? [Gap, Compliance]
+  - Resolved (2026-12-06, owner decision): data download is in v1 (FR-039, SC-011, contracts Data export, tasks T084 to T086).
 
 ## No Scraping and No User-URL Fetching
 

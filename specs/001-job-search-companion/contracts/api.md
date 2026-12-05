@@ -106,6 +106,15 @@ Audit: `routine.goal_set`, `checkin.create`, `checkin.delete`. Check-in notes ar
 
 Existing `GET /roadmaps*` and salary-trend routes are unchanged.
 
+## Data export (`api/data_export.py`)
+
+| Method and path | Purpose | Notes |
+|-----------------|---------|-------|
+| `POST /me/export` | Download my data | Body: `{"password": "..."}` (re-authentication). Streams a ZIP containing `data.json` (account and profile, resume metadata and extracted profiles, applications with events, fit checks, drafts, interview preparation, goals, check-ins, AI consent) and the user's own resume files. Limited to 3 per day per user (`429`). Wrong password: generic `403`. |
+
+The export never includes password hashes, session or reset tokens, other users' data or internal paths, and is audited
+as `account.export` (no content). The ZIP is streamed so it does not sit in memory.
+
 ## Account lifecycle (worker, no HTTP route)
 
 Daily task `warn_and_delete_inactive_accounts` (FR-038, research R-14). Audit events `account.inactivity_warned` and

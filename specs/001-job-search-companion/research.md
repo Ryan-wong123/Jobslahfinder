@@ -138,6 +138,20 @@ All Technical Context items were resolved from the existing repository and the u
 - **Rationale**: FR-038, PDPA retention limitation; reuses existing deletion.
 - **Alternatives**: no purge (rejected by the owner); purge without warning (rejected).
 
+## R-15 Audit retention after deletion and data export
+
+- **Decision (owner)**: audit rows about a deleted account keep only the numeric user id; IP address, user agent and
+  details are removed at deletion; rows are purged 12 months after deletion (`subject_deleted_at`). The existing
+  `ON DELETE SET NULL` foreign key is dropped so the id survives. The 12-month period is the agent's proposal for
+  the "set period" the owner asked for; the owner may change it.
+- **Decision (owner)**: PDPA access right is in v1 as `POST /me/export` (FR-039): password re-entry, 3 per day, ZIP
+  of `data.json` plus the user's resume files, streamed, audited without content.
+- **Rationale**: keeps a security trail without personal detail; export reuses existing models and needs no new
+  table or service.
+- **Alternatives**: anonymise the id (rejected by owner); asynchronous export through the worker (rejected for v1:
+  data volume is small, streaming avoids memory spikes); emailing the export (rejected: sends personal data by
+  email).
+
 ## R-12 Rate limits
 
 - **Decision**: Reuse the existing Redis rate limiter. Defaults: AI endpoints (fit suggestions, drafts, interview

@@ -306,7 +306,15 @@ each appears as an application with its drafts and history, owned by the same us
 - **FR-029**: Deleting an account MUST delete all of the user's data across every feature, including uploaded
   resume files, extracted resume text and file hashes, from live storage immediately; copies in encrypted backups MUST expire within the backup retention period (14 days, set by
   `BACKUP_RETENTION_DAYS`; off-box copies MUST use the same period), a restore MUST be followed by re-deleting any
-  account deleted since the backup was taken, and the privacy notice MUST state the period.
+  account deleted since the backup was taken, and the privacy notice MUST state the period. Audit log entries about
+  a deleted account MUST be kept with the numeric user identifier only: the IP address, browser details and any
+  other personal detail MUST be removed at deletion, and the entries MUST be permanently deleted 12 months after the
+  account was deleted.
+- **FR-039**: A signed-in user MUST be able to download a copy of their own data (PDPA access right) in a common
+  machine-readable format: account and profile details, resume files and extracted profiles, applications with
+  notes and timelines, fit checks, drafts, interview preparation, goals, check-ins and AI consent records. The
+  download MUST require the user to confirm their password again, MUST be limited to 3 requests per day, MUST
+  exclude password hashes, tokens and other users' data, and MUST be recorded in the audit log without its content.
 - **FR-035**: Before the first AI feature runs for a user, the system MUST show a plain-language notice of what data
   is sent to the outside AI service (the data categories, the purpose, the kind of provider and where it processes
   data) and obtain the user's consent. Consent MUST be stored per user with the notice version and date, MUST be
@@ -375,6 +383,8 @@ each appears as an application with its drafts and history, owned by the same us
 - **SC-008**: After the change, the system runs comfortably on the current single small server, with at least 1 GB
   of memory free in normal use.
 - **SC-010**: 0 requests are sent to the AI service for users without current consent, in 100% of tested cases.
+- **SC-011**: 100% of data exports contain only the requesting user's data and none of their password hashes or
+  tokens, and a user's export is available within 2 minutes for an account with up to 1,000 applications.
 - **SC-009**: Users who enable follow-up reminders report that they "rarely forget to follow up" in at least 70% of
   survey responses.
 

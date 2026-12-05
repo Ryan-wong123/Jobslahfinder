@@ -42,7 +42,7 @@ visible within 20 s (SC-002); add-a-job flow under 30 s (SC-001)
 (SC-005); AI input capped (posting text 20,000 chars, profile summary 4,000 chars); no new always-on service
 
 **Scale/Scope**: Student-scale: hundreds of users, up to a few thousand applications each at the extreme; about
-7 new endpoint groups (applications, fit checks, drafts, interview prep, routine, guidance, AI consent), 10 new
+7 new endpoint groups (applications, fit checks, drafts, interview prep, routine, guidance, AI consent, data export), 10 new
 tables, about 9 new frontend pages
 
 ## Constitution Check
@@ -91,6 +91,7 @@ backend/
     │   ├── routine.py          # weekly goal, streak, check-ins, nudge preference
     │   ├── guidance.py         # guide topics (public read), roadmaps/salary trends stay in roadmaps.py
     │   ├── ai_consent.py       # GET/PUT /me/ai-consent (grant, withdraw, status)
+    │   ├── data_export.py      # POST /me/export (PDPA access right, streamed ZIP)
     │   ├── admin.py            # users, audit logs, health, guidance management (jobs/scraping removed)
     │   └── (jobs.py, activity.py recommendation parts removed in phase 6)
     ├── models/
