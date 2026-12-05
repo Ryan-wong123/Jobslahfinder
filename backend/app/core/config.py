@@ -101,6 +101,22 @@ class Settings(BaseSettings):
     gemini_cover_letter_max_output_tokens: int = Field(
         default=2048, validation_alias="GEMINI_COVER_LETTER_MAX_OUTPUT_TOKENS"
     )
+    # Companion AI gateway (specs/001-job-search-companion, research R-05, R-12, R-13).
+    ai_provider: str = Field(default="gemini", validation_alias="AI_PROVIDER")
+    gemini_ai_model: str = Field(default="gemini-3.5-flash-lite", validation_alias="GEMINI_AI_MODEL")
+    ai_max_output_tokens: int = Field(default=2048, validation_alias="AI_MAX_OUTPUT_TOKENS")
+    ai_timeout_seconds: int = Field(default=30, validation_alias="AI_TIMEOUT_SECONDS")
+    ai_max_posting_chars: int = Field(default=20000, validation_alias="AI_MAX_POSTING_CHARS")
+    ai_max_profile_chars: int = Field(default=4000, validation_alias="AI_MAX_PROFILE_CHARS")
+    ai_max_answer_chars: int = Field(default=4000, validation_alias="AI_MAX_ANSWER_CHARS")
+    ai_rate_limit_per_hour: int = Field(default=20, validation_alias="AI_RATE_LIMIT_PER_HOUR")
+    ai_rate_limit_per_day: int = Field(default=100, validation_alias="AI_RATE_LIMIT_PER_DAY")
+    application_create_rate_limit_per_hour: int = Field(
+        default=60, validation_alias="APPLICATION_CREATE_RATE_LIMIT_PER_HOUR"
+    )
+    check_in_rate_limit_per_day: int = Field(default=10, validation_alias="CHECK_IN_RATE_LIMIT_PER_DAY")
+    list_rate_limit_per_minute: int = Field(default=120, validation_alias="LIST_RATE_LIMIT_PER_MINUTE")
+    reminder_interval_minutes: int = Field(default=15, validation_alias="REMINDER_INTERVAL_MINUTES")
     allowed_job_source_domains: str = Field(
         default="", validation_alias="ALLOWED_JOB_SOURCE_DOMAINS"
     )
@@ -205,6 +221,32 @@ class Settings(BaseSettings):
             raise ValueError("CELERY_QUEUE_MAX_LENGTH must be between 10 and 100000.")
         if self.celery_result_expires_seconds < 60 or self.celery_result_expires_seconds > 86400:
             raise ValueError("CELERY_RESULT_EXPIRES_SECONDS must be between 60 and 86400.")
+        if self.ai_provider not in {"gemini", "local"}:
+            raise ValueError("AI_PROVIDER must be either 'gemini' or 'local'.")
+        if not self.gemini_ai_model.strip():
+            raise ValueError("GEMINI_AI_MODEL must not be empty.")
+        if self.ai_max_output_tokens < 256 or self.ai_max_output_tokens > 8192:
+            raise ValueError("AI_MAX_OUTPUT_TOKENS must be between 256 and 8192.")
+        if self.ai_timeout_seconds < 5 or self.ai_timeout_seconds > 120:
+            raise ValueError("AI_TIMEOUT_SECONDS must be between 5 and 120.")
+        if self.ai_max_posting_chars < 1000 or self.ai_max_posting_chars > 20000:
+            raise ValueError("AI_MAX_POSTING_CHARS must be between 1000 and 20000.")
+        if self.ai_max_profile_chars < 500 or self.ai_max_profile_chars > 4000:
+            raise ValueError("AI_MAX_PROFILE_CHARS must be between 500 and 4000.")
+        if self.ai_max_answer_chars < 100 or self.ai_max_answer_chars > 4000:
+            raise ValueError("AI_MAX_ANSWER_CHARS must be between 100 and 4000.")
+        if self.ai_rate_limit_per_hour < 1 or self.ai_rate_limit_per_hour > 1000:
+            raise ValueError("AI_RATE_LIMIT_PER_HOUR must be between 1 and 1000.")
+        if self.ai_rate_limit_per_day < 1 or self.ai_rate_limit_per_day > 10000:
+            raise ValueError("AI_RATE_LIMIT_PER_DAY must be between 1 and 10000.")
+        if self.application_create_rate_limit_per_hour < 1 or self.application_create_rate_limit_per_hour > 1000:
+            raise ValueError("APPLICATION_CREATE_RATE_LIMIT_PER_HOUR must be between 1 and 1000.")
+        if self.check_in_rate_limit_per_day < 1 or self.check_in_rate_limit_per_day > 100:
+            raise ValueError("CHECK_IN_RATE_LIMIT_PER_DAY must be between 1 and 100.")
+        if self.list_rate_limit_per_minute < 10 or self.list_rate_limit_per_minute > 1000:
+            raise ValueError("LIST_RATE_LIMIT_PER_MINUTE must be between 10 and 1000.")
+        if self.reminder_interval_minutes < 1 or self.reminder_interval_minutes > 1440:
+            raise ValueError("REMINDER_INTERVAL_MINUTES must be between 1 and 1440.")
         if self.smtp_port < 1 or self.smtp_port > 65535:
             raise ValueError("SMTP_PORT must be between 1 and 65535.")
         if self.smtp_password is not None and not self.smtp_username:
@@ -271,6 +313,8 @@ class Settings(BaseSettings):
                 raise ValueError("SMTP_HOST and SMTP_FROM_EMAIL are required in production.")
             if self.service_role in {"api", "worker"} and self.resume_extraction_provider == "gemini" and self.gemini_api_key is None:
                 raise ValueError("GEMINI_API_KEY is required when Gemini resume extraction is enabled.")
+            if self.service_role in {"api", "worker"} and self.ai_provider == "gemini" and self.gemini_api_key is None:
+                raise ValueError("GEMINI_API_KEY is required when the Gemini AI gateway is enabled.")
             if self.service_role in {"api", "worker"} and self.cover_letter_generation_provider == "gemini" and self.gemini_api_key is None:
                 raise ValueError("GEMINI_API_KEY is required when Gemini cover letter generation is enabled.")
 
