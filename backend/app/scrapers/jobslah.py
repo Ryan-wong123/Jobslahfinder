@@ -30,6 +30,9 @@ except ImportError:  # pragma: no cover - optional scraper dependencies
     ChromeDriverManager = None
 
 
+from app.scrapers.diagnostics import page_diagnostics, quit_driver_quietly
+
+
 JOBSLah_LISTING_URL = "https://www.jobslah.com/sg/jobsearch/singapore-jobs"
 JOBSLah_MAX_JOBS = 8
 PAGE_LOAD_TIMEOUT_SECONDS = 45
@@ -96,13 +99,6 @@ def create_driver():
     driver.set_page_load_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
     driver.set_script_timeout(PAGE_LOAD_TIMEOUT_SECONDS)
     return driver
-
-
-def quit_driver_quietly(driver: Any) -> None:
-    try:
-        driver.quit()
-    except Exception:  # noqa: BLE001 - never mask the scrape result with a cleanup error
-        pass
 
 
 def clean(value: str | None) -> str | None:
@@ -183,7 +179,12 @@ def scrape_jobslah_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]:
         except TimeoutException:
             # Page is slow to finish loading; use whatever has rendered so far.
             driver.execute_script("window.stop();")
-        wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "div[id^='jobpostsidecard']")))
+        try:
+            wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "div[id^='jobpostsidecard']")))
+        except TimeoutException as exc:
+            raise RuntimeError(
+                f"Timed out waiting for JobsLah job cards ({page_diagnostics(driver)})"
+            ) from exc
         cards = driver.find_elements(By.CSS_SELECTOR, "div[id^='jobpostsidecard']")
         card_ids = [card.get_attribute("id") for card in cards[:JOBSLah_MAX_JOBS] if card.get_attribute("id")]
 

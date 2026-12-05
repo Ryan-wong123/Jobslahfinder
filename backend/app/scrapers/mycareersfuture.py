@@ -39,7 +39,10 @@ except ImportError:  # pragma: no cover - optional scraper dependencies
     WebDriverWait = None
     ChromeDriverManager = None
 
+from app.scrapers.diagnostics import page_diagnostics, quit_driver_quietly
+
 logger = logging.getLogger(__name__)
+_page_failures: list[str] = []
 
 scrapeCSV = "mcf_Scraped.csv"
 MYCAREERSFUTURE_PAGE_COUNT = 3
@@ -209,10 +212,7 @@ def scrape_page(page, *, max_jobs=8, deadline=None):
     try:
         return _scrape_page_with_driver(driver, page, max_jobs=max_jobs, deadline=deadline)
     finally:
-        try:
-            driver.quit()
-        except Exception:  # noqa: BLE001 - best-effort cleanup
-            pass
+        quit_driver_quietly(driver)
 
 
 def _scrape_page_with_driver(driver, page, *, max_jobs=8, deadline=None):
@@ -229,6 +229,7 @@ def _scrape_page_with_driver(driver, page, *, max_jobs=8, deadline=None):
         print(f"[{threading.current_thread().name}] Card container found.")
     except (NoSuchElementException, TimeoutException):
         print(f"[{threading.current_thread().name}] Card container not found.")
+        _page_failures.append(f"page {page}: card list not found ({page_diagnostics(driver)})")
         return []
 
     job_count = 0
@@ -384,6 +385,7 @@ def _scrape_page_with_driver(driver, page, *, max_jobs=8, deadline=None):
 
 def scrape_mycareersfuture_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]:
     ensure_scraper_dependencies()
+    _page_failures.clear()
     deadline = time.monotonic() + max(timeout_seconds - 10, MYCAREERSFUTURE_MIN_TIMEOUT_SECONDS)
     all_jobs: list[dict[str, Any]] = []
     for page in range(MYCAREERSFUTURE_PAGE_COUNT):
@@ -397,12 +399,14 @@ def scrape_mycareersfuture_jobs(*, timeout_seconds: int) -> list[dict[str, Any]]
                     deadline=deadline,
                 )
             )
-        except Exception:  # noqa: BLE001 - keep jobs already collected from earlier pages
+        except Exception as exc:  # noqa: BLE001 - keep jobs already collected from earlier pages
             logger.warning("MyCareersFuture page %s failed; continuing with collected jobs", page, exc_info=True)
+            _page_failures.append(f"page {page}: {type(exc).__name__}")
             continue
 
     if not all_jobs:
-        raise RuntimeError("No MyCareersFuture jobs were scraped.")
+        detail = f" ({_page_failures[-1]})" if _page_failures else ""
+        raise RuntimeError(f"No MyCareersFuture jobs were scraped{detail}.")
     return all_jobs
 
 # Main function to run the scraper in parallel

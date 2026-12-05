@@ -140,5 +140,63 @@ def test_jobslah_tolerates_slow_page_load_and_cleanup_errors(monkeypatch) -> Non
     monkeypatch.setattr(module, "By", types.SimpleNamespace(CSS_SELECTOR="css selector", ID="id"))
 
     # The real failure (no cards) must surface, not the cleanup error.
-    with pytest.raises(module.TimeoutException):
+    with pytest.raises(RuntimeError, match="Timed out waiting for JobsLah job cards"):
         module.scrape_jobslah_jobs(timeout_seconds=15)
+
+
+def test_page_diagnostics_is_single_line_and_drops_query_strings() -> None:
+    from app.scrapers.diagnostics import page_diagnostics
+
+    class FakeDriver:
+        title = "Just a moment...\n"
+        current_url = "https://www.fastjobs.sg/singapore-jobs/?token=abc123&x=1"
+
+        def execute_script(self, script):
+            return "Checking your browser\nbefore accessing " + "x" * 500
+
+    text = page_diagnostics(FakeDriver())
+    assert "\n" not in text
+    assert "title='Just a moment...'" in text
+    assert "url=www.fastjobs.sg/singapore-jobs/" in text
+    assert "abc123" not in text
+    assert len(text) < 320
+
+
+def test_page_diagnostics_never_raises() -> None:
+    from app.scrapers.diagnostics import page_diagnostics
+
+    class BrokenDriver:
+        @property
+        def title(self):
+            raise RuntimeError("gone")
+
+        current_url = None
+
+        def execute_script(self, script):
+            raise RuntimeError("gone")
+
+    assert "<unavailable>" in page_diagnostics(BrokenDriver())
+
+
+def test_dead_driver_detection_and_forced_cleanup() -> None:
+    from app.scrapers.diagnostics import is_driver_dead, quit_driver_quietly
+
+    class ReadTimeoutError(Exception):
+        pass
+
+    assert is_driver_dead(ReadTimeoutError("HTTPConnectionPool(host='localhost'): Read timed out."))
+    wrapped = RuntimeError("scrape failed")
+    wrapped.__cause__ = Exception("invalid session id")
+    assert is_driver_dead(wrapped)
+    assert not is_driver_dead(ValueError("selector not found"))
+
+    killed: list[bool] = []
+
+    class StuckDriver:
+        service = types.SimpleNamespace(process=types.SimpleNamespace(kill=lambda: killed.append(True)))
+
+        def quit(self) -> None:
+            raise RuntimeError("chromedriver hung")
+
+    quit_driver_quietly(StuckDriver())
+    assert killed == [True]

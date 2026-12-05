@@ -573,4 +573,4 @@ def test_scraping_error_description_strips_traces_and_secrets() -> None:
     text = describe_scraping_error(exc)
     assert text.startswith("RuntimeError: connect failed via http://proxy:3128")
     assert "hunter2" not in text and "abc123" not in text and "Stacktrace" not in text
-    assert len(describe_scraping_error(RuntimeError("x" * 5000))) <= 300
+    assert len(describe_scraping_error(RuntimeError("x" * 5000))) <= 450

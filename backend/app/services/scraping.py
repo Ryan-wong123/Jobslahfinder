@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 GENERIC_SCRAPING_ERROR = "Scraping failed for source."
 LIVE_BROWSER_MAX_ATTEMPTS = 2
-MAX_ERROR_DETAIL_LENGTH = 300
+MAX_ERROR_DETAIL_LENGTH = 450
 _URL_CREDENTIALS = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://)[^/\s@]+@")
 _SECRET_ASSIGNMENT = re.compile(r"(?i)\b(password|passwd|token|secret|api[_-]?key|authorization)\b\s*[=:]\s*\S+")
 _HEX_ADDRESS = re.compile(r"\b0x[0-9a-f]{6,}\b", re.IGNORECASE)
