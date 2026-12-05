@@ -44,7 +44,7 @@ SearchText = Annotated[
 Page = Annotated[int, Query(ge=1, le=1000)]
 PageSize = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
 JobId = Annotated[int, Path(gt=0)]
-ApprovedSource = Literal["JobStreet", "MyCareersFuture", "JobsLah", "FastJobs"]
+ApprovedSource = Literal["MyCareersFuture", "JobsLah"]
 
 
 @router.get("/jobs", response_model=JobListResponse)

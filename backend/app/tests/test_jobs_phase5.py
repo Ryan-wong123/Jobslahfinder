@@ -97,10 +97,10 @@ def login(client: TestClient, *, email: str, password: str) -> None:
         assert confirm_response.status_code == 200
 
 
-def jobstreet_source(db_session: Session) -> JobSource:
+def jobslah_source(db_session: Session) -> JobSource:
     source = JobSource(
-        source_name="JobStreet",
-        base_url="https://sg.jobstreet.com",
+        source_name="JobsLah",
+        base_url="https://www.jobslah.com",
         is_enabled=True,
     )
     db_session.add(source)
@@ -112,22 +112,21 @@ def jobstreet_source(db_session: Session) -> JobSource:
 def test_source_allowlist_enforcement_rejects_unapproved_domains() -> None:
     settings = get_settings()
 
-    assert validate_source_base_url("JobStreet", "https://sg.jobstreet.com", settings)
+    assert validate_source_base_url("MyCareersFuture", "https://www.mycareersfuture.gov.sg", settings)
     assert validate_source_base_url("JobsLah", "https://www.jobslah.com/sg", settings)
-    assert validate_source_base_url("FastJobs", "https://www.fastjobs.sg", settings)
 
     with pytest.raises(JobSourceValidationError):
-        validate_source_base_url("UnknownPortal", "https://sg.jobstreet.com", settings)
+        validate_source_base_url("UnknownPortal", "https://www.jobslah.com", settings)
 
     with pytest.raises(JobSourceValidationError):
-        validate_source_base_url("JobStreet", "https://evil.example.com", settings)
+        validate_source_base_url("JobsLah", "https://evil.example.com", settings)
 
     with pytest.raises(JobSourceValidationError):
-        validate_source_base_url("JobStreet", "http://sg.jobstreet.com", settings)
+        validate_source_base_url("JobsLah", "http://www.jobslah.com", settings)
 
 
 def test_external_job_url_validation_rejects_unsafe_values(db_session: Session) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
     mcf_source = JobSource(
         source_name="MyCareersFuture",
         base_url="https://www.mycareersfuture.gov.sg",
@@ -137,28 +136,28 @@ def test_external_job_url_validation_rejects_unsafe_values(db_session: Session) 
     db_session.commit()
 
     allowed = validate_job_url_for_source(
-        "https://sg.jobstreet.com/job/security-engineer?tracking=approved",
+        "https://www.jobslah.com/job/security-engineer?tracking=approved",
         source,
     )
-    assert allowed == "https://sg.jobstreet.com/job/security-engineer?tracking=approved"
+    assert allowed == "https://www.jobslah.com/job/security-engineer?tracking=approved"
 
     mismatched_allowed_source_url = "https://www.mycareersfuture.gov.sg/job/software-engineer"
     with pytest.raises(JobValidationError):
         validate_job_url_for_source(mismatched_allowed_source_url, source)
     assert validate_job_url_for_source(mismatched_allowed_source_url, mcf_source) == mismatched_allowed_source_url
 
-    long_url = f"https://sg.jobstreet.com/{'a' * MAX_EXTERNAL_JOB_URL_LENGTH}"
+    long_url = f"https://www.jobslah.com/{'a' * MAX_EXTERNAL_JOB_URL_LENGTH}"
     unsafe_urls = [
-        "https://user:password@sg.jobstreet.com/job/security-engineer",
-        "https://evil.example.com@sg.jobstreet.com/job/security-engineer",
-        "https://sg.jobstreet.com.evil.example/job/security-engineer",
+        "https://user:password@www.jobslah.com/job/security-engineer",
+        "https://evil.example.com@www.jobslah.com/job/security-engineer",
+        "https://www.jobslah.com.evil.example/job/security-engineer",
         "javascript:alert(1)",
-        "http://sg.jobstreet.com/job/security-engineer",
+        "http://www.jobslah.com/job/security-engineer",
         "https:///job/security-engineer",
-        "https://sg.jobstreet.com:badport/job/security-engineer",
-        "https://sg.jobstreet.com/job/security engineer",
-        "https://sg.jobstreet.com\\@evil.example/job/security-engineer",
-        "https://sg.jobstreet.com/job/security\x00engineer",
+        "https://www.jobslah.com:badport/job/security-engineer",
+        "https://www.jobslah.com/job/security engineer",
+        "https://www.jobslah.com\\@evil.example/job/security-engineer",
+        "https://www.jobslah.com/job/security\x00engineer",
         long_url,
     ]
 
@@ -171,18 +170,18 @@ def test_source_base_url_validation_rejects_credentials_and_overlong_values() ->
     settings = get_settings()
 
     unsafe_base_urls = [
-        "https://user:password@sg.jobstreet.com",
-        "https://evil.example.com@sg.jobstreet.com",
-        f"https://sg.jobstreet.com/{'a' * MAX_EXTERNAL_JOB_URL_LENGTH}",
+        "https://user:password@www.jobslah.com",
+        "https://evil.example.com@www.jobslah.com",
+        f"https://www.jobslah.com/{'a' * MAX_EXTERNAL_JOB_URL_LENGTH}",
     ]
 
     for base_url in unsafe_base_urls:
         with pytest.raises(JobSourceValidationError):
-            validate_source_base_url("JobStreet", base_url, settings)
+            validate_source_base_url("JobsLah", base_url, settings)
 
 
 def test_job_normalization_strips_html_and_validates_source_domain(db_session: Session) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
 
     normalized = normalize_job(
         {
@@ -190,7 +189,7 @@ def test_job_normalization_strips_html_and_validates_source_domain(db_session: S
             "title": "  Security Engineer  ",
             "company": "Example <b>Company</b>",
             "description": "<script>alert(1)</script><p>Build secure services.</p>",
-            "job_url": "https://sg.jobstreet.com/job/security-engineer",
+            "job_url": "https://www.jobslah.com/job/security-engineer",
             "posting_date": "2026-04-30",
             "salary": "SGD 4,000 - 6,000 per month",
             "minimum_experience": "2 years",
@@ -226,7 +225,7 @@ def test_job_normalization_strips_html_and_validates_source_domain(db_session: S
 def test_job_normalization_uses_shared_text_cleanup_for_controls_and_unicode(
     db_session: Session,
 ) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
 
     normalized = normalize_job(
         {
@@ -234,7 +233,7 @@ def test_job_normalization_uses_shared_text_cleanup_for_controls_and_unicode(
             "title": "Cafe\u0301\u0001 Security <b>Engineer</b>",
             "company": "Example\u0002 Company",
             "description": "<p>Protect\u0003 platforms.</p>",
-            "job_url": "https://sg.jobstreet.com/job/security-control",
+            "job_url": "https://www.jobslah.com/job/security-control",
         },
         source,
     )
@@ -246,13 +245,13 @@ def test_job_normalization_uses_shared_text_cleanup_for_controls_and_unicode(
 
 
 def test_duplicate_detection_uses_external_job_id_and_content_hash(db_session: Session) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
     raw_job = {
         "external_job_id": "job-1",
         "title": "Security Engineer",
         "company": "Example Company",
         "description": "Build secure services.",
-        "job_url": "https://sg.jobstreet.com/job/security-engineer",
+        "job_url": "https://www.jobslah.com/job/security-engineer",
     }
     normalized = normalize_job(raw_job, source)
     first_posting, created, duplicate_reason = store_normalized_job(
@@ -290,14 +289,14 @@ def test_duplicate_detection_uses_external_job_id_and_content_hash(db_session: S
 
 
 def test_suspicious_job_flagging_is_stored_and_audited(db_session: Session) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
     normalized = normalize_job(
         {
             "external_job_id": "job-suspicious",
             "title": "Analyst",
             "company": "",
             "description": "<p>Investigate alerts.</p>",
-            "job_url": "https://sg.jobstreet.com/job/analyst",
+            "job_url": "https://www.jobslah.com/job/analyst",
         },
         source,
     )
@@ -320,7 +319,7 @@ def test_suspicious_job_flagging_is_stored_and_audited(db_session: Session) -> N
 
 
 def test_scraping_failure_handling_records_safe_run_and_audit(db_session: Session) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
 
     def broken_fetcher(_source: JobSource) -> list[dict[str, str]]:
         raise RuntimeError("network stack trace with private details")
@@ -339,7 +338,7 @@ def test_scraping_failure_handling_records_safe_run_and_audit(db_session: Sessio
 
 def test_approved_source_adapters_are_registered_and_store_jobs(db_session: Session) -> None:
     sources = seed_approved_job_sources(db_session, get_settings())
-    assert {"JobStreet", "MyCareersFuture", "JobsLah", "FastJobs"}.issubset(SCRAPER_ADAPTERS.keys())
+    assert {"MyCareersFuture", "JobsLah"}.issubset(SCRAPER_ADAPTERS.keys())
 
     mcf_source = next(source for source in sources if source.source_name == "MyCareersFuture")
 
@@ -373,7 +372,7 @@ def test_approved_source_adapters_are_registered_and_store_jobs(db_session: Sess
 
 
 def test_scraper_retry_policy_retries_up_to_success(db_session: Session) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
     attempts = 0
 
     def flaky_fetcher(_source: JobSource) -> list[dict[str, str]]:
@@ -386,7 +385,7 @@ def test_scraper_retry_policy_retries_up_to_success(db_session: Session) -> None
                 "external_job_id": "retry-job-1",
                 "title": "Security Engineer",
                 "company": "Example Company",
-                "job_url": "https://sg.jobstreet.com/job/retry-job-1",
+                "job_url": "https://www.jobslah.com/job/retry-job-1",
             }
         ]
 
@@ -410,7 +409,7 @@ def test_scraper_retry_policy_retries_up_to_success(db_session: Session) -> None
 
 
 def test_scraper_timeout_records_safe_failure(db_session: Session) -> None:
-    source = jobstreet_source(db_session)
+    source = jobslah_source(db_session)
 
     def slow_fetcher(_source: JobSource) -> list[dict[str, str]]:
         time.sleep(0.2)
@@ -443,7 +442,7 @@ def test_weekly_scraping_task_runs_enabled_sources_only(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sources = seed_approved_job_sources(db_session, get_settings())
-    disabled_source = next(source for source in sources if source.source_name == "JobStreet")
+    disabled_source = next(source for source in sources if source.source_name == "JobsLah")
     disabled_source.is_enabled = False
     db_session.commit()
     called_source_ids: list[int] = []
@@ -467,7 +466,7 @@ def test_weekly_scraping_task_runs_enabled_sources_only(
 
     result = worker_tasks.run_weekly_scraping.run()
 
-    enabled_source_ids = {source.id for source in sources if source.source_name != "JobStreet"}
+    enabled_source_ids = {source.id for source in sources if source.source_name != "JobsLah"}
     assert set(called_source_ids) == enabled_source_ids
     assert result["sources_checked"] == len(enabled_source_ids)
     assert result["results"][0]["status"] == ScrapingRunStatus.SUCCESS.value
@@ -485,32 +484,30 @@ def test_admin_can_seed_sources_and_trigger_mock_scraping(
 
     assert seed_response.status_code == 200
     assert {source["source_name"] for source in seed_response.json()} == {
-        "JobStreet",
         "MyCareersFuture",
         "JobsLah",
-        "FastJobs",
     }
-    source = db_session.scalar(select(JobSource).where(JobSource.source_name == "JobStreet"))
+    source = db_session.scalar(select(JobSource).where(JobSource.source_name == "JobsLah"))
     assert source is not None
 
-    def fake_jobstreet_fetcher(*, timeout_seconds: int) -> list[dict[str, str]]:
+    def fake_jobslah_fetcher(*, timeout_seconds: int) -> list[dict[str, str]]:
         assert timeout_seconds > 0
         return [
             {
-                "external_job_id": "jobstreet-test-1",
+                "external_job_id": "jobslah-test-1",
                 "title": "Security Analyst",
                 "company": "Example Company",
-                "job_url": "https://sg.jobstreet.com/job/security-analyst-test",
+                "job_url": "https://www.jobslah.com/job/security-analyst-test",
             },
             {
-                "external_job_id": "jobstreet-test-2",
+                "external_job_id": "jobslah-test-2",
                 "title": "Backend Developer",
                 "company": "Example Company",
-                "job_url": "https://sg.jobstreet.com/job/backend-developer-test",
+                "job_url": "https://www.jobslah.com/job/backend-developer-test",
             },
         ]
 
-    monkeypatch.setitem(SCRAPER_ADAPTERS, "JobStreet", fake_jobstreet_fetcher)
+    monkeypatch.setitem(SCRAPER_ADAPTERS, "JobsLah", fake_jobslah_fetcher)
 
     run_response = client.post("/admin/scraping-runs", json={"source_id": source.id})
 

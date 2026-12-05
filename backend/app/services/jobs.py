@@ -40,10 +40,6 @@ DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 50
 EXTERNAL_LINK_WARNING = "You are leaving this platform for an approved external job source."
 APPROVED_JOB_SOURCES = {
-    "JobStreet": {
-        "base_url": "https://sg.jobstreet.com",
-        "domains": ("sg.jobstreet.com",),
-    },
     "MyCareersFuture": {
         "base_url": "https://www.mycareersfuture.gov.sg",
         "domains": ("www.mycareersfuture.gov.sg",),
@@ -51,10 +47,6 @@ APPROVED_JOB_SOURCES = {
     "JobsLah": {
         "base_url": "https://www.jobslah.com/sg",
         "domains": ("www.jobslah.com",),
-    },
-    "FastJobs": {
-        "base_url": "https://www.fastjobs.sg",
-        "domains": ("www.fastjobs.sg",),
     },
 }
 SALARY_ROLE_KEYWORD_EXPANSIONS: dict[str, tuple[str, ...]] = {

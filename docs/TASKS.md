@@ -296,7 +296,6 @@ A task is only done when:
 ### Scraper Framework
 - [x] Implement scraper service interface.
 - [x] Implement at least one approved source adapter or mock adapter for coursework.
-- [x] Add adapter for JobStreet if feasible.
 - [x] Add adapter for MyCareersFuture if feasible.
 - [x] If real scraping is not feasible, implement seeded/mock scraper with the same data model and logs.
 - [x] Respect source allowlist.

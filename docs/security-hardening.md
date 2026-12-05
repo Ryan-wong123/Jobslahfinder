@@ -100,9 +100,6 @@ scanner output rather than hidden with broad exclusions:
 - B108: scraper logs and parser temporary paths live in private ephemeral
   container storage. The parser gets its own mount namespace and private tmpfs;
   these literals do not create public shared files.
-- B310: the FastJobs HTTP helper validates the approved HTTPS domain/path. The
-  production adapter uses the browser through the allowlisted egress proxy.
-  Reassess redirects before wiring that helper into a different request path.
 - B314: DOCX XML is untrusted. ZIP/member/XML sizes are bounded; production
   parsing runs without network or protected volumes in a disposable sandbox
   with memory/CPU/output limits and a killable timeout. Reassess the XML parser

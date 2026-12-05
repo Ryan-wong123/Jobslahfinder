@@ -23,7 +23,7 @@ type SourceActionState = Record<number, boolean>;
 type UserActionState = Record<number, boolean>;
 type JobActionState = Record<number, boolean>;
 const adminJobPageSize = 8;
-const trackedPortalNames = ["JobStreet", "MyCareersFuture", "JobsLah", "FastJobs"] as const;
+const trackedPortalNames = ["MyCareersFuture", "JobsLah"] as const;
 const auditEventOptions = [
   { value: "auth.2fa_setup", label: "2FA setup" },
   { value: "auth.2fa_verify", label: "2FA verification" },

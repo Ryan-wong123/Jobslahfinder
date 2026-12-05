@@ -81,7 +81,7 @@ def login(client: TestClient, *, email: str) -> None:
 
 
 def create_source(db_session: Session) -> JobSource:
-    source = JobSource(source_name="JobStreet", base_url="https://sg.jobstreet.com", is_enabled=True)
+    source = JobSource(source_name="MyCareersFuture", base_url="https://www.mycareersfuture.gov.sg", is_enabled=True)
     db_session.add(source)
     db_session.commit()
     db_session.refresh(source)
@@ -97,7 +97,7 @@ def create_job(db_session: Session, source: JobSource, *, title: str = "Security
         location="Singapore",
         category="Security",
         description="Build secure systems with private-job-details.",
-        job_url=f"https://sg.jobstreet.com/job/{title.lower().replace(' ', '-')}",
+        job_url=f"https://www.mycareersfuture.gov.sg/job/{title.lower().replace(' ', '-')}",
         posting_date=date(2026, 4, 30),
         is_active=True,
         is_suspicious=False,

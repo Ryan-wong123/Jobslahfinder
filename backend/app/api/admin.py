@@ -59,7 +59,7 @@ SearchText = Annotated[str | None, Query(min_length=1, max_length=100, pattern=r
 AuditEventType = Annotated[str | None, Query(min_length=1, max_length=100, pattern=r"^[a-zA-Z0-9_.:-]+$")]
 AuditOutcomeFilter = Literal["SUCCESS", "FAILURE", "DENIED"]
 RunStatusFilter = Literal["PENDING", "RUNNING", "SUCCESS", "FAILED"]
-ApprovedSource = Literal["JobStreet", "MyCareersFuture", "JobsLah", "FastJobs"]
+ApprovedSource = Literal["MyCareersFuture", "JobsLah"]
 AuditDateTime = Annotated[datetime | None, Query()]
 ADMIN_AUDIT_DETAIL_BLOCKLIST = SENSITIVE_DETAIL_KEYS | {
     "prompt",

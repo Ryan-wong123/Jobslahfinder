@@ -16,7 +16,7 @@ class _FakeOptions:
         self.arguments.append(value)
 
 
-@pytest.mark.parametrize("module_name", ["jobslah", "fastjobs", "jobstreet"])
+@pytest.mark.parametrize("module_name", ["jobslah"])
 def test_driver_factory_runs_without_name_errors(monkeypatch, module_name: str) -> None:
     module = importlib.import_module(f"app.scrapers.{module_name}")
     created: dict[str, object] = {}
@@ -80,40 +80,6 @@ def test_mycareersfuture_keeps_jobs_when_a_later_page_fails(monkeypatch) -> None
     assert [job["external_job_id"] for job in jobs] == ["job-0", "job-2"]
 
 
-def test_fastjobs_waits_for_rendered_job_links_not_just_body(monkeypatch) -> None:
-    module = importlib.import_module("app.scrapers.fastjobs")
-    waited: dict[str, object] = {}
-
-    class FakeDriver:
-        page_source = "<html></html>"
-
-        def set_page_load_timeout(self, seconds) -> None:
-            pass
-
-        def get(self, url) -> None:
-            raise module.TimeoutException("slow page")
-
-        def execute_script(self, script) -> None:
-            waited["stopped"] = script
-
-    class FakeWait:
-        def __init__(self, driver, seconds) -> None:
-            pass
-
-        def until(self, condition):
-            waited["condition"] = condition
-            return True
-
-    monkeypatch.setattr(module, "WebDriverWait", FakeWait)
-    monkeypatch.setattr(module, "EC", types.SimpleNamespace(presence_of_element_located=lambda locator: locator))
-    monkeypatch.setattr(module, "By", types.SimpleNamespace(CSS_SELECTOR="css selector", TAG_NAME="tag name"))
-
-    module.fetch_html_with_browser(FakeDriver(), module.FASTJOBS_LISTING_URL, timeout_seconds=15)
-
-    assert waited["stopped"] == "window.stop();"
-    assert waited["condition"] == ("css selector", "a[href*='/singapore-job-ad/']")
-
-
 def test_jobslah_tolerates_slow_page_load_and_cleanup_errors(monkeypatch) -> None:
     module = importlib.import_module("app.scrapers.jobslah")
 
@@ -149,7 +115,7 @@ def test_page_diagnostics_is_single_line_and_drops_query_strings() -> None:
 
     class FakeDriver:
         title = "Just a moment...\n"
-        current_url = "https://www.fastjobs.sg/singapore-jobs/?token=abc123&x=1"
+        current_url = "https://www.jobslah.com/sg/jobsearch/?token=abc123&x=1"
 
         def execute_script(self, script):
             return "Checking your browser\nbefore accessing " + "x" * 500
@@ -157,7 +123,7 @@ def test_page_diagnostics_is_single_line_and_drops_query_strings() -> None:
     text = page_diagnostics(FakeDriver())
     assert "\n" not in text
     assert "title='Just a moment...'" in text
-    assert "url=www.fastjobs.sg/singapore-jobs/" in text
+    assert "url=www.jobslah.com/sg/jobsearch/" in text
     assert "abc123" not in text
     assert len(text) < 320
 

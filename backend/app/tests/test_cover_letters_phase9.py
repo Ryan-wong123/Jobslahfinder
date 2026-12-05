@@ -94,8 +94,8 @@ def login(client: TestClient, *, email: str) -> None:
 
 def create_source(db_session: Session) -> JobSource:
     source = JobSource(
-        source_name="JobStreet",
-        base_url="https://sg.jobstreet.com",
+        source_name="MyCareersFuture",
+        base_url="https://www.mycareersfuture.gov.sg",
         is_enabled=True,
     )
     db_session.add(source)
@@ -121,7 +121,7 @@ def create_job(
         location="Singapore",
         category="Engineering",
         description=description,
-        job_url=f"https://sg.jobstreet.com/job/{title.lower().replace(' ', '-')}",
+        job_url=f"https://www.mycareersfuture.gov.sg/job/{title.lower().replace(' ', '-')}",
         posting_date=date(2026, 4, 30),
         is_active=is_active,
         is_suspicious=is_suspicious,
@@ -185,7 +185,7 @@ def test_cover_letter_prompt_context_delimits_untrusted_data_and_minimizes_resum
         location="Singapore",
         category="Security",
         description="<p>" + ("Build secure APIs. " * 80) + "</p>",
-        job_url="https://sg.jobstreet.com/job/phase13",
+        job_url="https://www.mycareersfuture.gov.sg/job/phase13",
         posting_date=date(2026, 5, 1),
         content_hash="phase13-hash",
     )
@@ -221,7 +221,7 @@ def test_deterministic_cover_letter_is_plain_text_draft_without_raw_resume_text(
         location="Singapore",
         category="Engineering",
         description="<script>alert(1)</script>Own secure API delivery.",
-        job_url="https://sg.jobstreet.com/job/phase13-draft",
+        job_url="https://www.mycareersfuture.gov.sg/job/phase13-draft",
         content_hash="phase13-draft-hash",
     )
 

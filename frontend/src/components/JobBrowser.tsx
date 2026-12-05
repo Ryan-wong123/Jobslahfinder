@@ -252,10 +252,8 @@ export function JobBrowser() {
               onChange={(event) => updateFilter("source", event.target.value)}
             >
               <option value="">All approved sources</option>
-              <option value="JobStreet">JobStreet</option>
               <option value="MyCareersFuture">MyCareersFuture</option>
               <option value="JobsLah">JobsLah</option>
-              <option value="FastJobs">FastJobs</option>
             </select>
           </label>
           <button className="w-full rounded bg-zinc-950 px-4 py-2 text-sm font-medium text-white" type="submit">

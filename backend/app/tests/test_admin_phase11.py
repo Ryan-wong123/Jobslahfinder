@@ -87,8 +87,8 @@ def login(client: TestClient, *, email: str, password: str) -> None:
 
 def create_source(db_session: Session) -> JobSource:
     source = JobSource(
-        source_name="JobStreet",
-        base_url="https://sg.jobstreet.com",
+        source_name="MyCareersFuture",
+        base_url="https://www.mycareersfuture.gov.sg",
         is_enabled=True,
     )
     db_session.add(source)
@@ -106,7 +106,7 @@ def create_job(db_session: Session, source: JobSource) -> JobPosting:
         location="Singapore",
         category="Security",
         description="<img src=x onerror=alert(1)> secret description",
-        job_url="https://sg.jobstreet.com/job/phase11-1",
+        job_url="https://www.mycareersfuture.gov.sg/job/phase11-1",
         content_hash="phase11-hash",
         is_active=True,
         is_suspicious=True,
@@ -357,7 +357,7 @@ def test_admin_job_moderation_filters_support_active_and_suspicious_states(
         location="Singapore",
         category="Security",
         description="Needs review",
-        job_url="https://sg.jobstreet.com/job/phase11-active-suspicious",
+        job_url="https://www.mycareersfuture.gov.sg/job/phase11-active-suspicious",
         content_hash="phase11-active-suspicious-hash",
         is_active=True,
         is_suspicious=True,
@@ -370,7 +370,7 @@ def test_admin_job_moderation_filters_support_active_and_suspicious_states(
         location="Singapore",
         category="Security",
         description="Disabled but reviewed",
-        job_url="https://sg.jobstreet.com/job/phase11-inactive-reviewed",
+        job_url="https://www.mycareersfuture.gov.sg/job/phase11-inactive-reviewed",
         content_hash="phase11-inactive-reviewed-hash",
         is_active=False,
         is_suspicious=False,
@@ -394,14 +394,12 @@ def test_admin_job_moderation_filters_support_active_and_suspicious_states(
 def test_admin_job_sources_include_safe_job_counts(client: TestClient, db_session: Session) -> None:
     admin = create_user(db_session, email="admin@example.com", role=UserRole.ADMIN)
     sources = [
-        JobSource(source_name="JobStreet", base_url="https://sg.jobstreet.com", is_enabled=True),
         JobSource(
             source_name="MyCareersFuture",
             base_url="https://www.mycareersfuture.gov.sg",
             is_enabled=True,
         ),
         JobSource(source_name="JobsLah", base_url="https://www.jobslah.com/sg", is_enabled=True),
-        JobSource(source_name="FastJobs", base_url="https://www.fastjobs.sg", is_enabled=True),
     ]
     db_session.add_all(sources)
     db_session.flush()
@@ -409,27 +407,19 @@ def test_admin_job_sources_include_safe_job_counts(client: TestClient, db_sessio
         [
             JobPosting(
                 source_id=sources[0].id,
-                external_job_id="jobstreet-count-1",
-                title="Security Engineer",
-                company="Example",
-                job_url="https://sg.jobstreet.com/job/count-1",
-                content_hash="jobstreet-count-1",
-            ),
-            JobPosting(
-                source_id=sources[0].id,
-                external_job_id="jobstreet-count-2",
-                title="Security Analyst",
-                company="Example",
-                job_url="https://sg.jobstreet.com/job/count-2",
-                content_hash="jobstreet-count-2",
-            ),
-            JobPosting(
-                source_id=sources[1].id,
                 external_job_id="mcf-count-1",
-                title="AppSec Engineer",
+                title="Security Engineer",
                 company="Example",
                 job_url="https://www.mycareersfuture.gov.sg/job/count-1",
                 content_hash="mcf-count-1",
+            ),
+            JobPosting(
+                source_id=sources[0].id,
+                external_job_id="mcf-count-2",
+                title="Security Analyst",
+                company="Example",
+                job_url="https://www.mycareersfuture.gov.sg/job/count-2",
+                content_hash="mcf-count-2",
             ),
         ]
     )
@@ -440,7 +430,7 @@ def test_admin_job_sources_include_safe_job_counts(client: TestClient, db_sessio
 
     assert response.status_code == 200
     counts_by_source = {source["source_name"]: source["job_count"] for source in response.json()}
-    assert counts_by_source == {"FastJobs": 0, "JobStreet": 2, "JobsLah": 0, "MyCareersFuture": 1}
+    assert counts_by_source == {"JobsLah": 0, "MyCareersFuture": 2}
     assert_no_sensitive_fields(response.json())
 
 

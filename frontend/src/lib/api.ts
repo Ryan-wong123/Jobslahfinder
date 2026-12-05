@@ -41,7 +41,7 @@ export type Profile = {
 
 export type JobSource = {
   id: number;
-  source_name: "JobStreet" | "MyCareersFuture" | "JobsLah" | string;
+  source_name: "MyCareersFuture" | "JobsLah" | string;
 };
 
 export type AdminUserListResponse = {

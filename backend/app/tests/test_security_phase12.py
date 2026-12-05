@@ -151,8 +151,8 @@ def test_authenticated_unsafe_request_allows_same_origin(
 
 def create_source(db_session: Session) -> JobSource:
     source = JobSource(
-        source_name="JobStreet",
-        base_url="https://sg.jobstreet.com",
+        source_name="MyCareersFuture",
+        base_url="https://www.mycareersfuture.gov.sg",
         is_enabled=True,
     )
     db_session.add(source)
@@ -170,7 +170,7 @@ def create_job(db_session: Session, source: JobSource, *, title: str, company: s
         location="Singapore",
         category="Security",
         description="Build secure systems.",
-        job_url="https://sg.jobstreet.com/job/security",
+        job_url="https://www.mycareersfuture.gov.sg/job/security",
         posting_date=date(2026, 4, 30),
         is_active=True,
         is_suspicious=False,

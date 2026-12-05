@@ -73,7 +73,7 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-test-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: sg.jobstreet.com,www.mycareersfuture.gov.sg,www.jobslah.com,www.fastjobs.sg
+          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=70 --cov-fail-under=70
@@ -123,7 +123,7 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-migration-check-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: sg.jobstreet.com,www.mycareersfuture.gov.sg,www.jobslah.com,www.fastjobs.sg
+          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: alembic heads
@@ -137,7 +137,7 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-migration-check-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: sg.jobstreet.com,www.mycareersfuture.gov.sg,www.jobslah.com,www.fastjobs.sg
+          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: alembic upgrade head
@@ -151,7 +151,7 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-migration-check-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: sg.jobstreet.com,www.mycareersfuture.gov.sg,www.jobslah.com,www.fastjobs.sg
+          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: alembic current
@@ -317,7 +317,7 @@ jobs:
           SESSION_SECRET: compose_config_session_secret_at_least_32_chars
           PASSWORD_RESET_SECRET: compose_config_reset_secret_at_least_32_chars
           UPLOAD_DIR: /var/lib/jobapp/uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: sg.jobstreet.com,www.mycareersfuture.gov.sg,www.jobslah.com,www.fastjobs.sg
+          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
 
       - name: Validate production compose profile
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config > /dev/null
@@ -354,7 +354,7 @@ jobs:
           SESSION_SECRET: compose_build_session_secret_at_least_32_chars
           PASSWORD_RESET_SECRET: compose_build_reset_secret_at_least_32_chars
           UPLOAD_DIR: /var/lib/jobapp/uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: sg.jobstreet.com,www.mycareersfuture.gov.sg,www.jobslah.com,www.fastjobs.sg
+          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
 
 
       - name: Set up Python for infrastructure verification

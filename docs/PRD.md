@@ -63,7 +63,7 @@ Trusted platform staff who monitor scraping jobs, manage accounts, moderate prob
 Responsible for coding, testing, deploying, patching, monitoring, and maintaining the system.
 
 #### External Job Platforms
-External websites such as JobStreet and MyCareersFuture that provide job posting data. These platforms influence scraping design, source attribution, data normalization, and external link handling.
+External websites such as MyCareersFuture and JobsLah that provide job posting data. These platforms influence scraping design, source attribution, data normalization, and external link handling.
 
 #### AI Service Provider
 External or internal AI provider used to support resume extraction, job recommendations, and cover letter drafting.

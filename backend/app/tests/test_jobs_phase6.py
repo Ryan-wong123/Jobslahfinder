@@ -80,8 +80,8 @@ def login(client: TestClient, *, email: str) -> None:
         assert confirm_response.status_code == 200
 
 
-def create_source(db_session: Session, *, name: str = "JobStreet") -> JobSource:
-    base_url = "https://sg.jobstreet.com"
+def create_source(db_session: Session, *, name: str = "JobsLah") -> JobSource:
+    base_url = "https://www.jobslah.com/sg"
     if name == "MyCareersFuture":
         base_url = "https://www.mycareersfuture.gov.sg"
     source = JobSource(source_name=name, base_url=base_url, is_enabled=True)
@@ -107,7 +107,7 @@ def create_job(
     is_active: bool = True,
     is_suspicious: bool = False,
 ) -> JobPosting:
-    hostname = "sg.jobstreet.com"
+    hostname = "www.jobslah.com"
     if source.source_name == "MyCareersFuture":
         hostname = "www.mycareersfuture.gov.sg"
     job = JobPosting(
@@ -135,11 +135,11 @@ def create_job(
 
 
 def test_job_search_filters_and_public_visibility(client: TestClient, db_session: Session) -> None:
-    jobstreet = create_source(db_session)
+    jobslah = create_source(db_session)
     mcf = create_source(db_session, name="MyCareersFuture")
     create_job(
         db_session,
-        jobstreet,
+        jobslah,
         title="Security Engineer",
         company="Alpha",
         location="Singapore",
@@ -155,7 +155,7 @@ def test_job_search_filters_and_public_visibility(client: TestClient, db_session
     )
     inactive = create_job(
         db_session,
-        jobstreet,
+        jobslah,
         title="Inactive Security Engineer",
         company="Alpha",
         is_active=False,
@@ -339,7 +339,7 @@ def test_job_detail_uses_safe_404_for_missing_inactive_suspicious_and_invalid_li
 
     ok_response = client.get(f"/jobs/{visible.id}")
     assert ok_response.status_code == 200
-    assert ok_response.json()["job_url"].startswith("https://sg.jobstreet.com/")
+    assert ok_response.json()["job_url"].startswith("https://www.jobslah.com/")
 
     for job in (inactive, suspicious, invalid_url):
         response = client.get(f"/jobs/{job.id}")

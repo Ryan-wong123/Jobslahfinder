@@ -12,7 +12,7 @@ Codex must treat this file as the main instruction file for the repository.
 
 ## Product Summary
 Build a secure web application that:
-- Aggregates job postings weekly from approved Singapore job portals such as JobStreet and MyCareersFuture.
+- Aggregates job postings weekly from approved Singapore job portals such as MyCareersFuture and JobsLah.
 - Stores normalized job records in PostgreSQL.
 - Allows users to browse, search, filter, save, and view job postings.
 - Allows authenticated users to upload resumes in approved formats.

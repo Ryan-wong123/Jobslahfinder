@@ -72,8 +72,8 @@ def register_and_finish_login(client: TestClient) -> None:
 
 def seed_visible_job(db_session: Session) -> JobPosting:
     source = JobSource(
-        source_name="JobStreet",
-        base_url="https://sg.jobstreet.com",
+        source_name="MyCareersFuture",
+        base_url="https://www.mycareersfuture.gov.sg",
         is_enabled=True,
     )
     db_session.add(source)
@@ -86,7 +86,7 @@ def seed_visible_job(db_session: Session) -> JobPosting:
         location="Singapore",
         category="Security",
         description="Build secure backend APIs and review application controls.",
-        job_url="https://sg.jobstreet.com/job/integration-001",
+        job_url="https://www.mycareersfuture.gov.sg/job/integration-001",
         salary_min=5000,
         salary_max=7000,
         salary_period="month",

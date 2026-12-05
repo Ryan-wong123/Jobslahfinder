@@ -44,7 +44,7 @@ def main():
         test_env = {**env, "APP_ENV":"test", "SERVICE_ROLE":"api", "DATABASE_URL":dsn,
             "REDIS_URL":"redis://127.0.0.1:6379/15", "SESSION_SECRET":secrets.token_hex(32),
             "PASSWORD_RESET_SECRET":secrets.token_hex(32), "UPLOAD_DIR":str(ROOT/".tmp/test-uploads"),
-            "ALLOWED_JOB_SOURCE_DOMAINS":"sg.jobstreet.com",
+            "ALLOWED_JOB_SOURCE_DOMAINS":"www.mycareersfuture.gov.sg",
             "RISK_ENGINE_DATA_DIR":str(ROOT/".tmp/test-risk-postgres")}
         command([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT/"backend", env=test_env)
         script = (ROOT/"infra/scripts/provision-db-roles.sh").read_text()
@@ -106,7 +106,7 @@ def main():
         from app.services.scraping import run_scraper_for_source
         engine = create_engine(dsn, hide_parameters=True)
         with Session(engine) as db:
-            source = JobSource(source_name="JobStreet",base_url="https://sg.jobstreet.com",is_enabled=True)
+            source = JobSource(source_name="MyCareersFuture",base_url="https://www.mycareersfuture.gov.sg",is_enabled=True)
             db.add(source);db.commit();source_id=source.id
         engine.dispose()
         engine = create_engine(f"postgresql+psycopg://jobapp_scraper:{password}@{address}/postgres", hide_parameters=True)
@@ -114,7 +114,7 @@ def main():
             source = db.get(JobSource,source_id)
             run = run_scraper_for_source(db,source=source,fetcher=lambda source:[{
                 "title":"Test Engineer","company":"Test Company","external_job_id":"test-1",
-                "job_url":"https://sg.jobstreet.com/job/test-1"}])
+                "job_url":"https://www.mycareersfuture.gov.sg/job/test-1"}])
             assert run.status == "SUCCESS", run.status
         engine.dispose()
         print("PASS restricted scraper: normalization, storage, and audit insertion work")
