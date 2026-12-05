@@ -22,28 +22,28 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 ## Phase 1: Setup
 
-- [ ] T001 Create a working branch from `main` (which now contains the specs and docs) for implementation, and confirm the baseline test suite and CI are green before any change
-- [ ] T002 [P] Add enums `ApplicationStatus`, `EventKind`, `DraftKind`, `GuidanceKind` in `backend/app/models/enums.py`
-- [ ] T003 [P] Add backend config entries (AI caps, rate limits, reminder interval) in `backend/app/core/config.py` and `.env.example` (placeholders only)
-- [ ] T004 [P] Add `backend/app/tests/test_no_outbound.py` that fails when HTTP-client or browser-automation imports appear outside the AI and mail client modules (R-04, SC-005)
+- [x] T001 Create a working branch from `main` (which now contains the specs and docs) for implementation, and confirm the baseline test suite and CI are green before any change
+- [x] T002 [P] Add enums `ApplicationStatus`, `EventKind`, `DraftKind`, `GuidanceKind` in `backend/app/models/enums.py`
+- [x] T003 [P] Add backend config entries (AI caps, rate limits, reminder interval) in `backend/app/core/config.py` and `.env.example` (placeholders only)
+- [x] T004 [P] Add `backend/app/tests/test_no_outbound.py` that fails when HTTP-client or browser-automation imports appear outside the AI and mail client modules (R-04, SC-005)
 
 ---
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T005 Create models `Application`, `ApplicationEvent`, `FitCheck`, `Draft`, `InterviewPrep`, `PracticeAnswer` in `backend/app/models/application.py`, implementing every constraint listed for these entities in data-model.md "Constrained field index" (for example `applications.title`, `applications.posting_text`, `fit_checks.match_ratio`, `drafts.generated_text`, `practice_answers.answer_text`)
-- [ ] T006 [P] Create models `WeeklyGoal`, `CheckIn` in `backend/app/models/routine.py`, `GuidanceItem` in `backend/app/models/guidance.py` and `UserAiConsent` in `backend/app/models/consent.py`; add `users.inactivity_warned_at` and `users.migration_notice_dismissed_at` to `backend/app/models/account.py`; export all in `backend/app/models/__init__.py`; implement data-model.md `weekly_goals.target_per_week`, `weekly_goals.email_reminders_enabled` (default false), `check_ins.rating`, `check_ins.note`, `guidance_items.slug`, `guidance_items.summary`, `guidance_items.official_url` and `user_ai_consents.notice_version`
-- [ ] T007 Write additive migration `backend/alembic/versions/0012_companion_additive.py` creating the ten tables and the two `users` columns, with CHECK constraints (including `guidance_items` publish-needs-review-date) and indexes from data-model.md; it creates the empty guidance table only (content is seeded in T053)
-- [ ] T008 Add backfill to 0012 (saved_jobs, application_history, cover_letters into applications, events, drafts; user_id equality on every join; idempotent) per data-model.md
-- [ ] T009 [P] Implement `require_owned()` ownership helper and audit of `authz.denied` in `backend/app/security/ownership.py`
-- [ ] T010 [P] Implement URL validator (https only, no credentials, no private or loopback IP literals, 2,048 max, fragment stripped, SHA-256 `link_key`) in `backend/app/services/links.py`
-- [ ] T011 [P] Implement `ai_gateway` (delimited untrusted blocks, caps, JSON schema validation, metadata-only logging) in `backend/app/services/ai_gateway.py`
-- [ ] T012 [P] Add companion rate-limit presets using the existing Redis limiter in `backend/app/security/rate_limit.py`
-- [ ] T013 Register new routers in `backend/app/main.py`; add new audit event names to `backend/app/services/audit.py`
-- [ ] T069 Implement AI consent: `backend/app/services/ai_consent.py`, router `backend/app/api/ai_consent.py` (`GET/PUT /me/ai-consent`), and a hard check in `ai_gateway` that raises 403 `AI consent required` unless current, non-withdrawn consent for the current notice version exists (FR-035, research R-13); audit `ai_consent.grant` and `ai_consent.withdraw`
-- [ ] T070 [P] Tests `backend/app/tests/test_ai_consent.py`: no provider request without consent (SC-010), grant, withdraw, stale notice version, re-consent after version bump, non-AI features and deterministic fit still work, ownership of consent row, audit entries contain no content
-- [ ] T071 [P] Frontend consent dialog shown at first AI use and a settings toggle in `frontend/src/app/account/` using `frontend/src/lib/consent.ts`; the notice states what data is sent, to which kind of provider and why
-- [ ] T014 [P] Tests: `backend/app/tests/test_migration_0012.py` (per-user counts, no cross-user rows, idempotent rerun), `test_ownership.py`, `test_links.py`, `test_ai_gateway.py` (delimiters, caps, injection text stays inside the data block, no prompt logging)
+- [x] T005 Create models `Application`, `ApplicationEvent`, `FitCheck`, `Draft`, `InterviewPrep`, `PracticeAnswer` in `backend/app/models/application.py`, implementing every constraint listed for these entities in data-model.md "Constrained field index" (for example `applications.title`, `applications.posting_text`, `fit_checks.match_ratio`, `drafts.generated_text`, `practice_answers.answer_text`)
+- [x] T006 [P] Create models `WeeklyGoal`, `CheckIn` in `backend/app/models/routine.py`, `GuidanceItem` in `backend/app/models/guidance.py` and `UserAiConsent` in `backend/app/models/consent.py`; add `users.inactivity_warned_at` and `users.migration_notice_dismissed_at` to `backend/app/models/account.py`; export all in `backend/app/models/__init__.py`; implement data-model.md `weekly_goals.target_per_week`, `weekly_goals.email_reminders_enabled` (default false), `check_ins.rating`, `check_ins.note`, `guidance_items.slug`, `guidance_items.summary`, `guidance_items.official_url` and `user_ai_consents.notice_version`
+- [x] T007 Write additive migration `backend/alembic/versions/0012_companion_additive.py` creating the ten tables and the two `users` columns, with CHECK constraints (including `guidance_items` publish-needs-review-date) and indexes from data-model.md; it creates the empty guidance table only (content is seeded in T053)
+- [x] T008 Add backfill to 0012 (saved_jobs, application_history, cover_letters into applications, events, drafts; user_id equality on every join; idempotent) per data-model.md
+- [x] T009 [P] Implement `require_owned()` ownership helper and audit of `authz.denied` in `backend/app/security/ownership.py`
+- [x] T010 [P] Implement URL validator (https only, no credentials, no private or loopback IP literals, 2,048 max, fragment stripped, SHA-256 `link_key`) in `backend/app/services/links.py`
+- [x] T011 [P] Implement `ai_gateway` (delimited untrusted blocks, caps, JSON schema validation, metadata-only logging) in `backend/app/services/ai_gateway.py`
+- [x] T012 [P] Add companion rate-limit presets using the existing Redis limiter in `backend/app/security/rate_limit.py`
+- [x] T013 Register new routers in `backend/app/main.py`; add new audit event names to `backend/app/services/audit.py`
+- [x] T069 Implement AI consent: `backend/app/services/ai_consent.py`, router `backend/app/api/ai_consent.py` (`GET/PUT /me/ai-consent`), and a hard check in `ai_gateway` that raises 403 `AI consent required` unless current, non-withdrawn consent for the current notice version exists (FR-035, research R-13); audit `ai_consent.grant` and `ai_consent.withdraw`
+- [x] T070 [P] Tests `backend/app/tests/test_ai_consent.py`: no provider request without consent (SC-010), grant, withdraw, stale notice version, re-consent after version bump, non-AI features and deterministic fit still work, ownership of consent row, audit entries contain no content
+- [x] T071 [P] Frontend consent dialog shown at first AI use and a settings toggle in `frontend/src/app/account/` using `frontend/src/lib/consent.ts`; the notice states what data is sent, to which kind of provider and why
+- [x] T014 [P] Tests: `backend/app/tests/test_migration_0012.py` (per-user counts, no cross-user rows, idempotent rerun), `test_ownership.py`, `test_links.py`, `test_ai_gateway.py` (delimiters, caps, injection text stays inside the data block, no prompt logging)
 
 **Checkpoint**: schema, helpers and tests green; old routes still work.
 
@@ -208,3 +208,38 @@ T030, T031 and T034 together; then T032 and T033 in order.
 1. MVP: Phases 1 to 3, deploy, check Q-1 to Q-4.
 2. Add US7 and US2 next, then US3, US4, US5, US6 one at a time, each deployable alone.
 3. Retire aggregation only after the data gate; finish with docs and measurement.
+
+---
+
+## Implementation notes (Phase 1 and 2, branch `impl/phase-1-foundations`)
+
+Evidence and deviations for T001 to T014 and T069 to T071. Details and commands are in the pull request description.
+
+- **T001**: baseline 295 backend tests passed before any change; CI/CD on `main` (f120e0e) was green.
+- **T008 finding**: `application_history` never records an "applied" action (its allowed actions are `job_saved`,
+  `job_unsaved`, `cover_letter_generated`, `cover_letter_edited`, `recommendations_refreshed`), so no legacy row maps to
+  `APPLIED`. The rule exists as an empty `APPLIED_HISTORY_ACTIONS` set in 0012 and is tested with a synthetic action.
+  All migrated applications are `SAVED`.
+- **T008 finding**: a legacy cover letter may hold up to 20,000 characters but `drafts` allows 8,000. 0012 stops with a
+  count (and changes nothing) if any letter is longer rather than truncating the user's own writing. Fields copied from
+  the shared posting (title, company, location, text, link) are fitted to the new limits; a link that is not plain https
+  is left empty. Owner decision needed before production if the pre-deploy count query finds any such letter (T027).
+- **T004**: the scrapers still exist until T056 to T060, so `app/scrapers` is on an explicit `LEGACY_UNTIL_RETIREMENT`
+  list in `test_no_outbound.py`; the test fails when that path disappears so the list cannot be left behind.
+- **T005/T006/T007**: enumerations are `VARCHAR` plus `CHECK` allowlists (the existing convention) rather than native
+  PostgreSQL enum types, so 0013 has no enum types to drop for them. Length checks use `length()`, equivalent to
+  `char_length()` on PostgreSQL and also valid on the SQLite test engine. `audit_logs` changes in data-model.md belong to
+  T082 and are not in 0012 yet; T082 must amend 0012 before it is first deployed.
+- **T009**: `require_owned` uses the contract wording (`404 Not found`, audit event `authz.denied`). The older
+  `assert_owner_or_admin` and `log_authorization_denied` keep their existing wording (`authorization.denied`); they are
+  retired or aligned as their routes are replaced.
+- **T012**: presets live in `backend/app/security/rate_limit.py` as listed in the task and wrap the existing limiter in
+  `backend/app/core/rate_limit.py`.
+- **T013**: only the routers that exist so far are registered (`/me/ai-consent`); each later story registers its own
+  router in its own task. The audit event names for all later stories are defined now in `AuditEvent`.
+- **T069**: the AI provider setting is new (`AI_PROVIDER`, `GEMINI_AI_MODEL`, ...) so the gateway does not depend on the
+  cover-letter settings that retire with the old feature. Consent grants are `StrictBool`, so values such as `"yes"` or
+  `1` are rejected rather than treated as consent. The AI provider's terms on retention and training (spec
+  Assumptions) still need to be verified by the owner before AI features go live.
+- **Not run here**: Docker Compose, Redis (tests use fakeredis, as before), Semgrep, Gitleaks, Trivy and the Selenium
+  smoke test. CI covers them on the pull request.
