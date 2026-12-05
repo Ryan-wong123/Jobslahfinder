@@ -14,10 +14,10 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.lock ./
-# pip's own vendor manifest pins a vendored pkg_resources version that scanners
-# misreport as an installed (vulnerable) setuptools; it is metadata only.
+# pip's vendor manifest/SBOM pin a vendored pkg_resources version that scanners
+# misreport as an installed (vulnerable) setuptools; they are metadata only.
 RUN python -m pip install --no-cache-dir --upgrade pip setuptools \
-    && find /usr/local/lib -path '*/pip/_vendor/vendor.txt' -delete \
+    && find /usr/local/lib -path '*/pip/_vendor/*' \( -name vendor.txt -o -name 'bom.cdx.json' \) -delete \
     && python -m pip install --no-cache-dir --require-hashes -r requirements.lock
 
 COPY app ./app
