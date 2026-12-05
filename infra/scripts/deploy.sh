@@ -74,6 +74,11 @@ if deploy_release; then
   printf 'ROLE_CONTRACT=security-v1\nBACKEND_IMAGE=%s\nFRONTEND_IMAGE=%s\nSCRAPER_IMAGE=%s\n' "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$SCRAPER_IMAGE" > .release.env
   cp .release.env ".releases/$DEPLOY_SHA.env"
   persist_image_refs
+  # Reclaim disk from old releases. Images in use (including the release just
+  # deployed) are never removed, and anything created in the last 7 days is
+  # kept so a recent previous release can still be rolled back to.
+  docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+  docker builder prune -af --filter "until=168h" >/dev/null 2>&1 || true
   echo "Deployment verified. Previous images retained for rollback."
   exit 0
 fi
