@@ -53,6 +53,11 @@ deploy_release() {
   DATABASE_URL="$MIGRATION_DATABASE_URL" $COMPOSE run --rm -T --no-deps -e DATABASE_URL backend alembic upgrade head || return 1
   bash infra/scripts/provision-db-roles.sh || return 1
   $COMPOSE up -d --no-build --wait --wait-timeout 240 --remove-orphans || return 1
+  # squid.conf is bind-mounted as a single file. A deploy replaces that file,
+  # and compose sees no config change, so the running proxy would keep serving
+  # the old allowlist. Recreate it so the deployed allowlist is the live one.
+  # A failure here fails closed (scrapes cannot reach the web), so it is not fatal.
+  $COMPOSE up -d --no-deps --force-recreate scraper-proxy || echo "Warning: scraper-proxy recreate failed" >&2
   if [ "$PREDEPLOY_BACKUP_TAKEN" = 0 ]; then
     sudo -n bash infra/scripts/backup-prod.sh "$BACKEND_IMAGE" || return 1
   fi
