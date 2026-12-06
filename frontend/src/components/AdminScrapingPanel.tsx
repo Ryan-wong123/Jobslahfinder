@@ -521,6 +521,9 @@ export function AdminScrapingPanel() {
             <p className="mt-1 text-sm text-zinc-600">Manage users, moderate jobs, inspect scraping runs, and review audit metadata.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link className="rounded border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100" href="/admin/guidance">
+              Guide topics
+            </Link>
             <Link className="rounded border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100" href="/jobs">
               View jobs
             </Link>

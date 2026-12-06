@@ -151,3 +151,33 @@ test("routine page mounts the panel and keeps wording supportive and content as 
   assert.doesNotMatch(panel, /behind|falling|lazy|shame|don't give up|streak (lost|broken)/i);
   assert.match(component("AppNav"), /href: "\/routine"/);
 });
+
+test("guide pages show the notice, the review date and a click-through official link", () => {
+  for (const [route, name] of [
+    [["guide"], "GuideList"],
+    [["guide", "[slug]"], "GuideTopicPanel"],
+    [["admin", "guidance"], "AdminGuidancePanel"]
+  ]) {
+    const page = read("src", "app", ...route, "page.tsx");
+    assert.match(page, new RegExp(`import \\{ ${name} \\}`));
+    assert.match(page, new RegExp(`<${name}(\\s|[>/])`));
+  }
+  const topic = component("GuideTopicPanel");
+  const list = component("GuideList");
+  assert.match(topic, /GUIDE_NOTICE/);
+  assert.match(list, /GUIDE_NOTICE/);
+  assert.match(topic, /Last reviewed/);
+  assert.match(topic, /<ExternalLink url=\{topic\.official_url\}/);
+  assert.match(list, /href="\/roadmaps"/);
+  assert.match(list, /href="\/salary-trends"/);
+  assert.match(read("src", "lib", "guidance.ts"), /not legal or financial advice/);
+  const admin = component("AdminGuidancePanel");
+  assert.match(admin, /Overdue for review|reviewBadge/);
+  assert.match(admin, /Mark reviewed today/);
+  assert.match(admin, /disabled=\{!topic\.last_reviewed_on\}/);
+  for (const source of [topic, list, admin]) {
+    assert.doesNotMatch(source, /dangerouslySetInnerHTML|innerHTML|localStorage|sessionStorage/);
+  }
+  const nav = component("AppNav");
+  for (const href of ["/guide", "/roadmaps", "/salary-trends"]) assert.match(nav, new RegExp(`href: "${href}"`));
+});
