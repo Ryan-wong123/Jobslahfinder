@@ -82,6 +82,22 @@ Audit: `draft.generate`, `draft.edit`, `draft.delete` (no text in details).
 Negotiation notes are general guidance and never state a specific salary as fact (FR-014); the generation prompt
 and a post-check enforce this. Audit: `interview_prep.generate`, `interview_prep.feedback`, `interview_prep.delete`.
 
+Response shapes and status codes:
+
+- `POST` returns `201` when preparation is first created and `200` when an existing one is served (no AI call) or refreshed.
+  Body: `id`, `application_id`, `questions` (`[{id, text}]`, ids 1..n, at most 10, each at most 300 characters),
+  `negotiation_notes`, `practice_answers` (newest first), timestamps, `is_suggestion`, `disclaimer`.
+- `409 {"detail": "Add the job's text first"}` when the job has no posting text; `403 AI consent required`; `429` on the AI rate
+  limit (a stored preparation is still readable); `422` for `refresh` other than a boolean.
+- `POST .../answers` returns `201` with the new practice answer and its labelled feedback. Each submission creates a new row
+  (revisions keep earlier versions). `409 {"detail": "Generate interview preparation first"}` when none exists; `422
+  {"detail": "Invalid request."}` for an unknown `question_id`.
+- Unusable AI output (not JSON, wrong question count, over-long text, outcome promise, specific salary in the notes) returns
+  `503 {"detail": "Interview preparation is unavailable right now. Please try again later."}`, stores nothing and writes no
+  success audit entry. `refresh=true` replaces the questions and deletes the old practice answers.
+- The salary post-check is best effort: it rejects currency amounts, `8k` style figures and large grouped numbers but cannot
+  catch amounts spelled out in words.
+
 ## Routine and wellbeing (`api/routine.py`)
 
 | Method and path | Purpose | Notes |

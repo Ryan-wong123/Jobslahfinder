@@ -114,11 +114,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 **Independent test**: quickstart Q-8.
 
-- [ ] T040 [P] [US4] Tests `backend/app/tests/test_interview_prep_api.py`: bounded questions, practice feedback, salary-figure post-check, ownership, rate limit, refresh behaviour
-- [ ] T041 [P] [US4] Schemas `backend/app/schemas/interview_prep.py` mirroring data-model.md `interview_preps.questions`, `interview_preps.negotiation_notes`, `practice_answers.answer_text` and `practice_answers.feedback_text`
-- [ ] T042 [US4] Service `backend/app/services/interview_prep.py` (question generation, feedback, negotiation notes with general-guidance guardrail)
-- [ ] T043 [US4] Router `backend/app/api/interview_prep.py`; audit events per contract
-- [ ] T044 [P] [US4] Frontend prep panel (questions, answer box, feedback, negotiation notes)
+- [x] T040 [P] [US4] Tests `backend/app/tests/test_interview_prep_api.py`: bounded questions, practice feedback, salary-figure post-check, ownership, rate limit, refresh behaviour
+- [x] T041 [P] [US4] Schemas `backend/app/schemas/interview_prep.py` mirroring data-model.md `interview_preps.questions`, `interview_preps.negotiation_notes`, `practice_answers.answer_text` and `practice_answers.feedback_text`
+- [x] T042 [US4] Service `backend/app/services/interview_prep.py` (question generation, feedback, negotiation notes with general-guidance guardrail)
+- [x] T043 [US4] Router `backend/app/api/interview_prep.py`; audit events per contract
+- [x] T044 [P] [US4] Frontend prep panel (questions, answer box, feedback, negotiation notes)
 
 ---
 
@@ -346,3 +346,26 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   hostile question shown as text with no element created. **Not run**: a real AI provider (none configured here; provider
   retention and training terms still need owner verification before AI goes live), Docker Compose, Semgrep, Gitleaks, Trivy and
   the Selenium smoke test (CI).
+
+## Implementation notes (Phase 7, branch `impl/phase-7-interview-prep`)
+
+- **Generation** (`services/interview_prep.py`): needs the job's posting text (409 `Add the job's text first`); consent (403) and
+  the AI rate limit (429) are checked in `ai_gateway` before anything is stored. No resume data is sent: only job title,
+  company and posting text, each in a delimited untrusted block. Questions are limited to 10 of at most 300 characters and get ids
+  1..n; negotiation notes are at most 4,000 characters.
+- **Idempotent**: a repeat `POST` serves the stored preparation (200, no AI call). `?refresh=true` replaces the questions and
+  deletes the old practice answers (the UI asks for confirmation first).
+- **Guardrails** (FR-014, FR-010): notes containing a specific salary figure or any outcome promise are rejected, as are
+  feedback replies with promises; rejection returns the generic 503, stores nothing and writes no success audit entry. The
+  salary check is best effort (currency amounts, `8k`, large grouped numbers) and cannot catch amounts spelled out in words.
+- **Practice answers**: each submission creates a new row (earlier versions kept, newest first); only the question and answer
+  are sent. Hostile answer text is stored verbatim and shown as text.
+- **Audit**: `interview_prep.generate` (refresh flag and question count), `interview_prep.feedback` (question id),
+  `interview_prep.delete`; no content in any entry. Foreign ids return the identical 404 plus `authz.denied`.
+- **Frontend**: `InterviewPrepPanel` in the application detail page: consent dialog, questions, answer boxes with labelled
+  feedback, negotiation notes with a general-guidance note, refresh and delete confirmations; text nodes only.
+- **Verification**: 30 new backend tests; the full backend suite passes (exit 0, no failures); Bandit at the CI threshold
+  (`--severity-level high` is what CI uses; the existing High findings are all in older files: `config.py`, scrapers,
+  `resumes.py`, `celery_app.py`, none in Phase 7 code); frontend lint, build and all four test scripts pass.
+  **Not run**: a Chromium check of the new panel, a real AI provider (none configured; provider retention and training terms
+  still need owner verification before AI goes live), Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI).
