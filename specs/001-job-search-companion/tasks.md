@@ -55,16 +55,16 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Independent test**: quickstart Q-1 to Q-4.
 
 ### Tests (write first, confirm failing)
-- [ ] T015 [P] [US1] `backend/app/tests/test_applications_api.py`: create, list filters and pagination limits, board, update, delete cascade, note add, 422 on bad enum or oversize, 401, foreign id returns 404 plus `authz.denied` audit
-- [ ] T016 [P] [US1] `backend/app/tests/test_application_duplicates.py`: same link, same title and company, 409 then confirmed create
-- [ ] T017 [P] [US1] `backend/app/tests/test_application_reminders.py`: Applied schedules +7 days, user override, terminal statuses clear reminder, idempotent send, email is sent only when the user opted in (`email_reminders_enabled` defaults to false) and the in-app reminder is always created
-- [ ] T018 [P] [US1] `backend/app/tests/test_application_hostile_text.py`: markup, script and injection phrases round-trip as data
+- [x] T015 [P] [US1] `backend/app/tests/test_applications_api.py`: create, list filters and pagination limits, board, update, delete cascade, note add, 422 on bad enum or oversize, 401, foreign id returns 404 plus `authz.denied` audit
+- [x] T016 [P] [US1] `backend/app/tests/test_application_duplicates.py`: same link, same title and company, 409 then confirmed create
+- [x] T017 [P] [US1] `backend/app/tests/test_application_reminders.py`: Applied schedules +7 days, user override, terminal statuses clear reminder, idempotent send, email is sent only when the user opted in (`email_reminders_enabled` defaults to false) and the in-app reminder is always created
+- [x] T018 [P] [US1] `backend/app/tests/test_application_hostile_text.py`: markup, script and injection phrases round-trip as data
 
 ### Implementation
-- [ ] T019 [P] [US1] Pydantic schemas in `backend/app/schemas/applications.py` mirroring data-model.md `applications.title`, `applications.company`, `applications.link_url`, `applications.posting_text`, `applications.location`, `applications.salary_text`, `applications.source_label`, `applications.status` and `application_events.body` (enums, trims, length limits, no `extra` fields)
-- [ ] T020 [US1] Service `backend/app/services/applications.py`: create, update, status transitions, dedupe keys, event writing, transactions
-- [ ] T021 [US1] Router `backend/app/api/applications.py` implementing contracts/api.md Applications table with audit events
-- [ ] T022 [US1] Celery beat tasks `send_due_reminders` (every 15 min) in `backend/app/workers/tasks.py` and `celery_app.py`; reminder email template using the mail outbox
+- [x] T019 [P] [US1] Pydantic schemas in `backend/app/schemas/applications.py` mirroring data-model.md `applications.title`, `applications.company`, `applications.link_url`, `applications.posting_text`, `applications.location`, `applications.salary_text`, `applications.source_label`, `applications.status` and `application_events.body` (enums, trims, length limits, no `extra` fields)
+- [x] T020 [US1] Service `backend/app/services/applications.py`: create, update, status transitions, dedupe keys, event writing, transactions
+- [x] T021 [US1] Router `backend/app/api/applications.py` implementing contracts/api.md Applications table with audit events
+- [x] T022 [US1] Celery beat tasks `send_due_reminders` (every 15 min) in `backend/app/workers/tasks.py` and `celery_app.py`; reminder email template using the mail outbox
 - [ ] T023 [P] [US1] Frontend board page `frontend/src/app/board/page.tsx` with six columns, status move control and filters
 - [ ] T024 [P] [US1] Frontend `applications/new/page.tsx` (paste text, link, manual entry; duplicate warning dialog) and `applications/[id]/page.tsx` (details, notes, timeline, interview date, reminder)
 - [ ] T025 [US1] Frontend API client `frontend/src/lib/applications.ts`; render all untrusted text as text nodes only; external link shown with warning before opening

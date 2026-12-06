@@ -56,6 +56,10 @@ celery_app.conf.update(
         "deliver-account-mail": {
             "task": "app.workers.tasks.deliver_mail", "schedule": 30.0,
         },
+        "send-due-reminders": {
+            "task": "app.workers.tasks.send_due_reminders",
+            "schedule": settings.reminder_interval_minutes * 60.0,
+        },
         "weekly-approved-source-scraping": {
             "task": "app.workers.tasks.run_weekly_scraping",
             "schedule": crontab(minute=0, hour=18, day_of_week="sun"),
