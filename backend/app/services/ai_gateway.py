@@ -211,6 +211,15 @@ def with_suggestion_label(payload: dict[str, Any]) -> dict[str, Any]:
     return {**payload, "is_suggestion": True, "disclaimer": AI_DISCLAIMER}
 
 
+# Output must not promise or predict an outcome (FR-010). Matching is deliberately narrow so ordinary wording survives.
+_OUTCOME_PROMISES = ("guarantee", "you will get", "you'll get", "will definitely", "certain to", "sure to get")
+
+
+def contains_outcome_promise(text: str) -> bool:
+    folded = text.casefold()
+    return any(phrase in folded for phrase in _OUTCOME_PROMISES)
+
+
 def safe_failure_reason(exc: Exception) -> str:
     if isinstance(exc, AiGatewayError):
         return exc.reason

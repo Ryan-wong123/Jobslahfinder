@@ -102,11 +102,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 **Independent test**: quickstart Q-6.
 
-- [ ] T035 [P] [US3] Tests `backend/app/tests/test_drafts_api.py`: generate both kinds, `generated_text` never changes on edit, ownership, rate limit, AI failure stores nothing final, no submit route exists
-- [ ] T036 [P] [US3] Schemas `backend/app/schemas/drafts.py` mirroring data-model.md `drafts.prompt_label`, `drafts.generated_text` and `drafts.edited_text`
-- [ ] T037 [US3] Service `backend/app/services/drafts.py` using `ai_gateway` with minimal profile summary
-- [ ] T038 [US3] Router `backend/app/api/drafts.py`; audit `draft.generate`, `draft.edit`, `draft.delete`
-- [ ] T039 [P] [US3] Frontend drafts panel with editor, copy button and suggestion label; no send or submit control
+- [x] T035 [P] [US3] Tests `backend/app/tests/test_drafts_api.py`: generate both kinds, `generated_text` never changes on edit, ownership, rate limit, AI failure stores nothing final, no submit route exists
+- [x] T036 [P] [US3] Schemas `backend/app/schemas/drafts.py` mirroring data-model.md `drafts.prompt_label`, `drafts.generated_text` and `drafts.edited_text`
+- [x] T037 [US3] Service `backend/app/services/drafts.py` using `ai_gateway` with minimal profile summary
+- [x] T038 [US3] Router `backend/app/api/drafts.py`; audit `draft.generate`, `draft.edit`, `draft.delete`
+- [x] T039 [P] [US3] Frontend drafts panel with editor, copy button and suggestion label; no send or submit control
 
 ---
 
@@ -319,3 +319,30 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   deterministic result stays with the "not available right now" message; ranking lists own jobs and the text-less one apart.
   **Not run**: a real AI provider call (none configured here; provider terms still need owner verification), Docker
   Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI).
+
+## Implementation notes (Phase 6, branch `impl/phase-6-drafts`)
+
+- **Generation** (`services/drafts.py`): resume profile required (409 `Upload a resume first`), then consent (403) and the AI
+  rate limit (429) inside `ai_gateway`, all before anything is stored. A job without posting text still works from its title,
+  company and location. The profile summary is skills (at most 50) and years of experience only: no name, contact detail,
+  file name or raw resume text. The job and, for short answers, the question each travel as separate untrusted blocks; the
+  tone is a fixed enum mapped to constant wording.
+- **Failure behaviour**: a provider error, unusable JSON, an empty or over-8,000-character reply, or a reply containing outcome
+  promises ("guarantee", "you will get", ...) stores nothing, writes no `draft.generate` audit entry and returns
+  `503 {"detail": "Drafts are unavailable right now. Please try again later."}`. Because the promise check applies to the whole
+  letter, a letter that says "I guarantee my commitment" is rejected and the user can simply retry; this follows FR-010.
+- **Editing**: `PATCH /drafts/{id}` accepts only `edited_text` (1 to 8,000, no NUL); `generated_text` is not an accepted field and
+  is never written after creation. The UI offers "Back to original", which only resets the text box until the user saves.
+- **Contract**: `kind` and `prompt_label` are cross-checked (a short answer needs the question, a cover letter must not have
+  one). Draft responses always carry `is_suggestion` and `disclaimer`. `GET /applications/{id}/drafts` returns the latest 50.
+- **No submit route**: a test lists every OpenAPI path containing `draft` and fails if any other method or path (send, submit,
+  export, email, share) appears; a frontend test checks the panel has no send, submit, mailto or window.open control.
+- **Shared helper**: `contains_outcome_promise` now lives in `ai_gateway` and is used by both fit suggestions and drafts (the
+  standalone `100%` phrase was dropped from the list, since it is ordinary wording in a cover letter). Test helpers
+  `add_profile` and `consent` moved to `app/tests/application_helpers.py`.
+- **Verification**: 19 new backend tests and the full backend suite, Bandit; frontend lint, build and all four test scripts.
+  Chromium against a local API on PostgreSQL with the provider call replaced by a stand-in outside the repository: consent
+  dialog, cover letter and short answer creation, edit saved and kept after reload, back to original, copy to clipboard, and a
+  hostile question shown as text with no element created. **Not run**: a real AI provider (none configured here; provider
+  retention and training terms still need owner verification before AI goes live), Docker Compose, Semgrep, Gitleaks, Trivy and
+  the Selenium smoke test (CI).

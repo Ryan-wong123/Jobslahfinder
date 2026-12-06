@@ -1,42 +1,20 @@
 """T030: fit check, history and ranking (FR-008, FR-009, FR-010) including AI consent, limits and fallbacks."""
 import json
-from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import select
 
 from app.core.config import get_settings
-from app.models import Application, AuditLog, FitCheck, Resume, ResumeExtraction
+from app.models import Application, AuditLog, FitCheck
 from app.services import ai_gateway
 from app.services.fit import match_skills
-from app.tests.application_helpers import add, audit_events, signed_in
+from app.tests.application_helpers import add, add_profile, audit_events, consent, signed_in
 from app.services.links import application_dedupe_key
 from app.tests.companion_support import companion_client, companion_db, make_user  # noqa: F401  (fixtures)
 
 
-def add_profile(db, user, skills, *, status="COMPLETED", upload="STORED", years=3.0):
-    resume = Resume(
-        user_id=user.id, original_filename="cv.pdf", stored_filename=f"{user.id}-{len(skills)}-{status}.pdf",
-        file_path="/nonexistent", file_hash="h" * 64, mime_type="application/pdf", file_size_bytes=10,
-        upload_status=upload,
-    )
-    db.add(resume)
-    db.flush()
-    db.add(ResumeExtraction(
-        resume_id=resume.id, skills_json={"items": skills}, experience_json={"items": []},
-        education_json={"items": []}, years_experience=years, processing_status=status,
-        processed_at=datetime.now(UTC),
-    ))
-    db.commit()
-    return resume
-
-
 def run(client, application_id, **body):
     return client.post(f"/applications/{application_id}/fit-check", json=body)
-
-
-def consent(client):
-    assert client.put("/me/ai-consent", json={"consent": True, "notice_version": "1.0"}).status_code == 200
 
 
 @pytest.fixture()

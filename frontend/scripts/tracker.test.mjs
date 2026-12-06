@@ -107,3 +107,18 @@ test("fit panel and ranking label results as suggestions and render only text", 
   assert.match(page, /<RankingPanel(\s|[>/])/);
   assert.match(component("AppNav"), /\/applications\/ranking/);
 });
+
+test("drafts panel is labelled, editable, copyable and has no send or submit control", () => {
+  const drafts = component("DraftsPanel");
+  assert.match(drafts, /SUGGESTION_LABEL/);
+  assert.match(drafts, /edited_text: text/);
+  assert.match(drafts, /navigator\.clipboard\.writeText/);
+  assert.match(drafts, /AiConsentDialog/);
+  assert.match(drafts, /isConsentRequiredError/);
+  assert.doesNotMatch(drafts, /dangerouslySetInnerHTML|innerHTML|localStorage|sessionStorage/);
+  // no control that sends, submits, emails or shares a draft anywhere
+  assert.doesNotMatch(drafts, /\b(Send|Submit|Email this|Share|Post to)\b/);
+  assert.doesNotMatch(drafts, /mailto:|window\.open|<form/);
+  assert.doesNotMatch(read("src", "lib", "drafts.ts"), /fetch\(|send|submit/i);
+  assert.match(component("ApplicationDetailPanel"), /<DraftsPanel /);
+});
