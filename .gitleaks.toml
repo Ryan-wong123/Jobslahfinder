@@ -13,8 +13,18 @@ paths = [
 description = "Allow non-secret password fixtures in backend tests"
 condition = "AND"
 paths = [
-  '''backend/app/tests/(test_.*|companion_support)\.py''',
+  '''backend/app/tests/test_.*\.py''',
 ]
 regexes = [
   '''(USER_PASSWORD|ADMIN_PASSWORD|STRONG_PASSWORD|NEW_PASSWORD)\s*=\s*["'][A-Za-z0-9!@#$%^&*()_+\-=]{8,}["']''',
+]
+
+[[allowlists]]
+description = "Non-secret test password fixture added to the shared companion test helper in commit bc217c8 (reviewed)"
+condition = "AND"
+commits = [
+  "bc217c8e9df54b14b7cce7b71f163a40af239f99",
+]
+paths = [
+  '''backend/app/tests/companion_support\.py''',
 ]
