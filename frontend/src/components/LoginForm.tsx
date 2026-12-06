@@ -42,7 +42,7 @@ export function LoginForm() {
         router.push("/two-factor/setup");
         return;
       }
-      router.push("/account");
+      router.push("/board");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Invalid email or password.");

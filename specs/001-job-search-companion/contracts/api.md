@@ -34,11 +34,11 @@ Every AI route (fit suggestions, drafts, interview prep, practice feedback) retu
 
 | Method and path | Purpose | Notes |
 |-----------------|---------|-------|
-| `POST /applications` | Create | Body: `title`, `company`, optional `link_url`, `posting_text`, `location`, `salary_text`, `source_label`, `status` (default SAVED), `confirm_duplicate` (bool). If a likely duplicate exists and `confirm_duplicate` is false: `409 {"detail":"Possible duplicate","existing_id":N}`. |
+| `POST /applications` | Create | Body: `title`, `company`, optional `link_url`, `posting_text`, `location`, `salary_text`, `source_label`, `status` (default SAVED), `confirm_duplicate` (bool), optional `applied_on`, `follow_up_at`, `interview_at`, `email_reminders_opt_in` (bool). If a likely duplicate exists and `confirm_duplicate` is false: `409 {"detail":"Possible duplicate","existing_id":N}`. |
 | `GET /applications` | List and search | Query: `status`, `company`, `q` (text over title, company, notes; max 100 chars), pagination. Returns summaries without `posting_text`. |
 | `GET /applications/board` | Board | Counts and the most recent 50 per status as summaries. |
 | `GET /applications/{id}` | Detail | Includes `posting_text`, events (latest 200), latest fit check id. |
-| `PATCH /applications/{id}` | Update fields and status | Entering APPLIED schedules `follow_up_at`; body may set `follow_up_at` (or null to remove) and `interview_at`. |
+| `PATCH /applications/{id}` | Update fields and status | Entering APPLIED schedules `follow_up_at`; body may set `applied_on`, `follow_up_at` (or null to remove) and `interview_at`, and may carry `email_reminders_opt_in` (bool). Responses include `reminder_due` and, on create and update, `email_opt_in_prompt` (true once, the first time a job becomes APPLIED; FR-037). |
 | `DELETE /applications/{id}` | Delete | Cascades events, fit checks, drafts, prep. |
 | `POST /applications/{id}/notes` | Add note | Body: `body` (1..2000). Creates a NOTE event. |
 | `POST /applications/duplicate-check` | Pre-check | Body: `title`, `company`, `link_url`; returns `{duplicate: bool, existing_id}`. No data stored. |

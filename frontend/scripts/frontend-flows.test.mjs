@@ -58,7 +58,7 @@ test("two-factor pages cover setup, confirmation, challenge verification, and sa
   assert.match(setupPanel, /QRCode\.toDataURL\(currentSetup\.provisioning_uri/);
   assert.match(setupPanel, /apiFetch<\{ message: string \}>\("\/auth\/2fa\/confirm", \{/);
   assert.match(setupPanel, /body: JSON\.stringify\(\{ code: formData\.get\("code"\) \}\)/);
-  assert.match(setupPanel, /router\.push\("\/account"\)/);
+  assert.match(setupPanel, /router\.push\("\/board"\)/);
   assert.match(setupPanel, /autoComplete="one-time-code"/);
 
   assert.match(verifyPanel, /const challenge = searchParams\.get\("challenge"\)/);
@@ -67,7 +67,7 @@ test("two-factor pages cover setup, confirmation, challenge verification, and sa
   assert.match(verifyPanel, /code: formData\.get\("code"\)/);
   assert.match(verifyPanel, /Missing verification challenge\. Sign in again\./);
   assert.match(verifyPanel, /pending \|\| !challenge/);
-  assert.match(verifyPanel, /router\.push\("\/account"\)/);
+  assert.match(verifyPanel, /router\.push\("\/board"\)/);
   assert.match(verifyPanel, /autoComplete="one-time-code"/);
 
   assert.doesNotMatch(`${setupPanel}\n${verifyPanel}`, /localStorage|sessionStorage|dangerouslySetInnerHTML/);

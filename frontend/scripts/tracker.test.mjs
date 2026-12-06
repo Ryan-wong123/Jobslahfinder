@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { test } from "node:test";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (...segments) => readFileSync(join(root, ...segments), "utf8");
+const component = (name) => read("src", "components", `${name}.tsx`);
+
+const TRACKER_FILES = [
+  component("BoardPanel"),
+  component("NewApplicationForm"),
+  component("ApplicationDetailPanel"),
+  component("ExternalLink"),
+  component("EmailReminderPrompt"),
+  component("AppNav"),
+  read("src", "lib", "applications.ts")
+].join("\n");
+
+test("tracker routes mount their components", () => {
+  for (const [route, name] of [
+    [["board"], "BoardPanel"],
+    [["applications", "new"], "NewApplicationForm"],
+    [["applications", "[id]"], "ApplicationDetailPanel"]
+  ]) {
+    const page = read("src", "app", ...route, "page.tsx");
+    assert.match(page, new RegExp(`import \\{ ${name} \\}`));
+    assert.match(page, new RegExp(`<${name}(\\s|[>/])`));
+  }
+});
+
+test("untrusted job text is only ever rendered as text", () => {
+  assert.doesNotMatch(TRACKER_FILES, /dangerouslySetInnerHTML|innerHTML|insertAdjacentHTML|document\.write/);
+  assert.doesNotMatch(TRACKER_FILES, /localStorage|sessionStorage/);
+  assert.match(component("ApplicationDetailPanel"), /\{application\.posting_text\}/);
+});
+
+test("saved links are plain text until the user clicks through a warning", () => {
+  const link = component("ExternalLink");
+  assert.match(link, /rel="noopener noreferrer nofollow"/);
+  assert.match(link, /target="_blank"/);
+  assert.match(link, /You are leaving this site/);
+  // the anchor only exists inside the confirming branch
+  assert.ok(link.indexOf("confirming ?") < link.indexOf("<a"));
+  assert.doesNotMatch(TRACKER_FILES, /window\.open|location\.href\s*=/);
+});
+
+test("the first-Applied email prompt starts unticked and saves an explicit choice", () => {
+  const prompt = component("EmailReminderPrompt");
+  assert.match(prompt, /useState\(false\)/);
+  assert.match(prompt, /email_reminders_opt_in: checked/);
+  for (const name of ["BoardPanel", "ApplicationDetailPanel", "NewApplicationForm"]) {
+    assert.match(component(name), /email_opt_in_prompt/);
+  }
+});
+
+test("duplicate warning offers the existing entry and an explicit confirm", () => {
+  const form = component("NewApplicationForm");
+  assert.match(form, /Open the existing entry/);
+  assert.match(form, /confirm_duplicate: true/);
+  assert.match(read("src", "lib", "applications.ts"), /status === 409/);
+});
+
+test("the board is the signed-in home and navigation links to it", () => {
+  assert.match(component("HomeHub"), /router\.replace\("\/board"\)/);
+  for (const name of ["LoginForm", "TwoFactorVerifyPanel", "TwoFactorSetupPanel"]) {
+    assert.match(component(name), /router\.push\("\/board"\)/);
+  }
+  assert.match(read("src", "app", "layout.tsx"), /<AppNav \/>/);
+  assert.match(component("AppNav"), /href: "\/board"/);
+});
+
+test("the board shows all six statuses", () => {
+  const lib = read("src", "lib", "applications.ts");
+  for (const status of ["SAVED", "APPLIED", "INTERVIEWING", "OFFER", "REJECTED", "WITHDRAWN"]) {
+    assert.match(lib, new RegExp(`"${status}"`));
+  }
+});
