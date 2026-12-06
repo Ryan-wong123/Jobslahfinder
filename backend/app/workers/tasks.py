@@ -147,3 +147,14 @@ def send_due_reminders() -> int:
 
     with SessionLocal() as db:
         return run(db, get_settings())
+
+
+@celery_app.task(name="app.workers.tasks.weekly_nudges", ignore_result=True)
+def weekly_nudges() -> int:
+    """Monday 09:00 Singapore time: one supportive summary for users with nudges on (FR-017, FR-018); idempotent."""
+    if get_settings().service_role not in {"api", "worker"}:
+        raise PermissionError("Task not permitted for this service")
+    from app.services.routine import send_weekly_nudges
+
+    with SessionLocal() as db:
+        return send_weekly_nudges(db, get_settings())
