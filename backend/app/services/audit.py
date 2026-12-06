@@ -9,6 +9,35 @@ from app.models.enums import AuditOutcome
 from app.security.text import sanitize_text
 
 
+class AuditEvent:
+    """Event names introduced by the Job Search Companion (contracts/api.md). Details never carry content."""
+
+    AUTHZ_DENIED = "authz.denied"
+    AI_CONSENT_GRANT = "ai_consent.grant"
+    AI_CONSENT_WITHDRAW = "ai_consent.withdraw"
+    APPLICATION_CREATE = "application.create"
+    APPLICATION_UPDATE = "application.update"
+    APPLICATION_STATUS_CHANGE = "application.status_change"
+    APPLICATION_DELETE = "application.delete"
+    APPLICATION_NOTE_ADD = "application.note_add"
+    APPLICATION_DUPLICATE_BLOCKED = "application.duplicate_blocked"
+    FIT_CHECK_RUN = "fit_check.run"
+    FIT_CHECK_RANK = "fit_check.rank"
+    DRAFT_GENERATE = "draft.generate"
+    DRAFT_EDIT = "draft.edit"
+    DRAFT_DELETE = "draft.delete"
+    INTERVIEW_PREP_GENERATE = "interview_prep.generate"
+    INTERVIEW_PREP_FEEDBACK = "interview_prep.feedback"
+    INTERVIEW_PREP_DELETE = "interview_prep.delete"
+    ROUTINE_GOAL_SET = "routine.goal_set"
+    CHECKIN_CREATE = "checkin.create"
+    CHECKIN_DELETE = "checkin.delete"
+    ADMIN_GUIDANCE_UPDATE = "admin.guidance_update"
+    ACCOUNT_EXPORT = "account.export"
+    ACCOUNT_INACTIVITY_WARNED = "account.inactivity_warned"
+    ACCOUNT_INACTIVITY_DELETED = "account.inactivity_deleted"
+
+
 SENSITIVE_DETAIL_KEYS = {
     "api_key",
     "authorization",
@@ -31,6 +60,13 @@ SENSITIVE_DETAIL_KEYS = {
     "resume_text",
     "current_password",
     "generated_text",
+    "posting_text",
+    "answer_text",
+    "feedback_text",
+    "negotiation_notes",
+    "note",
+    "notes",
+    "body",
     "new_password",
     "secret",
     "reset_token",

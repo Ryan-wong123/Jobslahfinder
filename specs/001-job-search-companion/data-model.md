@@ -5,6 +5,10 @@ Every user-owned table has `user_id` with `ON DELETE CASCADE` to `users.id`, so 
 user's data (FR-029). Timestamps are `timestamptz`. All text columns have length limits enforced both by Pydantic
 and by a `CHECK (char_length(...) <= N)` constraint.
 
+Implementation notes: enumerations are stored as `VARCHAR` with a `CHECK ... IN (...)` allowlist (the repository's
+existing convention) instead of native PostgreSQL enum types, and length checks use `length()`, which equals
+`char_length()` on PostgreSQL and also runs on the SQLite engine used by unit tests.
+
 ## New tables
 
 ### applications
@@ -221,7 +225,12 @@ At account deletion, in the same transaction: for that user's audit rows set `ip
      copied;
    - all joins include `user_id` equality, so data never crosses users (Story 7 scenario 3).
    The backfill is idempotent (guarded by `migrated_from_job_id` per user) and `downgrade()` only drops the new
-   tables.
+   tables and the two `users` columns.
+   Implemented as follows (0012): `application_history` has no "applied" action today, so no row maps to `APPLIED`
+   (the rule is kept as an empty, tested set); a cover letter longer than 8,000 characters stops the migration with a
+   count instead of being truncated; posting fields are fitted to the new limits and a link that is not plain https is
+   left empty; one `STATUS_CHANGE` event ("Migrated from your previous saved jobs") is written per migrated
+   application; drafts are matched on `(user_id, application, kind, created_at)` so a re-run adds nothing.
 2. **Verify (manual gate)**: compare row counts per user before and after (`test_migration_0012` covers the
    logic; a production count query is in quickstart Q-7).
 3. **0013 (destructive, last phase)**: drop retired tables and enums. Its `downgrade()` is documented as a no-op;

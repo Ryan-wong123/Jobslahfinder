@@ -156,8 +156,14 @@ class FrontendSeleniumSmokeTests(unittest.TestCase):
     def open_route(self, route: str) -> str:
         self.driver.get(f"{self.base_url}{route}")
         self.wait.until(expected.presence_of_element_located((By.TAG_NAME, "body")))
-        time.sleep(0.2)
-        body_text = self.driver.find_element(By.TAG_NAME, "body").text
+        # Client-rendered pages can paint after the body exists; poll briefly instead of one fixed sleep.
+        body_text = ""
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            body_text = self.driver.find_element(By.TAG_NAME, "body").text
+            if body_text.strip():
+                break
+            time.sleep(0.2)
         self.assertGreater(len(body_text.strip()), 0, f"{route} rendered an empty body")
         for marker in ERROR_TEXT:
             self.assertNotIn(marker, body_text, f"{route} rendered error text: {marker}")
