@@ -137,3 +137,17 @@ test("interview prep panel labels suggestions, keeps notes general and renders o
   assert.doesNotMatch(panel, /dangerouslySetInnerHTML|innerHTML|localStorage|sessionStorage/);
   assert.match(component("ApplicationDetailPanel"), /<InterviewPrepPanel /);
 });
+
+test("routine page mounts the panel and keeps wording supportive and content as text", () => {
+  const page = read("src", "app", "routine", "page.tsx");
+  assert.match(page, /import \{ RoutinePanel \}/);
+  assert.match(page, /<RoutinePanel(\s|[>/])/);
+  const panel = component("RoutinePanel");
+  assert.match(panel, /\/routine\/goal/);
+  assert.match(panel, /\/routine\/check-ins/);
+  assert.match(panel, /never stops the follow-up reminders/);
+  assert.match(panel, /only you can see them/);
+  assert.doesNotMatch(panel, /dangerouslySetInnerHTML|innerHTML|localStorage|sessionStorage/);
+  assert.doesNotMatch(panel, /behind|falling|lazy|shame|don't give up|streak (lost|broken)/i);
+  assert.match(component("AppNav"), /href: "\/routine"/);
+});

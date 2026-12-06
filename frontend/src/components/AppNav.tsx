@@ -8,6 +8,7 @@ const links = [
   { href: "/board", label: "Board" },
   { href: "/applications/new", label: "Add a job" },
   { href: "/applications/ranking", label: "Ranking" },
+  { href: "/routine", label: "Routine" },
   { href: "/resumes", label: "Resume" },
   { href: "/account", label: "Account" }
 ];
