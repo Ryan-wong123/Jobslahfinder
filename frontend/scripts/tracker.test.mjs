@@ -122,3 +122,18 @@ test("drafts panel is labelled, editable, copyable and has no send or submit con
   assert.doesNotMatch(read("src", "lib", "drafts.ts"), /fetch\(|send|submit/i);
   assert.match(component("ApplicationDetailPanel"), /<DraftsPanel /);
 });
+
+test("interview prep panel labels suggestions, keeps notes general and renders only text", () => {
+  const panel = component("InterviewPrepPanel");
+  const lib = read("src", "lib", "interviewPrep.ts");
+  assert.match(panel, /SUGGESTION_LABEL/);
+  assert.match(panel, /NEGOTIATION_NOTE/);
+  assert.match(lib, /does not state what this job pays/);
+  assert.match(panel, /interview-prep\/answers/);
+  assert.match(panel, /refresh=true/);
+  assert.match(panel, /clears your practice answers/);
+  assert.match(panel, /AiConsentDialog/);
+  assert.match(panel, /isConsentRequiredError/);
+  assert.doesNotMatch(panel, /dangerouslySetInnerHTML|innerHTML|localStorage|sessionStorage/);
+  assert.match(component("ApplicationDetailPanel"), /<InterviewPrepPanel /);
+});
