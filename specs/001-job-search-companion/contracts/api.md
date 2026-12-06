@@ -54,7 +54,7 @@ Audit events: `application.create`, `application.update`, `application.status_ch
 | `GET /applications/{id}/fit-checks` | History | Latest 20 for that application. |
 | `GET /applications/ranking` | Rank | Own applications with text, ordered by `match_ratio` descending; applications without text listed in `unranked`. Uses the deterministic layer only. |
 
-Response fields: `matched_skills`, `missing_skills`, `match_ratio`, `suggestions` (optional), `is_suggestion`.
+Response fields: `matched_skills`, `missing_skills`, `match_ratio`, `suggestions` (optional), `is_suggestion`, `disclaimer`, `suggestions_unavailable` (true when suggestions were requested but the AI step failed; the deterministic result is still returned). `409` details: `Upload a resume first`, `Add the job's text first`. Ranking returns `{ranked: [{application, match_ratio, matched_count, missing_count}], unranked, is_suggestion}`.
 Audit: `fit_check.run`, `fit_check.rank`.
 
 ## Drafts (`api/drafts.py`)

@@ -34,6 +34,8 @@ from app.models.enums import ApplicationStatus, DraftKind, EventKind, enum_check
 
 PK_TYPE = BigInteger().with_variant(Integer, "sqlite")
 JSON_TYPE = JSONB().with_variant(JSON(), "sqlite")
+# Nullable JSON columns: Python ``None`` must become SQL NULL, not the JSON value ``null`` (which fails the array CHECKs).
+JSON_NULLABLE_TYPE = JSONB(none_as_null=True).with_variant(JSON(none_as_null=True), "sqlite")
 
 
 def text_limit(column: str, maximum: int, *, minimum: int = 0, nullable: bool = False) -> str:
@@ -170,7 +172,7 @@ class FitCheck(Base):
     matched_skills: Mapped[list[Any]] = mapped_column(JSON_TYPE, nullable=False)
     missing_skills: Mapped[list[Any]] = mapped_column(JSON_TYPE, nullable=False)
     match_ratio: Mapped[float] = mapped_column(Numeric(4, 3), nullable=False)
-    suggestions: Mapped[list[Any] | None] = mapped_column(JSON_TYPE)
+    suggestions: Mapped[list[Any] | None] = mapped_column(JSON_NULLABLE_TYPE)
     ai_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
