@@ -81,8 +81,8 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Independent test**: quickstart Q-7.
 
 - [ ] T027 [US7] Run migration 0012 against a restored copy of production data and record per-user before and after counts in `docs/MIGRATION_NOTES.md` (no personal data)
-- [ ] T028 [P] [US7] Tests that migrated applications appear through the Story 1 API for the owning user only
-- [ ] T029 [US7] Frontend notice on first visit after migration explaining where saved jobs and cover letters went and that old recommendations are retired; dismissal stored in `users.migration_notice_dismissed_at` via `PATCH /me` (`dismiss_migration_notice`)
+- [x] T028 [P] [US7] Tests that migrated applications appear through the Story 1 API for the owning user only
+- [x] T029 [US7] Frontend notice on first visit after migration explaining where saved jobs and cover letters went and that old recommendations are retired; dismissal stored in `users.migration_notice_dismissed_at` via `PATCH /me` (`dismiss_migration_notice`)
 
 ---
 
@@ -268,3 +268,22 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   local API on PostgreSQL and Redis: hostile markup rendered as text and executed nothing, the link needed a click-through
   warning, the duplicate warning appeared, and the email prompt appeared once and started unticked.
 - **Not run here**: Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI covers them on the pull request).
+
+## Implementation notes (Phase 4, branch `impl/phase-4-migrated-data`)
+
+- **T027 is still open** (not ticked): it needs a restored copy of production data, which this environment does not
+  have. Nothing in T028 or T029 depends on it, but if the counts or the over-8,000-character cover letter check turn up
+  a problem, migration 0012 (and possibly the T028 expectations) must be revisited before first deploy.
+- **T028**: `test_migrated_applications_api.py` runs the real 0012 migration on a throw-away PostgreSQL schema, then
+  signs users in through the real endpoints and checks the Story 1 API: per-user counts (5, 1, 0), detail text and trail,
+  fitted title and company, a non-https link left empty, foreign access returning the identical 404 with `authz.denied`
+  entries on every route, duplicate detection against migrated dedupe keys, and moving a migrated job to Applied. It is
+  skipped, never faked, when PostgreSQL is unreachable (CI provides it).
+- **T029**: `PATCH /me` accepts `dismiss_migration_notice` (strict boolean; only `true` acts; the first timestamp is
+  kept) and `GET`/`PATCH /me` return `show_migration_notice`, true while the user has any application with
+  `migrated_from_job_id` and has not dismissed. The notice is shown at the top of the board. Its wording says cover
+  letters were kept and attached to the matching job (true in the data); revisit it when the drafts screen (T039) and
+  the retirement phase land.
+- **Verification**: full backend suite and Bandit pass; frontend lint, build and all four test scripts pass; the notice
+  was driven in Chromium (shown, dismissed, stays hidden after reload). Not run here: Docker Compose, Semgrep, Gitleaks,
+  Trivy and the Selenium smoke test (CI covers them on the pull request).

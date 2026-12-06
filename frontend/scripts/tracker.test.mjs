@@ -77,3 +77,13 @@ test("the board shows all six statuses", () => {
     assert.match(lib, new RegExp(`"${status}"`));
   }
 });
+
+test("the one-time migration notice reads the server flag and dismisses through PATCH /me", () => {
+  const notice = component("MigrationNotice");
+  assert.match(notice, /show_migration_notice === true/);
+  assert.match(notice, /dismiss_migration_notice: true/);
+  assert.match(notice, /method: "PATCH"/);
+  assert.match(notice, /recommendations have been retired/i);
+  assert.doesNotMatch(notice, /localStorage|sessionStorage|dangerouslySetInnerHTML/);
+  assert.match(component("BoardPanel"), /<MigrationNotice \/>/);
+});

@@ -8,6 +8,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.models.account import PasswordResetToken, Session as UserSession, User, UserProfile
+from app.models.application import Application
 from app.models.activity import ApplicationHistory, CoverLetter, Recommendation, SavedJob
 from app.models.enums import AuditOutcome
 from app.models.resume import Resume, ResumeExtraction
@@ -135,6 +136,10 @@ def update_account_for_user(
 
     profile = get_or_create_profile(db, user)
     changed_fields.extend(_apply_profile_updates(profile, payload))
+    if payload.dismiss_migration_notice is True:
+        if user.migration_notice_dismissed_at is None:
+            user.migration_notice_dismissed_at = utc_now()
+        changed_fields.append("migration_notice_dismissed")
     create_audit_log(
         db,
         event_type="account.update",
@@ -148,6 +153,20 @@ def update_account_for_user(
     db.commit()
     db.refresh(user)
     return user
+
+
+def show_migration_notice(db: Session, user: User) -> bool:
+    """True when the user has migrated applications and has not dismissed the one-time notice (T029)."""
+    if user.migration_notice_dismissed_at is not None:
+        return False
+    return (
+        db.scalar(
+            select(Application.id)
+            .where(Application.user_id == user.id, Application.migrated_from_job_id.is_not(None))
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def _unlink_resume_files(resumes: list[Resume]) -> int:

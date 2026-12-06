@@ -119,7 +119,7 @@ as `account.export` (no content). The ZIP is streamed so it does not sit in memo
 
 Daily task `warn_and_delete_inactive_accounts` (FR-038, research R-14). Audit events `account.inactivity_warned` and
 `account.inactivity_deleted`. A completed sign-in clears the warning. `GET /me` additionally returns
-`migration_notice_dismissed` and `PATCH /me` accepts `dismiss_migration_notice: true`.
+`migration_notice_dismissed` and `show_migration_notice` (true while the user has migrated applications and has not dismissed the notice), and `PATCH /me` accepts `dismiss_migration_notice: true`.
 
 ## Removed in the retirement phase
 

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { formatDate } from "@/lib/api";
 import { EmailReminderPrompt } from "@/components/EmailReminderPrompt";
+import { MigrationNotice } from "@/components/MigrationNotice";
 import {
   AuthRequiredError,
   STATUSES,
@@ -84,6 +85,7 @@ export function BoardPanel() {
 
   return (
     <div>
+      <MigrationNotice />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-zinc-950">Your applications</h1>

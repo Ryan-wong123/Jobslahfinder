@@ -14,6 +14,7 @@ export type User = {
   totp_enabled: boolean;
   created_at: string;
   last_login_at: string | null;
+  show_migration_notice?: boolean;
 };
 
 export type LoginResponse = {

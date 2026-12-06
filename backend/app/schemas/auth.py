@@ -1,7 +1,7 @@
 from datetime import datetime
 import re
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 
 from app.security.tokens import DEFAULT_TOKEN_URLSAFE_LENGTH, PASSWORD_RESET_TOKEN_PATTERN
 from app.security.text import sanitize_text
@@ -216,6 +216,8 @@ class ProfileUpdateRequest(BaseModel):
 
 class AccountUpdateRequest(ProfileUpdateRequest):
     email: str | None = Field(default=None, min_length=3, max_length=255)
+    # Only ``true`` is meaningful: it records that the user has seen the migration notice. No coercion of "yes" or 1.
+    dismiss_migration_notice: StrictBool | None = None
 
     @field_validator("email")
     @classmethod
@@ -253,5 +255,8 @@ class UserResponse(BaseModel):
     totp_enabled: bool
     created_at: datetime
     last_login_at: datetime | None
+    # True for a user whose saved jobs or cover letters were migrated and who has not dismissed the notice (T029).
+    show_migration_notice: bool = False
+    migration_notice_dismissed: bool = False
 
     model_config = ConfigDict(extra="forbid")
