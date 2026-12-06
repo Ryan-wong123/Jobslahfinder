@@ -110,6 +110,24 @@ Response shapes and status codes:
 
 Audit: `routine.goal_set`, `checkin.create`, `checkin.delete`. Check-in notes are never logged.
 
+Response shapes and behaviour:
+
+- `GET /routine` returns `goal_set`, `target_per_week`, `nudges_enabled`, `email_reminders_enabled`, `email_opt_in_prompted`,
+  `week_start`, `week_end` (Singapore dates, Monday to Sunday), `applied_this_week`, `goal_met`, `streak_weeks`,
+  `streak_message` and `nudge` (null when nudges are off). It stores nothing; without a goal row it reports the default of 5
+  and `goal_set: false`.
+- Progress counts the user's applications whose `applied_on` falls in the current Singapore week. The streak is the number of
+  consecutive weeks that reached the target, ending with this week if already met and otherwise last week (capped at 52); a
+  missed week resets it to 0 with neutral wording.
+- `PUT /routine/goal`: `target_per_week` is required (strict integer 1..50); the three flags are optional strict booleans and
+  an omitted flag is left unchanged. Setting `email_reminders_enabled` also marks `email_opt_in_prompted`.
+- `POST /routine/check-ins` returns `201 {id, rating, note, created_at}`; a blank note is stored as null. `GET` takes `page`
+  (1..10000) and `page_size` (1..100, default 25) and returns newest first. A foreign or missing id on `DELETE` returns the
+  identical 404 plus an `authz.denied` entry; success is `204`.
+- Beat task `weekly_nudges` runs Monday 09:00 Singapore time (01:00 UTC). It sends one supportive email per user per week, only
+  to users with nudges on **and** reminder email on (a nudge email is still email, FR-037). It is idempotent per week through a
+  Redis claim (no extra audit event; the audit event list is unchanged). It never affects follow-up reminders (FR-017).
+
 ## Guidance (`api/guidance.py`)
 
 | Method and path | Purpose | Notes |
