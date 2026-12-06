@@ -12,6 +12,7 @@ from app.api.applications import router as applications_router
 from app.api.drafts import router as drafts_router
 from app.api.fit_checks import router as fit_checks_router
 from app.api.interview_prep import router as interview_prep_router
+from app.api.routine import router as routine_router
 from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
@@ -49,6 +50,7 @@ app.include_router(fit_checks_router)  # before applications: /applications/rank
 app.include_router(applications_router)
 app.include_router(drafts_router)
 app.include_router(interview_prep_router)
+app.include_router(routine_router)
 app.mount("/risk-engine", risk_engine_app)
 
 

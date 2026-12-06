@@ -126,11 +126,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 **Independent test**: quickstart Q-10.
 
-- [ ] T045 [P] [US5] Tests `backend/app/tests/test_routine_api.py`: goal bounds, progress, streak reset wording, check-in rate limit, private check-ins, delete, nudges off blocks nudge but not follow-up reminders
-- [ ] T046 [P] [US5] Schemas `backend/app/schemas/routine.py` mirroring data-model.md `weekly_goals.target_per_week`, `weekly_goals.email_reminders_enabled`, `check_ins.rating` and `check_ins.note`
-- [ ] T047 [US5] Service `backend/app/services/routine.py` (computed progress and streak in Singapore time)
-- [ ] T048 [US5] Router `backend/app/api/routine.py`; beat task `weekly_nudges` (Monday 09:00 SGT) with supportive wording reviewed against FR-018
-- [ ] T049 [P] [US5] Frontend `frontend/src/app/routine/page.tsx` (goal, progress, streak, check-in, nudge switches)
+- [x] T045 [P] [US5] Tests `backend/app/tests/test_routine_api.py`: goal bounds, progress, streak reset wording, check-in rate limit, private check-ins, delete, nudges off blocks nudge but not follow-up reminders
+- [x] T046 [P] [US5] Schemas `backend/app/schemas/routine.py` mirroring data-model.md `weekly_goals.target_per_week`, `weekly_goals.email_reminders_enabled`, `check_ins.rating` and `check_ins.note`
+- [x] T047 [US5] Service `backend/app/services/routine.py` (computed progress and streak in Singapore time)
+- [x] T048 [US5] Router `backend/app/api/routine.py`; beat task `weekly_nudges` (Monday 09:00 SGT) with supportive wording reviewed against FR-018
+- [x] T049 [P] [US5] Frontend `frontend/src/app/routine/page.tsx` (goal, progress, streak, check-in, nudge switches)
 
 ---
 
@@ -369,3 +369,27 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   `resumes.py`, `celery_app.py`, none in Phase 7 code); frontend lint, build and all four test scripts pass.
   **Not run**: a Chromium check of the new panel, a real AI provider (none configured; provider retention and training terms
   still need owner verification before AI goes live), Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI).
+
+## Implementation notes (Phase 8, branch `impl/phase-8-routine`)
+
+- **Decision (nudge delivery)**: the spec says nudges are "sent" but only reminder email is opted in (FR-037). To avoid
+  emailing anyone who did not opt in, the weekly nudge email goes only to users with nudges on and reminder email on; every
+  user with nudges on also sees the nudge text on the routine page. Say if you want nudge email to be separate from the reminder
+  switch (that needs a new column and migration, which this phase does not add).
+- **Idempotency without a new audit event**: `contracts/api.md` and a test pin the audit event list at 24 names, so
+  `weekly_nudges` claims each goal and week with a Redis key (8-day expiry) instead. A repeat run or second worker sends
+  nothing; if Redis is unreachable the send is skipped rather than duplicated.
+- **Where things live**: `services/routine.py` (computed progress and streak in Singapore time, goal and check-in helpers,
+  `send_weekly_nudges`), `api/routine.py`, `schemas/routine.py`, beat entry `weekly-wellbeing-nudges` in `celery_app.py`, task
+  `weekly_nudges` in `workers/tasks.py`. `PUT /routine/goal` now exists; the T072 workaround (`email_reminders_opt_in` on
+  applications) still works and writes the same `weekly_goals` row.
+- **Privacy**: check-in notes are never in audit entries, emails or logs; only the rating is audited. Nudge emails carry
+  counts and the weekly target only.
+- **Wording (FR-018)**: all nudge, streak and email text is checked in tests against a list of shaming or pressuring words;
+  the streak at zero reads "No streak right now, and that is completely fine."
+- **Verification**: 30 new backend tests and the full backend suite pass (exit 0); frontend lint, build and all four test
+  scripts pass; Chromium against a local API on a throwaway PostgreSQL database: progress, goal save, out-of-range message,
+  nudge text hidden when off, email switch kept after reload, check-in with hostile markup shown as text (no element created),
+  delete. **Not run**: Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI); an actual Monday run of the
+  beat schedule and real email delivery (the task is tested by calling the service with a fixed clock and by checking the
+  schedule entry).

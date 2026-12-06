@@ -60,6 +60,10 @@ celery_app.conf.update(
             "task": "app.workers.tasks.send_due_reminders",
             "schedule": settings.reminder_interval_minutes * 60.0,
         },
+        "weekly-wellbeing-nudges": {
+            "task": "app.workers.tasks.weekly_nudges",
+            "schedule": crontab(minute=0, hour=1, day_of_week="mon"),  # 09:00 Singapore time (UTC+8)
+        },
         "weekly-approved-source-scraping": {
             "task": "app.workers.tasks.run_weekly_scraping",
             "schedule": crontab(minute=0, hour=18, day_of_week="sun"),

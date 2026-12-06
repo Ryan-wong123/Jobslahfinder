@@ -101,6 +101,9 @@ def _ensure_goal(db: Session, user: User) -> WeeklyGoal:
     return goal
 
 
+ensure_goal = _ensure_goal  # public name for the routine service
+
+
 def _apply_email_preference(db: Session, user: User, opt_in: bool | None, entered_applied: bool) -> bool:
     """Store the reminder email choice (FR-037) and report whether the opt-in prompt should be shown now.
 
