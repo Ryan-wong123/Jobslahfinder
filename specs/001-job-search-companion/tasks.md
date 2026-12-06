@@ -55,21 +55,21 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Independent test**: quickstart Q-1 to Q-4.
 
 ### Tests (write first, confirm failing)
-- [ ] T015 [P] [US1] `backend/app/tests/test_applications_api.py`: create, list filters and pagination limits, board, update, delete cascade, note add, 422 on bad enum or oversize, 401, foreign id returns 404 plus `authz.denied` audit
-- [ ] T016 [P] [US1] `backend/app/tests/test_application_duplicates.py`: same link, same title and company, 409 then confirmed create
-- [ ] T017 [P] [US1] `backend/app/tests/test_application_reminders.py`: Applied schedules +7 days, user override, terminal statuses clear reminder, idempotent send, email is sent only when the user opted in (`email_reminders_enabled` defaults to false) and the in-app reminder is always created
-- [ ] T018 [P] [US1] `backend/app/tests/test_application_hostile_text.py`: markup, script and injection phrases round-trip as data
+- [x] T015 [P] [US1] `backend/app/tests/test_applications_api.py`: create, list filters and pagination limits, board, update, delete cascade, note add, 422 on bad enum or oversize, 401, foreign id returns 404 plus `authz.denied` audit
+- [x] T016 [P] [US1] `backend/app/tests/test_application_duplicates.py`: same link, same title and company, 409 then confirmed create
+- [x] T017 [P] [US1] `backend/app/tests/test_application_reminders.py`: Applied schedules +7 days, user override, terminal statuses clear reminder, idempotent send, email is sent only when the user opted in (`email_reminders_enabled` defaults to false) and the in-app reminder is always created
+- [x] T018 [P] [US1] `backend/app/tests/test_application_hostile_text.py`: markup, script and injection phrases round-trip as data
 
 ### Implementation
-- [ ] T019 [P] [US1] Pydantic schemas in `backend/app/schemas/applications.py` mirroring data-model.md `applications.title`, `applications.company`, `applications.link_url`, `applications.posting_text`, `applications.location`, `applications.salary_text`, `applications.source_label`, `applications.status` and `application_events.body` (enums, trims, length limits, no `extra` fields)
-- [ ] T020 [US1] Service `backend/app/services/applications.py`: create, update, status transitions, dedupe keys, event writing, transactions
-- [ ] T021 [US1] Router `backend/app/api/applications.py` implementing contracts/api.md Applications table with audit events
-- [ ] T022 [US1] Celery beat tasks `send_due_reminders` (every 15 min) in `backend/app/workers/tasks.py` and `celery_app.py`; reminder email template using the mail outbox
-- [ ] T023 [P] [US1] Frontend board page `frontend/src/app/board/page.tsx` with six columns, status move control and filters
-- [ ] T024 [P] [US1] Frontend `applications/new/page.tsx` (paste text, link, manual entry; duplicate warning dialog) and `applications/[id]/page.tsx` (details, notes, timeline, interview date, reminder)
-- [ ] T025 [US1] Frontend API client `frontend/src/lib/applications.ts`; render all untrusted text as text nodes only; external link shown with warning before opening
-- [ ] T026 [US1] Make `/board` the signed-in home and update navigation in `frontend/src/app/layout.tsx`
-- [ ] T072 [US1] First-Applied email opt-in prompt: the first time a user marks a job Applied, show a tick box "email me this reminder" (unticked), save `email_opt_in_prompted` and `email_reminders_enabled`; test that the prompt appears once and that declining sends no email (FR-037)
+- [x] T019 [P] [US1] Pydantic schemas in `backend/app/schemas/applications.py` mirroring data-model.md `applications.title`, `applications.company`, `applications.link_url`, `applications.posting_text`, `applications.location`, `applications.salary_text`, `applications.source_label`, `applications.status` and `application_events.body` (enums, trims, length limits, no `extra` fields)
+- [x] T020 [US1] Service `backend/app/services/applications.py`: create, update, status transitions, dedupe keys, event writing, transactions
+- [x] T021 [US1] Router `backend/app/api/applications.py` implementing contracts/api.md Applications table with audit events
+- [x] T022 [US1] Celery beat tasks `send_due_reminders` (every 15 min) in `backend/app/workers/tasks.py` and `celery_app.py`; reminder email template using the mail outbox
+- [x] T023 [P] [US1] Frontend board page `frontend/src/app/board/page.tsx` with six columns, status move control and filters
+- [x] T024 [P] [US1] Frontend `applications/new/page.tsx` (paste text, link, manual entry; duplicate warning dialog) and `applications/[id]/page.tsx` (details, notes, timeline, interview date, reminder)
+- [x] T025 [US1] Frontend API client `frontend/src/lib/applications.ts`; render all untrusted text as text nodes only; external link shown with warning before opening
+- [x] T026 [US1] Make `/board` the signed-in home and update navigation in `frontend/src/app/layout.tsx`
+- [x] T072 [US1] First-Applied email opt-in prompt: the first time a user marks a job Applied, show a tick box "email me this reminder" (unticked), save `email_opt_in_prompted` and `email_reminders_enabled`; test that the prompt appears once and that declining sends no email (FR-037)
 
 **Checkpoint**: Story 1 works alone and is demonstrable.
 
@@ -243,3 +243,28 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   Assumptions) still need to be verified by the owner before AI features go live.
 - **Not run here**: Docker Compose, Redis (tests use fakeredis, as before), Semgrep, Gitleaks, Trivy and the Selenium
   smoke test. CI covers them on the pull request.
+
+## Implementation notes (Phase 3, branch `impl/phase-3-tracker`)
+
+- **T072 storage**: the contract puts reminder preferences in `weekly_goals`, whose `PUT /routine/goal` endpoint only
+  arrives with US5 (T048), and `target_per_week` is NOT NULL. Rather than add an endpoint outside the contract,
+  `POST` and `PATCH /applications` accept an optional boolean `email_reminders_opt_in`, and the application response
+  carries `email_opt_in_prompt` (true once, the first time a job is marked Applied). Both flags are stored on the user's
+  `weekly_goals` row, which is created on first need with `target_per_week = 5` (`DEFAULT_WEEKLY_TARGET`). US5 must treat
+  that row as existing and let the user change the target. The prompt is recorded as shown when it is returned, so it
+  never appears twice; declining leaves email off.
+- **Reminder semantics**: `follow_up_at` defaults to `applied_on + 7 days` at 09:00 Singapore time (fixed UTC+8 offset).
+  Changing `follow_up_at` clears `follow_up_sent_at`, which re-arms it; entering OFFER, REJECTED or WITHDRAWN clears a
+  pending date; sending is idempotent through `follow_up_sent_at`. The in-app reminder is the `REMINDER_SENT` event plus
+  `reminder_due` on the application; dismissing it means removing `follow_up_at`. Email opt-in is read at send time, so
+  turning it off applies before the next email.
+- **Duplicates** are a service check on `(user, link_key)` or `(user, dedupe_key)`; editing an application never raises a
+  duplicate warning (only creation does), and `duplicate-check` stores nothing.
+- **Instants** (`follow_up_at`, `interview_at`) are normalised to UTC in the schema; a value without an offset is read as UTC.
+- **T026**: sign-in, two-factor confirmation and `/` for a signed-in user now land on `/board`. Two existing assertions
+  that pinned the post-sign-in redirect to `/account` were updated to `/board`; no other assertion was changed.
+- **Verification**: 40 new backend tests and the full backend suite; frontend lint, build, `test:tracker` (new),
+  `test:frontend-flows`, `test:auth-pages`, `test:consent`. The UI was also driven in Chromium (Playwright) against a
+  local API on PostgreSQL and Redis: hostile markup rendered as text and executed nothing, the link needed a click-through
+  warning, the duplicate warning appeared, and the email prompt appeared once and started unticked.
+- **Not run here**: Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI covers them on the pull request).

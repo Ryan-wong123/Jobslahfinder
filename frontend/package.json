@@ -11,8 +11,9 @@
     "test:auth-pages": "node scripts/auth-pages.test.mjs",
     "test:frontend-flows": "node scripts/frontend-flows.test.mjs",
     "test:consent": "node scripts/consent.test.mjs",
+    "test:tracker": "node scripts/tracker.test.mjs",
     "test:selenium": "python scripts/selenium-app-smoke.py",
-    "test:all": "npm run test:auth-pages && npm run test:frontend-flows && npm run test:consent && npm run test:selenium"
+    "test:all": "npm run test:auth-pages && npm run test:frontend-flows && npm run test:consent && npm run test:tracker && npm run test:selenium"
   },
   "dependencies": {
     "next": "^16.2.4",

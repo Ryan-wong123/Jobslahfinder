@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiFetch, type User } from "@/lib/api";
 
@@ -16,6 +17,7 @@ const workspaces = [
 ];
 
 export function HomeHub() {
+  const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -25,6 +27,8 @@ export function HomeHub() {
       .then((currentUser) => {
         if (active) {
           setUser(currentUser);
+          // The tracker board is the signed-in home (T026).
+          router.replace("/board");
         }
       })
       .catch(() => {
@@ -40,7 +44,7 @@ export function HomeHub() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   return (
     <section className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-8">

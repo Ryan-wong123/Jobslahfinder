@@ -136,3 +136,14 @@ def extract_resume(resume_id: int) -> dict[str, int | str]:
         raise PermissionError("Task not permitted for this service")
     with SessionLocal() as db:
         return run_resume_extraction(db, resume_id=resume_id, settings=get_settings())
+
+
+@celery_app.task(name="app.workers.tasks.send_due_reminders", ignore_result=True)
+def send_due_reminders() -> int:
+    """Create due in-app follow-up reminders and queue opted-in emails (FR-004, FR-037); idempotent."""
+    if get_settings().service_role not in {"api", "worker"}:
+        raise PermissionError("Task not permitted for this service")
+    from app.services.applications import send_due_reminders as run
+
+    with SessionLocal() as db:
+        return run(db, get_settings())

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "../styles/globals.css";
+import { AppNav } from "@/components/AppNav";
 
 export const metadata: Metadata = {
   title: "Secure Job Platform",
@@ -14,6 +15,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <AppNav />
         <main className="min-h-screen bg-zinc-50 text-zinc-950">{children}</main>
       </body>
     </html>
