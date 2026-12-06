@@ -1,5 +1,13 @@
 # Changelog
 
+## Deploy disk hygiene (branch `fix/deploy-disk-hygiene`)
+
+- `deploy.sh` now checks free disk (default 4096 MB on `/` and the Docker data root, `DEPLOY_MIN_FREE_MB` to override) before
+  pulling. If short it first removes images of older releases, then stops with a clear message before changing anything.
+- After a successful deploy only the new release and the one it replaced (the rollback target) are kept; every other image
+  that no container uses is removed, instead of keeping seven days of images. Images in use are never removed.
+- `infra/scripts/test-deployment.py` covers low disk, recovery by pruning, and which images are kept.
+
 ## Job Search Companion pivot (unreleased, branch `pivot-spec-kit`)
 
 - Adopted GitHub Spec Kit and the Spec-template agent layer (`.specify/`, `.claude/skills/speckit-*`, `.agent/`,

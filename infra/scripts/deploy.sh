@@ -28,6 +28,61 @@ else
   : > .releases/previous.env
 fi
 export BACKEND_IMAGE="$RELEASE_BACKEND_IMAGE" FRONTEND_IMAGE="$RELEASE_FRONTEND_IMAGE" SCRAPER_IMAGE="$RELEASE_SCRAPER_IMAGE"
+
+# Image refs recorded in a release env file (BACKEND_IMAGE, FRONTEND_IMAGE, SCRAPER_IMAGE), one per line.
+release_refs() {
+  [ -s "$1" ] || return 0
+  sed -n -E 's/^(BACKEND|FRONTEND|SCRAPER)_IMAGE=(.+)$/\2/p' "$1"
+}
+
+# Keep only the release being deployed and the one it replaces (the rollback target); remove every other image that no
+# container uses. `docker rmi` without -f refuses images that a container still uses, so a running service is never hurt.
+prune_old_releases() {
+  local keep_ids="" ref id
+  for ref in "$RELEASE_BACKEND_IMAGE" "$RELEASE_FRONTEND_IMAGE" "$RELEASE_SCRAPER_IMAGE" $(release_refs .releases/previous.env); do
+    id="$(docker image inspect --format '{{.Id}}' "$ref" 2>/dev/null || true)"
+    [ -z "$id" ] || keep_ids="$keep_ids $id"
+  done
+  docker image ls --no-trunc --format '{{.ID}}' | sort -u | while read -r id; do
+    case " $keep_ids " in *" $id "*) continue ;; esac
+    docker rmi "$id" >/dev/null 2>&1 || true
+  done
+  docker builder prune -af >/dev/null 2>&1 || true
+}
+
+# Free space in MB on the filesystem holding a path (the first existing parent is used).
+free_mb() {
+  local target="$1"
+  while [ ! -e "$target" ] && [ "$target" != / ]; do target="$(dirname "$target")"; done
+  df -Pk "$target" | awk 'NR==2 {print int($4 / 1024)}'
+}
+
+# A full disk crashes the SSM agent and leaves a half-finished release, so check before changing anything. If space is
+# short, first drop images of older releases (never the running one or the rollback target), then re-check.
+MIN_FREE_MB="${DEPLOY_MIN_FREE_MB:-4096}"
+[[ "$MIN_FREE_MB" =~ ^[0-9]+$ ]] || { echo "DEPLOY_MIN_FREE_MB must be a whole number of MB" >&2; exit 1; }
+DOCKER_ROOT="$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || true)"
+DISK_PATHS="/ ${DOCKER_ROOT:-/var/lib/docker}"
+disk_short() {
+  local path free
+  for path in $DISK_PATHS; do
+    free="$(free_mb "$path")"
+    if [ "${free:-0}" -lt "$MIN_FREE_MB" ]; then
+      SHORT_PATH="$path"; SHORT_FREE="${free:-0}"
+      return 0
+    fi
+  done
+  return 1
+}
+if disk_short; then
+  echo "Low disk space (${SHORT_FREE} MB free on ${SHORT_PATH}, need ${MIN_FREE_MB} MB); removing images of older releases." >&2
+  prune_old_releases
+fi
+if disk_short; then
+  echo "Deployment stopped before any change: not enough free disk space. ${SHORT_FREE} MB is free on ${SHORT_PATH} and at least ${MIN_FREE_MB} MB is needed to pull and start a release. The running release was not touched. Free space (docker system df, docker image ls, old files in /var/backups/jobapp), then re-run the deploy." >&2
+  exit 1
+fi
+
 # Registry read credentials, if needed, are provisioned on the host separately.
 $COMPOSE pull backend frontend scraper postgres redis nginx scraper-proxy
 PREDEPLOY_BACKUP_TAKEN=0
@@ -79,11 +134,8 @@ if deploy_release; then
   printf 'ROLE_CONTRACT=security-v1\nBACKEND_IMAGE=%s\nFRONTEND_IMAGE=%s\nSCRAPER_IMAGE=%s\n' "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$SCRAPER_IMAGE" > .release.env
   cp .release.env ".releases/$DEPLOY_SHA.env"
   persist_image_refs
-  # Reclaim disk from old releases. Images in use (including the release just
-  # deployed) are never removed, and anything created in the last 7 days is
-  # kept so a recent previous release can still be rolled back to.
-  docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
-  docker builder prune -af --filter "until=168h" >/dev/null 2>&1 || true
+  # Reclaim disk: keep only this release and the one it replaced, and never an image a container uses.
+  prune_old_releases
   echo "Deployment verified. Previous images retained for rollback."
   exit 0
 fi
