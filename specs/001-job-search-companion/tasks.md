@@ -90,11 +90,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 **Independent test**: quickstart Q-5.
 
-- [ ] T030 [P] [US2] Tests `backend/app/tests/test_fit_checks_api.py`: success, no profile 409, no text 409, ranking own jobs only, unranked list, rate limit on suggestions, AI down returns deterministic result
-- [ ] T031 [P] [US2] Schemas `backend/app/schemas/fit.py` mirroring data-model.md `fit_checks.matched_skills`, `fit_checks.missing_skills`, `fit_checks.suggestions` and `fit_checks.match_ratio`
-- [ ] T032 [US2] Service `backend/app/services/fit.py`: deterministic skill matching reusing the resume extractor's skill list; optional AI suggestions via `ai_gateway` (max 5)
-- [ ] T033 [US2] Router `backend/app/api/fit_checks.py` per contract; audit `fit_check.run` and `fit_check.rank`
-- [ ] T034 [P] [US2] Frontend fit panel on the application page and ranking view `frontend/src/app/applications/ranking/page.tsx`; label every result as a suggestion
+- [x] T030 [P] [US2] Tests `backend/app/tests/test_fit_checks_api.py`: success, no profile 409, no text 409, ranking own jobs only, unranked list, rate limit on suggestions, AI down returns deterministic result
+- [x] T031 [P] [US2] Schemas `backend/app/schemas/fit.py` mirroring data-model.md `fit_checks.matched_skills`, `fit_checks.missing_skills`, `fit_checks.suggestions` and `fit_checks.match_ratio`
+- [x] T032 [US2] Service `backend/app/services/fit.py`: deterministic skill matching reusing the resume extractor's skill list; optional AI suggestions via `ai_gateway` (max 5)
+- [x] T033 [US2] Router `backend/app/api/fit_checks.py` per contract; audit `fit_check.run` and `fit_check.rank`
+- [x] T034 [P] [US2] Frontend fit panel on the application page and ranking view `frontend/src/app/applications/ranking/page.tsx`; label every result as a suggestion
 
 ---
 
@@ -287,3 +287,35 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
 - **Verification**: full backend suite and Bandit pass; frontend lint, build and all four test scripts pass; the notice
   was driven in Chromium (shown, dismissed, stays hidden after reload). Not run here: Docker Compose, Semgrep, Gitleaks,
   Trivy and the Selenium smoke test (CI covers them on the pull request).
+
+## Implementation notes (Phase 5, branch `impl/phase-5-fit-check`)
+
+- **Matching** (`services/fit.py`) is deterministic: taxonomy skills (names and aliases from `app/data/skills.json`) that
+  occur as whole words in the posting, compared with the skills of the user's latest `COMPLETED` extraction on a `STORED`
+  resume. `match_ratio = matched / skills found in the posting`, rounded to 3 places; a posting with no known skills gives
+  empty lists and a ratio of 0 (the UI says there is nothing to compare). Taxonomy terms of one or two letters (`go`, `r`,
+  `hr`, `pr`, ...) are not matched because they hit ordinary words; `c#` is the only exception. The result is that those
+  skills are not detected from posting text. Prompt-injection-looking profile entries are ignored.
+- **Suggestions** go through `ai_gateway` only when `include_suggestions` is true: consent first (403 `AI consent
+  required`), then the AI rate limit (429), both before anything is stored. Only skills, years of experience and the
+  matched and missing lists are sent about the user, plus the posting in an untrusted block. Output must be at most five
+  strings; promise language ("guarantee", "you will get", ...) is dropped, markup stripped. Any other AI failure (provider
+  down, bad JSON, more than five items) keeps the deterministic result with `suggestions: null` and
+  `suggestions_unavailable: true`; nothing is invented.
+- **Ranking** recomputes the deterministic match on the fly for the user's most recent 200 applications with text (and lists
+  up to 200 without text as `unranked`); it stores nothing and never calls the gateway. It returns 409 `Upload a resume
+  first` without a profile. `fit_check.rank` is audited with counts only.
+- **Route order**: `fit_checks_router` is registered before `applications_router` so `/applications/ranking` is not read
+  as an application id.
+- **Bug found by the tests**: a nullable JSON column stored Python `None` as the JSON value `null`, which fails the array
+  CHECK on `fit_checks.suggestions` on both SQLite and PostgreSQL. `FitCheck.suggestions` now uses
+  `none_as_null=True` (`JSON_NULLABLE_TYPE`); interview prep and any later nullable JSON column must do the same.
+- **Response additions** to the contract: `disclaimer`, `suggestions_unavailable` on a run; ranking returns
+  `{ranked: [{application, match_ratio, matched_count, missing_count}], unranked, is_suggestion}`; `409` details are
+  `Upload a resume first` and `Add the job's text first`.
+- **Verification**: 17 new backend tests and the full backend suite, Bandit; frontend lint, build, `test:tracker`,
+  `test:frontend-flows`, `test:auth-pages`, `test:consent`. Chromium against a local API on PostgreSQL: fit check shows
+  matched and gap skills with the label, the consent dialog appears for AI suggestions, and with no provider configured the
+  deterministic result stays with the "not available right now" message; ranking lists own jobs and the text-less one apart.
+  **Not run**: a real AI provider call (none configured here; provider terms still need owner verification), Docker
+  Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI).

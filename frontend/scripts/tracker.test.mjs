@@ -87,3 +87,23 @@ test("the one-time migration notice reads the server flag and dismisses through 
   assert.doesNotMatch(notice, /localStorage|sessionStorage|dangerouslySetInnerHTML/);
   assert.match(component("BoardPanel"), /<MigrationNotice \/>/);
 });
+
+test("fit panel and ranking label results as suggestions and render only text", () => {
+  const fit = component("FitPanel");
+  const ranking = component("RankingPanel");
+  const lib = read("src", "lib", "fit.ts");
+  assert.match(lib, /Suggestion: review before use/);
+  for (const source of [fit, ranking]) {
+    assert.match(source, /SUGGESTION_LABEL/);
+    assert.doesNotMatch(source, /dangerouslySetInnerHTML|innerHTML/);
+  }
+  assert.match(fit, /include_suggestions/);
+  assert.match(fit, /isConsentRequiredError/);
+  assert.match(fit, /AiConsentDialog/);
+  assert.match(fit, /NEEDS_RESUME/);
+  assert.match(component("ApplicationDetailPanel"), /<FitPanel /);
+  const page = read("src", "app", "applications", "ranking", "page.tsx");
+  assert.match(page, /import \{ RankingPanel \}/);
+  assert.match(page, /<RankingPanel(\s|[>/])/);
+  assert.match(component("AppNav"), /\/applications\/ranking/);
+});
