@@ -20,6 +20,7 @@ from app.services.ai_gateway import (
     AiGatewayError,
     UntrustedBlock,
     clean_output_text,
+    contains_outcome_promise,
     generate_json,
 )
 from app.services.resumes import SKILL_ALIASES, COMMON_SKILLS, looks_like_prompt_instruction
@@ -27,8 +28,6 @@ from app.services.resumes import SKILL_ALIASES, COMMON_SKILLS, looks_like_prompt
 MIN_TERM_LENGTH = 3  # one and two letter names ("go", "r", "hr", "pr") match ordinary words, so they are not matched
 RANKING_LIMIT = 200
 HISTORY_LIMIT = 20
-# Output must not promise or predict an outcome (FR-010).
-_PROMISES = ("guarantee", "you will get", "you'll get", "will definitely", "certain to", "100%", "sure to get")
 
 SUGGESTION_INSTRUCTIONS = (
     "You help a job seeker improve their resume for one job. Using the job text and the skill summary in the "
@@ -149,7 +148,7 @@ def _clean_suggestions(raw: list[str]) -> list[str]:
     cleaned: list[str] = []
     for item in raw:
         text = " ".join(clean_output_text(item, MAX_SUGGESTION_CHARS).split())
-        if not text or any(phrase in text.casefold() for phrase in _PROMISES):
+        if not text or contains_outcome_promise(text):
             continue
         cleaned.append(text)
     return cleaned[:MAX_SUGGESTIONS]

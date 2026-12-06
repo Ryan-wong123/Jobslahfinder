@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { formatDate, formatDateTime } from "@/lib/api";
 import { EmailReminderPrompt } from "@/components/EmailReminderPrompt";
 import { ExternalLink } from "@/components/ExternalLink";
+import { DraftsPanel } from "@/components/DraftsPanel";
 import { FitPanel } from "@/components/FitPanel";
 import {
   AuthRequiredError,
@@ -196,6 +197,8 @@ export function ApplicationDetailPanel({ applicationId }: { applicationId: numbe
         )}
 
         <FitPanel applicationId={application.id} hasText={Boolean(application.posting_text)} />
+
+        <DraftsPanel applicationId={application.id} />
 
         <section className="rounded border border-zinc-200 bg-white p-5">
           <h2 className="text-lg font-semibold text-zinc-950">Timeline</h2>
