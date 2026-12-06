@@ -29,6 +29,7 @@ from app.services.accounts import (
     GENERIC_DELETE_ERROR,
     delete_account_for_user,
     profile_to_response,
+    show_migration_notice,
     update_account_for_user,
     update_profile_for_user,
 )
@@ -496,9 +497,16 @@ def password_reset_confirm(
     return MessageResponse(message="Password reset complete.")
 
 
+def _user_response(db: Session, user: User) -> UserResponse:
+    response = UserResponse.model_validate(user, from_attributes=True)
+    response.show_migration_notice = show_migration_notice(db, user)
+    response.migration_notice_dismissed = user.migration_notice_dismissed_at is not None
+    return response
+
+
 @router.get("/me", response_model=UserResponse)
-def me(current_user: User = Depends(require_authenticated_user)) -> User:
-    return current_user
+def me(current_user: User = Depends(require_authenticated_user), db: Session = Depends(get_db)) -> UserResponse:
+    return _user_response(db, current_user)
 
 
 @router.post("/auth/email-change/request", response_model=MessageResponse)
@@ -532,9 +540,9 @@ def update_me(
     request: Request,
     current_user: User = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
-) -> User:
+) -> UserResponse:
     try:
-        return update_account_for_user(db, request, user=current_user, payload=payload)
+        return _user_response(db, update_account_for_user(db, request, user=current_user, payload=payload))
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=GENERIC_ACCOUNT_UPDATE_ERROR) from exc
 
