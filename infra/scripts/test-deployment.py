@@ -9,7 +9,9 @@ IMAGE="ghcr.io/review/backend@sha256:"
 
 
 def main():
-    for mode in ("success", "legacy-failure", "compatible-failure", "rollback-failure"):
+    SUCCESS_MODES = {"success", "low-disk-recovers", "prune-keeps-two"}
+    for mode in ("success", "legacy-failure", "compatible-failure", "rollback-failure",
+                 "low-disk", "low-disk-recovers", "prune-keeps-two"):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             scripts=root/"infra/scripts"
@@ -18,15 +20,25 @@ def main():
             for script in ("provision-db-roles.sh","verify-deploy.sh"):
                 (scripts/script).write_text("#!/bin/sh\nexit 0\n")
             (root/".env").write_text("DOMAIN=review.invalid\nMIGRATION_DATABASE_URL=unused-in-command-stub\n")
-            if mode in {"compatible-failure","rollback-failure"}:
+            if mode in {"compatible-failure","rollback-failure","prune-keeps-two"}:
                 (root/".release.env").write_text("ROLE_CONTRACT=security-v1\n"+"\n".join(f"{name}_IMAGE={IMAGE}{'b'*64}"for name in ("BACKEND","FRONTEND","SCRAPER"))+"\n")
+            (root/"free_kb").write_text("100000\n" if mode.startswith("low-disk") else "10000000\n")
             binaries=root/"bin"
             binaries.mkdir()
+            (binaries/"df").write_text("""#!/bin/sh
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/x 100 1 %s 1%% /\\n' "$(cat "$FIXTURE/free_kb")"
+""")
             (binaries/"docker").write_text("""#!/bin/sh
 echo "$*" >> "$FIXTURE/events"
+case "$1 $2" in
+ "info --format") echo /var/lib/docker; exit 0 ;;
+ "image inspect") for last; do :; done; printf 'sha256:id-%s\\n' "$(printf %s "$last" | tail -c 4)"; exit 0 ;;
+ "image ls") printf 'sha256:id-aaaa\\nsha256:id-bbbb\\nsha256:id-old1\\nsha256:id-old2\\n'; exit 0 ;;
+esac
+if [ "$1" = rmi ]; then [ "$FIXTURE_MODE" != low-disk-recovers ] || echo 10000000 > "$FIXTURE/free_kb"; exit 0; fi
 case "$*" in
  *'--pull never'*) [ "$FIXTURE_MODE" != rollback-failure ]; exit $? ;;
- *'up -d --no-build --wait'*) [ "$FIXTURE_MODE" = success ]; exit $? ;;
+ *'up -d --no-build --wait'*) case "$FIXTURE_MODE" in success|low-disk-recovers|prune-keeps-two) exit 0 ;; *) exit 1 ;; esac ;;
 esac
 exit 0
 """)
@@ -34,13 +46,26 @@ exit 0
                 (binaries/command).write_text("#!/bin/sh\nexit 0\n")
             for executable in binaries.iterdir():
                 executable.chmod(0o755)
-            env={**os.environ,"PATH":str(binaries)+os.pathsep+os.environ["PATH"],
+            env={**os.environ,"DEPLOY_MIN_FREE_MB":"4096","PATH":str(binaries)+os.pathsep+os.environ["PATH"],
                 "FIXTURE":str(root),"FIXTURE_MODE":mode,"DEPLOY_SHA":"a"*40,"PREVIOUS_SHA":"c"*40,
                 **{name+"_IMAGE":IMAGE+"a"*64 for name in ("BACKEND","FRONTEND","SCRAPER")}}
             process=subprocess.run(["bash",str(scripts/"deploy.sh")],env=env,capture_output=True,text=True)
             events=(root/"events").read_text()
-            if mode=="success":
+            if mode=="low-disk":
+                assert process.returncode==1
+                assert "not enough free disk space" in process.stderr and "97 MB is free" in process.stderr,process.stderr
+                assert " pull " not in events and "up -d" not in events and "stop backend" not in events
+                assert not (root/".release.env").exists()
+            elif mode in SUCCESS_MODES:
                 assert process.returncode==0,process.stderr
+                removed=[line.split()[1] for line in events.splitlines() if line.startswith("rmi ")]
+                if mode=="low-disk-recovers":
+                    assert "Low disk space" in process.stderr and removed.count("sha256:id-old1")>=1
+                if mode=="prune-keeps-two":
+                    # the new release (aaaa) and the one it replaced (bbbb) are kept; every other image goes
+                    assert sorted(set(removed))==["sha256:id-old1","sha256:id-old2"],removed
+                assert "sha256:id-aaaa" not in removed  # the release just deployed is never removed
+                assert "Low disk space" not in process.stderr or mode=="low-disk-recovers"
                 assert "ROLE_CONTRACT=security-v1"in(root/".release.env").read_text()
                 assert IMAGE+"a"*64 in(root/".env").read_text()
             else:
