@@ -26,6 +26,7 @@ from app.schemas.admin import (
     AdminUserUpdateRequest,
 )
 from app.schemas.auth import MessageResponse
+from app.schemas.guidance import AdminGuidanceOut, GuidanceCreate, GuidanceUpdate
 from app.schemas.jobs import (
     JobListResponse,
     JobSourceResponse,
@@ -37,7 +38,10 @@ from app.schemas.jobs import (
 from app.security.auth import require_admin
 from app.core.rate_limit import rate_limit_auth
 from app.services.scraping import queue_scraping_run
-from app.services.audit import SENSITIVE_DETAIL_KEYS, create_audit_log
+from app.models.guidance import GuidanceItem
+from app.security.ownership import not_found
+from app.services import guidance as guidance_service
+from app.services.audit import SENSITIVE_DETAIL_KEYS, AuditEvent, create_audit_log
 from app.services.jobs import (
     DEFAULT_PAGE_SIZE,
     MAX_PAGE_SIZE,
@@ -586,3 +590,65 @@ def list_admin_audit_logs(
         page_size=page_size,
         total=total,
     )
+
+
+def _guidance_audit(db: Session, request: Request, admin: User, item: GuidanceItem, action: str, **details) -> None:
+    create_audit_log(
+        db,
+        event_type=AuditEvent.ADMIN_GUIDANCE_UPDATE,
+        outcome=AuditOutcome.SUCCESS,
+        request=request,
+        user_id=admin.id,
+        target_type="guidance_items",
+        target_id=item.id,
+        details={"action": action, "slug": item.slug, "published": item.published, **details},
+    )
+    db.commit()
+
+
+@router.get("/guidance", response_model=list[AdminGuidanceOut])
+def list_admin_guidance(
+    overdue: bool | None = None,
+    current_admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return guidance_service.list_all(db, overdue=overdue)
+
+
+@router.post("/guidance", response_model=AdminGuidanceOut, status_code=status.HTTP_201_CREATED)
+def create_admin_guidance(
+    payload: GuidanceCreate,
+    request: Request,
+    current_admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    try:
+        item = guidance_service.create(db, payload)
+    except guidance_service.DuplicateSlugError:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A topic with this slug already exists") from None
+    except guidance_service.ReviewDateInFutureError:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid request.") from None
+    _guidance_audit(db, request, current_admin, item, "create")
+    db.refresh(item)
+    return guidance_service.admin_view(item)
+
+
+@router.patch("/guidance/{guidance_id}", response_model=AdminGuidanceOut)
+def update_admin_guidance(
+    guidance_id: PositiveId,
+    payload: GuidanceUpdate,
+    request: Request,
+    current_admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    item = db.get(GuidanceItem, guidance_id)
+    if item is None:
+        raise not_found()
+    try:
+        changed = guidance_service.update(db, item, payload)
+    except (guidance_service.PublishNeedsReviewError, guidance_service.ReviewDateInFutureError):
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid request.") from None
+    _guidance_audit(db, request, current_admin, item, "update", changed=changed)
+    db.refresh(item)
+    return guidance_service.admin_view(item)

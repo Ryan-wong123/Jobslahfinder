@@ -138,6 +138,25 @@ Response shapes and behaviour:
 | `POST /admin/guidance` | Create | `ADMIN`; `official_url` must be https and on the host list in plan.md "Approved Guide Link Hosts". |
 | `PATCH /admin/guidance/{id}` | Edit, publish, unpublish, mark reviewed | `ADMIN`; body may set `last_reviewed_on`. Publishing without a review date: `422`. Audited as `admin.guidance_update`. |
 
+Response shapes and behaviour:
+
+- `GET /guidance` and `GET /guidance/{slug}` return only published topics: `slug`, `title`, `summary`, `official_url`,
+  `last_reviewed_on`, `disclaimer` (fixed text: general information, not legal or financial advice, FR-021). An unpublished,
+  missing or malformed slug returns the same `404 {"detail": "Not found"}` (no audit entry: topics are not user-owned).
+- Admin items add `id`, `kind`, `published`, `next_review_due` (`last_reviewed_on` plus 12 months; 29 February moves to 28
+  February) and `overdue`. A reviewed topic is overdue the day after its due date; a never-reviewed topic is a draft and is not
+  flagged. `?overdue=true|false` filters.
+- `POST /admin/guidance` returns `201`; duplicate slug `409 {"detail": "A topic with this slug already exists"}`; `published:
+  true` without `last_reviewed_on` is `422`. `slug` must match `[a-z0-9]+(-[a-z0-9]+)*` and cannot be changed afterwards.
+  `PATCH` accepts `title`, `summary`, `official_url`, `last_reviewed_on`, `published`; the merged result must not be published
+  without a review date (`422`), and a review date cannot be in the future (Singapore date). Marking a topic reviewed is a
+  `PATCH` with today's date.
+- `official_url` must be `https`, on the exact host list in plan.md "Approved Guide Link Hosts" (so `mom.gov.sg.evil.com`,
+  `sub.mom.gov.sg`, credentials and ports are all rejected); the fragment is dropped. It is stored as inert text and never
+  fetched.
+- Every admin write is audited as `admin.guidance_update` with `action` (`create` or `update`), `slug`, `published` and the names
+  of the changed fields, never the text.
+
 Existing `GET /roadmaps*` and salary-trend routes are unchanged.
 
 ## Data export (`api/data_export.py`)

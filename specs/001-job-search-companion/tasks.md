@@ -138,12 +138,12 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 **Independent test**: quickstart Q-11.
 
-- [ ] T050 [P] [US6] Tests `backend/app/tests/test_guidance_api.py`: only published shown, admin-only writes, exact-host allowlist (including `swda.gov.sg` and `tal.sg`, rejecting other hosts), publishing without `last_reviewed_on` rejected (422), overdue flag after 12 months, audit on admin change
-- [ ] T051 [P] [US6] Schemas and service for guidance mirroring data-model.md `guidance_items.slug`, `title`, `summary`, `official_url`, with the exact-host allowlist from plan.md "Approved Guide Link Hosts"
-- [ ] T052 [US6] Routers `backend/app/api/guidance.py` and admin guidance routes in `backend/app/api/admin.py`, including `overdue` filtering and `next_review_due`
-- [ ] T053 [US6] Seed the five guide topics from `specs/001-job-search-companion/content/guide-drafts.md` (notice-periods, cpf-basics, work-passes, salary-norms, job-seeker-support) through a seed migration as unpublished; the owner reviews each topic against its official page, sets `last_reviewed_on`, then publishes (FR-036)
-- [ ] T073 [US6] Admin page listing guide topics with an "overdue for review" badge and a "mark reviewed" action (FR-036)
-- [ ] T054 [P] [US6] Frontend `frontend/src/app/guide/page.tsx` and topic page, plus nav links to existing roadmaps and salary trends; show the "general information, not advice" notice; admin guidance page under `frontend/src/app/admin/`
+- [x] T050 [P] [US6] Tests `backend/app/tests/test_guidance_api.py`: only published shown, admin-only writes, exact-host allowlist (including `swda.gov.sg` and `tal.sg`, rejecting other hosts), publishing without `last_reviewed_on` rejected (422), overdue flag after 12 months, audit on admin change
+- [x] T051 [P] [US6] Schemas and service for guidance mirroring data-model.md `guidance_items.slug`, `title`, `summary`, `official_url`, with the exact-host allowlist from plan.md "Approved Guide Link Hosts"
+- [x] T052 [US6] Routers `backend/app/api/guidance.py` and admin guidance routes in `backend/app/api/admin.py`, including `overdue` filtering and `next_review_due`
+- [~] T053 [US6] Seed the five guide topics from `specs/001-job-search-companion/content/guide-drafts.md` (notice-periods, cpf-basics, work-passes, salary-norms, job-seeker-support) through a seed migration as unpublished; the owner reviews each topic against its official page, sets `last_reviewed_on`, then publishes (FR-036)
+- [x] T073 [US6] Admin page listing guide topics with an "overdue for review" badge and a "mark reviewed" action (FR-036)
+- [x] T054 [P] [US6] Frontend `frontend/src/app/guide/page.tsx` and topic page, plus nav links to existing roadmaps and salary trends; show the "general information, not advice" notice; admin guidance page under `frontend/src/app/admin/`
 
 ---
 
@@ -393,3 +393,34 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   delete. **Not run**: Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium smoke test (CI); an actual Monday run of the
   beat schedule and real email delivery (the task is tested by calling the service with a fixed clock and by checking the
   schedule entry).
+
+## Implementation notes (Phase 9, branch `impl/phase-9-guidance`)
+
+- **T053 is `[~]`, deliberately**: the seed migration is written and tested, but the task also says the owner reviews each topic
+  against its official page, sets `last_reviewed_on` and publishes (FR-036). That cannot be done by the agent, so all five topics
+  ship **unpublished with no review date** and the guide is empty for users until the owner publishes from `/admin/guidance`.
+  Tick T053 once that has been done in production.
+- **Migration name**: `0012a_companion_guidance_seed` (revision chain 0012 -> 0012a), so the name `0013` stays reserved for the
+  destructive retirement migration (T058), which will chain after it. The seed inserts only slugs that do not already exist, so a
+  re-run or an owner-edited topic is never overwritten; its downgrade removes only never-reviewed, unpublished seed rows.
+- **Summaries and links**: the five summaries are copied verbatim from `content/guide-drafts.md`. Each draft lists extra official
+  URLs and reviewer notes, but `guidance_items` has one `official_url`, so only the main URL is seeded; the extra URLs and the open
+  questions in the reviewer notes (for example the CPF remark on pay in lieu, whether to mention the Shortage Occupation List,
+  and the dated occupational-wages link) remain in the drafts file for the owner. The seeded hosts (`www.mom.gov.sg`,
+  `www.cpf.gov.sg`, `stats.mom.gov.sg`, `www.swda.gov.sg`) are all on the approved list; a test checks this.
+- **Allowlist** (`schemas/guidance.py`): exact hostname match on the parsed URL, https only, no credentials or port. Tests cover
+  every approved host, `swda.gov.sg` and `tal.sg`, and rejection of look-alikes (`mom.gov.sg.evil.com`, `evilmom.gov.sg`,
+  subdomains, `@` tricks, backslashes, IP addresses, other schemes).
+- **Review rules (FR-036)**: publishing needs a review date (API 422 and the existing database CHECK); the review date cannot be in
+  the future; overdue and `next_review_due` are computed, not stored.
+- **Where things live**: `services/guidance.py`, `api/guidance.py`, admin routes in `api/admin.py`, `schemas/guidance.py`; frontend
+  `/guide`, `/guide/[slug]`, `/admin/guidance` (linked from the admin dashboard), nav links Guide, Roadmaps and Salary trends.
+  The official link opens through the existing click-through warning component, and the notice is shown on the list and topic.
+- **Verification**: 70 new backend tests (66 for the guidance API, allowlist and review rules, and 4 PostgreSQL seed-migration tests; the 0012
+  migration tests still pass); the full backend suite; Bandit on the new modules; frontend lint, build and all four test scripts;
+  Chromium against a local API on a throwaway PostgreSQL database after `alembic upgrade head`: users see an empty guide until
+  publishing, an ordinary user gets 403 from the admin API, the admin page shows five topics with publish disabled until reviewed,
+  mark reviewed then publish, the user then sees the topic with the review date, notice, roadmap and salary-trend links, the
+  official link only becomes an anchor after the warning, and an unpublished topic page shows "not available".
+  **Not run**: checking the official pages themselves (owner task), Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium
+  smoke test (CI).
