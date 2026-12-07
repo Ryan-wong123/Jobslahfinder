@@ -179,15 +179,15 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [x] T075 [P] Tests `backend/app/tests/test_inactivity.py`: warning at 12 months, no early warning, sign-in clears warning, deletion only after 30 days, undeliverable address, deactivated and admin accounts, all user-owned rows removed, audit entries without personal content
 - [x] T076 [P] Tests `backend/app/tests/test_account_deletion_cascade.py`: every new user-owned table (applications, events, fit checks, drafts, interview preps, practice answers, weekly goals, check-ins, AI consents) is empty for a deleted user; add a documented post-restore re-deletion procedure to `docs/DEPLOYMENT.md` and note the 14-day backup retention (FR-029)
 - [x] T077 [P] Tests `backend/app/tests/test_admin_privacy.py`: no admin response contains posting text, notes, drafts, check-ins, resume text or prompts (FR-031, research R-10)
-- [ ] T078 [P] Performance smoke checks for SC-001 and SC-002 (add-a-job round trip, fit-check response time with a mocked provider) in `backend/app/tests/test_performance_smoke.py`
-- [ ] T079 Record SC-003 and SC-009 as post-launch measurements: add a short optional feedback prompt (no personal content stored) or document the manual survey method in `specs/001-job-search-companion/quickstart.md`
+- [x] T078 [P] Performance smoke checks for SC-001 and SC-002 (add-a-job round trip, fit-check response time with a mocked provider) in `backend/app/tests/test_performance_smoke.py`
+- [x] T079 Record SC-003 and SC-009 as post-launch measurements: add a short optional feedback prompt (no personal content stored) or document the manual survey method in `specs/001-job-search-companion/quickstart.md`
 - [x] T080 Write the user-facing privacy notice (what is stored, AI consent text and version, 14-day backup retention, 12-month inactivity rule, deletion) as a page under `frontend/src/app/privacy/` and link it from registration and the consent dialog
 - [x] T082 Audit retention after deletion (FR-029, research R-15): migration step in `0012` dropping the `audit_logs.user_id` foreign key and adding `audit_logs.subject_deleted_at`; in the account deletion service strip `ip_address`, `user_agent` and `details_json` and set `subject_deleted_at` in the same transaction; daily beat task purging rows 12 months after deletion
 - [x] T083 [P] Tests `backend/app/tests/test_audit_retention.py`: user id kept and personal fields removed after deletion, rows purged only after 12 months, other users' rows untouched, deletion is atomic
 - [x] T084 Data export (FR-039, R-15): service `backend/app/services/data_export.py` and router `backend/app/api/data_export.py` (`POST /me/export`) streaming a ZIP with `data.json` and the user's resume files; password re-entry, 3 per day, audit `account.export`
 - [x] T085 [P] Tests `backend/app/tests/test_data_export.py`: only the requester's data, no password hashes, tokens or internal paths, wrong password gives a generic 403, rate limit 429, content matches stored records, audit entry without content (SC-011)
 - [x] T086 [P] Frontend "Download my data" button with password confirmation on `frontend/src/app/account/`
-- [ ] T081 Review `specs/001-job-search-companion/checklists/security-privacy.md` item by item, fix or record a decision for every unchecked item, and tick it only after review
+- [x] T081 Review `specs/001-job-search-companion/checklists/security-privacy.md` item by item, fix or record a decision for every unchecked item, and tick it only after review
 
 ---
 
@@ -466,3 +466,15 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   present, wrong password shows the error, correct password downloads `my-job-search-data.zip`. **Not run**: the export
   through a real browser against the real backend and Nginx (large-response buffering untested), Docker Compose,
   Semgrep, Gitleaks, Trivy (CI).
+
+## Implementation notes (Phase 12, part 3, branch `impl/phase-12-verification`)
+
+- **T078**: `test_performance_smoke.py` measures add-a-job plus board (SC-001, 30 s), a fit check with a mocked provider
+  that sleeps 0.3 s (SC-002, 20 s) and a 1,000-application export (SC-011, 120 s). Observed on the in-memory test stack:
+  0.07 s, 0.34 s and 0.18 s. These prove the application code adds no meaningful delay; they say nothing about the real
+  provider, PostgreSQL under load or the t3.small. Real-server numbers are still to be taken after launch.
+- **T079**: chose the manual survey method (no feedback prompt, so no personal content is stored); method written in
+  `quickstart.md`. SC-003 and SC-009 stay "not yet measured" until real users exist.
+- **T081**: review recorded in `checklists/security-privacy.md` (evidence per item group). No item was unticked. Open:
+  CHK016 (owner must verify the AI provider's retention and training terms); full enforcement of CHK031-035 and
+  verification of CHK044, CHK045 and CHK047 wait for Phase 10. The owner should still confirm the ticks.

@@ -87,6 +87,32 @@
 - [x] CHK049 Is each external dependency (AI provider, mail provider, backup storage) documented with a failure-mode requirement? [Dependency, Gap]
 - [x] CHK050 Is a requirement and acceptance-criteria ID scheme in place for the clarification-added items (FR-035 to FR-038, SC-010) and are they referenced from user stories or edge cases? [Traceability, Spec §FR-035 to FR-038]
 
+## Review record (T081, 2026-12-07)
+
+Every item was re-read against the spec and, where the item has been built, against the implementation and its tests.
+All 50 items were already `[x]` at requirements level; none needed to be unticked. This section records the evidence and
+the decisions that are still open. These ticks mean the requirement is clear and testable. They do not mean Phase 10 or
+the owner tasks are finished. The owner should still confirm the ticks.
+
+| Items | Evidence reviewed (tests under `backend/app/tests/`) | Result |
+|-------|------------------------------------------------------------|--------|
+| CHK001-005 ownership and admin visibility | `test_ownership.py`, `test_authorization.py`, `test_admin_privacy.py` (every `GET /admin*` route checked for private text), `test_ai_consent.py::test_admin_cannot_read_another_users_consent` | Satisfied |
+| CHK006 compromised admin | Admin sign-in requires two-factor setup (`test_two_factor.py`, `test_auth.py` `requires_2fa_setup`); admin routes use `require_admin` | Satisfied; session-age limits are the existing platform behaviour |
+| CHK007-015 AI consent and safety | `test_ai_consent.py` (consent record, stale notice forces re-consent, withdrawal keeps results, no provider call without consent, audit without content), `test_ai_gateway.py` (failures become safe reasons), `test_fit_checks_api.py` (labelled, capped, guarantee wording removed, minimal payload), `test_rate_limit_presets.py` | Satisfied |
+| CHK016 provider retention or training | Treated as an assumption in the spec. **Open for the owner:** read the chosen provider's data-retention and training terms and record the result here; then add one sentence to `/privacy` | **Open (owner)** |
+| CHK017-022 reminders and email | `test_application_reminders.py` (opt-in only, safe fields only, turning email off takes effect before the next send), `test_routine_api.py` (nudges separate from reminders, off by default) | Satisfied. No separate unsubscribe link exists: email is switched off in the app and the next send respects it (decision recorded, matches FR-037) |
+| CHK023-027, CHK029 retention and deletion | `test_account_deletion_cascade.py` (every table and resume file), `test_inactivity.py`, `docs/DEPLOYMENT.md` 12.3a (14-day backups, re-erasure after restore) | Satisfied |
+| CHK028 audit after deletion | `test_audit_retention.py`, `test_migration_0012b.py` | Satisfied |
+| CHK030 data access right | `test_data_export.py` | Satisfied |
+| CHK031-035 no scraping | `test_no_outbound.py`, `test_links.py`; the scraper stack is still on the legacy allowlist until Phase 10 | Satisfied for new code; **SC-005 is fully enforced only after Phase 10 (T056-T060)** |
+| CHK036-040 untrusted content | `test_application_hostile_text.py`, `test_security_text.py`, `test_resumes_phase7.py` | Satisfied |
+| CHK041-043 migration mapping and counts | `test_migration_0012.py`, `test_migrated_applications_api.py` | Satisfied; production counts still need T027 |
+| CHK044-045, CHK047 rollback, removal point, browsing removal | Requirements are stated; the removal itself is Phase 10 and is gated by T027 and T055 | Satisfied as requirements; **verification pending Phase 10** |
+| CHK046 user communication | `test_migration_notice.py` | Satisfied |
+| CHK048-050 dependencies and traceability | Authentication, two-factor and resume extraction tests pass unchanged with the new deletion and consent code | Satisfied; backup-storage failure behaviour is documented in `docs/DEPLOYMENT.md` section 12 |
+
+Open decisions: CHK016 (owner). Pending later phases: CHK031-035 full enforcement, CHK044-045 and CHK047 (Phase 10).
+
 ## Notes
 
 - Mark items `[x]` only after review confirms the requirement-quality criterion is satisfied
