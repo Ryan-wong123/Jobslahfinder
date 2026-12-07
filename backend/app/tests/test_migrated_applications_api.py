@@ -5,6 +5,7 @@ then drives the real HTTP stack against that schema.
 """
 import pytest
 import sqlalchemy as sa
+from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,6 +31,8 @@ def migrated(pg):  # noqa: F811
         )
     conn.commit()
     _upgrade(conn, cfg)
+    command.upgrade(cfg, "0012b_companion_audit_retention")  # the ORM models describe the current schema
+    conn.commit()
     session = Session(bind=conn)
 
     def override_get_db():

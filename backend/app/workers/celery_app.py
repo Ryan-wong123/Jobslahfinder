@@ -64,6 +64,14 @@ celery_app.conf.update(
             "task": "app.workers.tasks.weekly_nudges",
             "schedule": crontab(minute=0, hour=1, day_of_week="mon"),  # 09:00 Singapore time (UTC+8)
         },
+        "warn-and-delete-inactive-accounts": {
+            "task": "app.workers.tasks.warn_and_delete_inactive_accounts",
+            "schedule": crontab(minute=20, hour=19),  # 03:20 Singapore time, daily
+        },
+        "purge-deleted-account-audit-rows": {
+            "task": "app.workers.tasks.purge_deleted_account_audit_rows",
+            "schedule": crontab(minute=40, hour=19),  # 03:40 Singapore time, daily
+        },
         "weekly-approved-source-scraping": {
             "task": "app.workers.tasks.run_weekly_scraping",
             "schedule": crontab(minute=0, hour=18, day_of_week="sun"),
