@@ -169,7 +169,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [ ] T065 [P] Review `docs/DEPLOYMENT.md`, `DEPLOYMENT_COMMANDS.md`, `security-hardening.md`, `infra/ci/security-checks.md` and `infra/security/README.md` for scraper references and fix them
 - [ ] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
 - [ ] T067 Run every scenario in quickstart.md (Q-1 to Q-14) and record the results; tick corresponding boxes only now
-- [ ] T068 Privacy pass: confirm account deletion (Q-12) and admin visibility limits (Q-14); add the privacy note about backups and check-ins (R-11)
+- [x] T068 Privacy pass: confirm account deletion (Q-12) and admin visibility limits (Q-14); add the privacy note about backups and check-ins (R-11)
 
 ---
 
@@ -478,3 +478,15 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
 - **T081**: review recorded in `checklists/security-privacy.md` (evidence per item group). No item was unticked. Open:
   CHK016 (owner must verify the AI provider's retention and training terms); full enforcement of CHK031-035 and
   verification of CHK044, CHK045 and CHK047 wait for Phase 10. The owner should still confirm the ticks.
+
+## Implementation notes (T068, branch `impl/phase-12-privacy-pass`)
+
+- **Q-12 (deletion)**: confirmed by `test_account_deletion_cascade.py` (every user-owned table and resume file empty for
+  the deleted user, other users untouched, no sentinel text left in text columns) and `test_inactivity.py`.
+- **Q-14 (admin limits)**: confirmed by `test_admin_privacy.py` (every `GET /admin*` route from the OpenAPI document,
+  no private text or content field names).
+- **R-11 note**: `/privacy` now says backups are encrypted, are not edited, last 14 days, and may hold check-ins and
+  their notes for up to 14 days after deletion; `docs/DEPLOYMENT.md` 12.3a says the same for operators.
+- **Verified**: the four test modules above (26 passed), frontend lint and build. The Q-12/Q-14 scenarios were run as
+  automated tests on the test stack, not by hand on a deployed instance. The owner decision in R-11 (keep check-ins in
+  backups) is unchanged; it can be revisited if the owner wants check-ins excluded.
