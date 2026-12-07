@@ -167,7 +167,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [~] T063 [P] Rewrite `README.md` features and architecture overview for the Companion (top sections done in the pivot branch; operations sections after "Prerequisites" still describe the legacy scraper stack)
 - [~] T064 [P] (drafted in the pivot branch; update again when design changes) Rewrite `AGENTS.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section) and `CHANGELOG.md` from this spec, plan and tasks; `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/TASKS.md` were deleted because Spec Kit files replace them; leave `docs/deploymentarchitecture.md` for T062
 - [ ] T065 [P] Review `docs/DEPLOYMENT.md`, `DEPLOYMENT_COMMANDS.md`, `security-hardening.md`, `infra/ci/security-checks.md` and `infra/security/README.md` for scraper references and fix them
-- [ ] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
+- [~] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
 - [ ] T067 Run every scenario in quickstart.md (Q-1 to Q-14) and record the results; tick corresponding boxes only now
 - [x] T068 Privacy pass: confirm account deletion (Q-12) and admin visibility limits (Q-14); add the privacy note about backups and check-ins (R-11)
 
@@ -490,3 +490,18 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
 - **Verified**: the four test modules above (26 passed), frontend lint and build. The Q-12/Q-14 scenarios were run as
   automated tests on the test stack, not by hand on a deployed instance. The owner decision in R-11 (keep check-ins in
   backups) is unchanged; it can be revisited if the owner wants check-ins excluded.
+
+## Implementation notes (T066, branch `impl/t066-ci-evidence`)
+
+Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), all jobs green including the EC2 deploy.
+
+- **Passed in that run**: backend tests with `--cov-fail-under=70` (total coverage 86.28%), frontend lint, typecheck, auth
+  and flow tests, build and Selenium smoke test, Bandit, Python dependency audit (pip-audit), `npm audit`, Gitleaks,
+  Trivy (vulnerability, secret and config scan), Trivy scans of the three built images, migration check
+  (single Alembic head, upgrade and verify).
+- **Not satisfied, so T066 stays `[~]`**: **Semgrep is not a CI step.** `.github/workflows` has no Semgrep job; it appears only
+  in `README.md` and `infra/ci/security-checks.md` as a command to run by hand, but the Project Addendum A3.11 and T066 both
+  require it. Also, the coverage gate is one total (86%), not a per-module figure for each critical backend module.
+- **Next action**: add a Semgrep step (`semgrep --config p/python --config p/owasp-top-ten backend/app`, failing on
+  findings) to the Security Checks job, fix or record any findings, then tick T066. Per-module coverage for the critical
+  modules (auth, ownership, ai_gateway, links, accounts, data_export) can be read from the same coverage report.
