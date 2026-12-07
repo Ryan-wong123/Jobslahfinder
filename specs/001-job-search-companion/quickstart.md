@@ -28,6 +28,23 @@ story works end to end. Details live in [data-model.md](data-model.md) and [cont
 | Q-13 | SC-005 | Run `test_no_outbound.py`; watch container egress logs while adding a job with a link | No import of HTTP client libraries outside allowlist; no request to the supplied address |
 | Q-14 | FR-031 | Admin calls every admin route with data present | No posting text, notes, drafts or check-ins in any response |
 
+## Post-launch measurements (SC-003, SC-009)
+
+These two criteria cannot be proved by tests, so they are measured by hand after launch. No feedback prompt is built
+into the product, which keeps personal content out of the system.
+
+- **SC-003** (at least 90% of first-time users add a job, change its status and add a note without help). Method: ask
+  5 to 10 new users, one at a time, to do those three steps while you watch and do not help. Record only pass or fail per
+  person and where they stalled. Repeat after any change to the board or the add-a-job form.
+- **SC-009** (at least 70% of users who enable follow-up reminders say they "rarely forget to follow up"). Method: four
+  weeks after a user turns on reminders, ask them one question: "Do you rarely forget to follow up on applications?"
+  (yes or no). Only ask users who opted in. Record counts, not names.
+- Keep the results in a short dated note under `specs/001-job-search-companion/` (counts only, no names, emails or
+  quotes) and compare them with the targets. Until at least 5 responses exist, report the criterion as "not yet measured".
+- Performance criteria SC-001, SC-002 and SC-011 have automated smoke checks in `test_performance_smoke.py`. They use a
+  mocked AI provider on the test stack, so they show that the application code is fast, not that the real provider or
+  the production server is. Re-measure on the VM after launch.
+
 ## Done signal
 All scenarios pass, CI is green (tests, Semgrep, Bandit, Gitleaks, Trivy, dependency scan), and the relevant
 `tasks.md` boxes are ticked only after the checks above have actually been run.
