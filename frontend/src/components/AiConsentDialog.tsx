@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { AiConsentStatus } from "@/lib/consent";
 
@@ -65,6 +66,13 @@ export function AiConsentDialog({ open, status, onAgree, onDecline }: Props) {
       </p>
       <p className="mt-4 whitespace-pre-line text-sm leading-6 text-zinc-700">
         {status?.notice_text ?? "Loading the notice..."}
+      </p>
+      <p className="mt-3 text-xs text-zinc-600">
+        See the{" "}
+        <Link className="font-medium text-teal-700 underline" href="/privacy" target="_blank" rel="noopener">
+          privacy notice
+        </Link>{" "}
+        for how long we keep your data.
       </p>
       {error ? (
         <p className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900" role="alert">

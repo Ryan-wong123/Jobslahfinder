@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AccountPanel } from "@/components/AccountPanel";
 import { AiConsentPanel } from "@/components/AiConsentPanel";
+import { DataExportPanel } from "@/components/DataExportPanel";
 
 export default function AccountPage() {
   return (
@@ -16,6 +17,9 @@ export default function AccountPage() {
       <AccountPanel />
       <div className="mt-6">
         <AiConsentPanel />
+      </div>
+      <div className="mt-6">
+        <DataExportPanel />
       </div>
     </section>
   );
