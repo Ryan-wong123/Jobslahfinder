@@ -167,7 +167,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [~] T063 [P] Rewrite `README.md` features and architecture overview for the Companion (top sections done in the pivot branch; operations sections after "Prerequisites" still describe the legacy scraper stack)
 - [~] T064 [P] (drafted in the pivot branch; update again when design changes) Rewrite `AGENTS.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section) and `CHANGELOG.md` from this spec, plan and tasks; `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/TASKS.md` were deleted because Spec Kit files replace them; leave `docs/deploymentarchitecture.md` for T062
 - [ ] T065 [P] Review `docs/DEPLOYMENT.md`, `DEPLOYMENT_COMMANDS.md`, `security-hardening.md`, `infra/ci/security-checks.md` and `infra/security/README.md` for scraper references and fix them
-- [~] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
+- [x] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
 - [ ] T067 Run every scenario in quickstart.md (Q-1 to Q-14) and record the results; tick corresponding boxes only now
 - [x] T068 Privacy pass: confirm account deletion (Q-12) and admin visibility limits (Q-14); add the privacy note about backups and check-ins (R-11)
 
@@ -499,9 +499,12 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   and flow tests, build and Selenium smoke test, Bandit, Python dependency audit (pip-audit), `npm audit`, Gitleaks,
   Trivy (vulnerability, secret and config scan), Trivy scans of the three built images, migration check
   (single Alembic head, upgrade and verify).
-- **Not satisfied, so T066 stays `[~]`**: **Semgrep is not a CI step.** `.github/workflows` has no Semgrep job; it appears only
-  in `README.md` and `infra/ci/security-checks.md` as a command to run by hand, but the Project Addendum A3.11 and T066 both
-  require it. Also, the coverage gate is one total (86%), not a per-module figure for each critical backend module.
-- **Next action**: add a Semgrep step (`semgrep --config p/python --config p/owasp-top-ten backend/app`, failing on
-  findings) to the Security Checks job, fix or record any findings, then tick T066. Per-module coverage for the critical
-  modules (auth, ownership, ai_gateway, links, accounts, data_export) can be read from the same coverage report.
+- **Gaps found, then closed**: Semgrep was not a CI step (only documented). It is now in the Security Checks job
+  (`p/python`, `p/owasp-top-ten`, `--error`, metrics off), with `semgrep==1.188.0` in the hash-locked
+  `infra/ci/requirements-scanners.lock` (installs with `--require-hashes` on Python 3.12). Local run on `backend/app`: 0
+  findings (160 rules, 103 files); the step also passed on the PR run (Security Checks green, "Run Semgrep" success).
+  The coverage gate is a single total (86%); per-module figures from the same report: auth 89%, accounts 95%,
+  ownership 100%, ai_gateway 97%, links 95%, data_export 100%, inactivity 100%, security/auth 98%, security/text 92%,
+  all at or above 70%.
+- **Limits**: Semgrep skips files matched by its default ignore patterns (tests, 60 files) and covers `backend/app` only,
+  not `backend/risk_engine` or the frontend. The Deploy job is skipped on PR runs, as designed.
