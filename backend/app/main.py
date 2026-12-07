@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.activity import router as activity_router
 from app.api.ai_consent import router as ai_consent_router
 from app.api.applications import router as applications_router
+from app.api.data_export import router as data_export_router
 from app.api.drafts import router as drafts_router
 from app.api.fit_checks import router as fit_checks_router
 from app.api.interview_prep import router as interview_prep_router
@@ -53,6 +54,7 @@ app.include_router(drafts_router)
 app.include_router(interview_prep_router)
 app.include_router(routine_router)
 app.include_router(guidance_router)
+app.include_router(data_export_router)
 app.mount("/risk-engine", risk_engine_app)
 
 

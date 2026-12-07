@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch, type User } from "@/lib/api";
@@ -58,6 +59,13 @@ export function RegisterForm() {
         pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{12,128}"
         title="Use 12-128 characters with uppercase, lowercase, and a number."
       />
+      <p className="text-xs leading-5 text-zinc-600">
+        We store what you add to track your search. Read the{" "}
+        <Link className="font-medium text-teal-700 underline" href="/privacy" target="_blank" rel="noopener">
+          privacy notice
+        </Link>{" "}
+        before you create an account.
+      </p>
       <SubmitButton pending={pending}>Create account</SubmitButton>
     </form>
   );
