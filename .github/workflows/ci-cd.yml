@@ -261,6 +261,11 @@ jobs:
       - name: Run Bandit
         run: bandit -r backend/app backend/risk_engine -x backend/app/tests,backend/risk_engine/test --severity-level high
 
+      - name: Run Semgrep
+        env:
+          SEMGREP_ENABLE_VERSION_CHECK: "0"
+        run: semgrep scan --config p/python --config p/owasp-top-ten --metrics=off --error --quiet backend/app
+
       - name: Run Python dependency audit
         run: |
           pip-audit -r backend/requirements.lock --no-deps --disable-pip --strict

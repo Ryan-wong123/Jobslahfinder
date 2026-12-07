@@ -5,9 +5,9 @@ Run these from the repository root when the tools are installed. They are docume
 ## Backend SAST
 
 ```powershell
-python -m pip install bandit semgrep
+python -m pip install --require-hashes -r infra/ci/requirements-scanners.lock
 bandit -r backend/app backend/risk_engine -x backend/app/tests,backend/risk_engine/test --severity-level high
-semgrep --config p/python --config p/owasp-top-ten backend/app
+semgrep scan --config p/python --config p/owasp-top-ten --metrics=off --error backend/app   # also a CI step (Security Checks)
 ```
 
 ## Dependency Scanning
