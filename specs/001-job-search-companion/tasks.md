@@ -508,3 +508,13 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   all at or above 70%.
 - **Limits**: Semgrep skips files matched by its default ignore patterns (tests, 60 files) and covers `backend/app` only,
   not `backend/risk_engine` or the frontend. The Deploy job is skipped on PR runs, as designed.
+
+## Implementation notes (T027 preparation, branch `docs/t027-runbook`)
+
+- T027 stays open: it needs the owner to run the rehearsal on the server. Added `docs/MIGRATION_NOTES.md` (procedure,
+  result table, T055 gate checklist) and `infra/scripts/q7-migration-check.sql` (read-only, per-user, anonymised).
+- The script was run through `psql` on a PostgreSQL database built from the migration test seed (all users OK, totals
+  6 expected = 6 migrated, 0 problems; after deleting one migrated application it reported PROBLEM with 2 problems), and
+  `test_q7_check_sql.py` covers the same on every CI run. It has not been run on real production data.
+- Finding: 0012 is already applied in production (the deploy runs `alembic upgrade head`), so the rehearsal restores a
+  backup into a throwaway container, rewinds that copy to 0011, re-runs 0012 and compares.
