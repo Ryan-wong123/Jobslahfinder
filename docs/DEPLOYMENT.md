@@ -490,6 +490,25 @@ sudo BACKUP_PASSPHRASE_FILE=/etc/jobapp/backup-passphrase bash infra/scripts/res
 
 Other optional settings in `.env`: `BACKUP_RETENTION_DAYS` (default 14).
 
+### 12.3a Backups, deleted accounts and re-deletion after a restore
+
+Deleting an account erases its data from the live database at once (applications, notes, drafts, check-ins, resumes and
+resume files; the user row is anonymised). **Backups are not edited**, so a deleted person's data stays in encrypted
+backups until the backup expires: **14 days** on the server (`BACKUP_RETENTION_DAYS`) and 30 days in S3 if you used the
+lifecycle rule in 12.4. The privacy notice says the same. Audit rows about a deleted account lose their IP address,
+user agent and details at deletion and are purged 12 months later.
+
+If you ever restore a backup into production, people deleted *after* that backup was taken reappear. Re-erase them
+**before** the site is reopened:
+
+1. Before restoring, save the ids of accounts deleted since the backup. From the live database:
+   `docker compose exec postgres psql -U <user> -d <db> -tAc "select distinct user_id from audit_logs where event_type in ('account.deletion','account.inactivity_deleted') and outcome='SUCCESS' and created_at > '<backup timestamp>'"`
+   and keep the list.
+2. Restore, apply migrations, then run (ids comma-separated, `--yes` confirms):
+   `docker compose run --rm backend python -m app.cli re-erase-users --user-ids 12,40,41 --yes`
+3. The command erases each listed account again (never admins, never unknown ids), writes an `account.deletion` audit
+   row and prints how many accounts were erased or skipped.
+
 ### 12.4 Optional: off-server backups to S3
 
 Without this, backups only protect against mistakes, not against losing the whole server.

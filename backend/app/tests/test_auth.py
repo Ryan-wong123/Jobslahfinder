@@ -315,7 +315,10 @@ def test_account_deletion_soft_deletes_user_and_invalidates_sessions(
         .order_by(AuditLog.id)
     ).all()
     assert [event.outcome for event in audit_events[-2:]] == ["SUCCESS", "SUCCESS"]
-    assert audit_events[-1].details_json["strategy"] == "soft_delete"
+    # Research R-15: rows about a deleted account keep only the numeric id; IP, user agent and details are removed.
+    assert all(event.user_id == user_id for event in audit_events)
+    assert all(event.details_json is None and event.ip_address is None and event.user_agent is None for event in audit_events)
+    assert all(event.subject_deleted_at is not None for event in audit_events)
 
     assert register(client, email="user@example.com").status_code == 201
 

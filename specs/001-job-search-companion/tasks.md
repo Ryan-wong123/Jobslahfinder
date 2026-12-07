@@ -175,15 +175,15 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 ## Phase 12: Account lifecycle, privacy and measurement (added after clarify and analyze)
 
-- [ ] T074 Implement `warn_and_delete_inactive_accounts` in `backend/app/workers/tasks.py` and `backend/app/services/inactivity.py` (FR-038, research R-14): 12 months since `users.last_login_at` sends a warning email and sets `users.inactivity_warned_at`; 30 days later with no sign-in the account is deleted through the existing account deletion service; admin accounts are never auto-deleted; audit `account.inactivity_warned` and `account.inactivity_deleted`
-- [ ] T075 [P] Tests `backend/app/tests/test_inactivity.py`: warning at 12 months, no early warning, sign-in clears warning, deletion only after 30 days, undeliverable address, deactivated and admin accounts, all user-owned rows removed, audit entries without personal content
-- [ ] T076 [P] Tests `backend/app/tests/test_account_deletion_cascade.py`: every new user-owned table (applications, events, fit checks, drafts, interview preps, practice answers, weekly goals, check-ins, AI consents) is empty for a deleted user; add a documented post-restore re-deletion procedure to `docs/DEPLOYMENT.md` and note the 14-day backup retention (FR-029)
-- [ ] T077 [P] Tests `backend/app/tests/test_admin_privacy.py`: no admin response contains posting text, notes, drafts, check-ins, resume text or prompts (FR-031, research R-10)
+- [x] T074 Implement `warn_and_delete_inactive_accounts` in `backend/app/workers/tasks.py` and `backend/app/services/inactivity.py` (FR-038, research R-14): 12 months since `users.last_login_at` sends a warning email and sets `users.inactivity_warned_at`; 30 days later with no sign-in the account is deleted through the existing account deletion service; admin accounts are never auto-deleted; audit `account.inactivity_warned` and `account.inactivity_deleted`
+- [x] T075 [P] Tests `backend/app/tests/test_inactivity.py`: warning at 12 months, no early warning, sign-in clears warning, deletion only after 30 days, undeliverable address, deactivated and admin accounts, all user-owned rows removed, audit entries without personal content
+- [x] T076 [P] Tests `backend/app/tests/test_account_deletion_cascade.py`: every new user-owned table (applications, events, fit checks, drafts, interview preps, practice answers, weekly goals, check-ins, AI consents) is empty for a deleted user; add a documented post-restore re-deletion procedure to `docs/DEPLOYMENT.md` and note the 14-day backup retention (FR-029)
+- [x] T077 [P] Tests `backend/app/tests/test_admin_privacy.py`: no admin response contains posting text, notes, drafts, check-ins, resume text or prompts (FR-031, research R-10)
 - [ ] T078 [P] Performance smoke checks for SC-001 and SC-002 (add-a-job round trip, fit-check response time with a mocked provider) in `backend/app/tests/test_performance_smoke.py`
 - [ ] T079 Record SC-003 and SC-009 as post-launch measurements: add a short optional feedback prompt (no personal content stored) or document the manual survey method in `specs/001-job-search-companion/quickstart.md`
 - [ ] T080 Write the user-facing privacy notice (what is stored, AI consent text and version, 14-day backup retention, 12-month inactivity rule, deletion) as a page under `frontend/src/app/privacy/` and link it from registration and the consent dialog
-- [ ] T082 Audit retention after deletion (FR-029, research R-15): migration step in `0012` dropping the `audit_logs.user_id` foreign key and adding `audit_logs.subject_deleted_at`; in the account deletion service strip `ip_address`, `user_agent` and `details_json` and set `subject_deleted_at` in the same transaction; daily beat task purging rows 12 months after deletion
-- [ ] T083 [P] Tests `backend/app/tests/test_audit_retention.py`: user id kept and personal fields removed after deletion, rows purged only after 12 months, other users' rows untouched, deletion is atomic
+- [x] T082 Audit retention after deletion (FR-029, research R-15): migration step in `0012` dropping the `audit_logs.user_id` foreign key and adding `audit_logs.subject_deleted_at`; in the account deletion service strip `ip_address`, `user_agent` and `details_json` and set `subject_deleted_at` in the same transaction; daily beat task purging rows 12 months after deletion
+- [x] T083 [P] Tests `backend/app/tests/test_audit_retention.py`: user id kept and personal fields removed after deletion, rows purged only after 12 months, other users' rows untouched, deletion is atomic
 - [ ] T084 Data export (FR-039, R-15): service `backend/app/services/data_export.py` and router `backend/app/api/data_export.py` (`POST /me/export`) streaming a ZIP with `data.json` and the user's resume files; password re-entry, 3 per day, audit `account.export`
 - [ ] T085 [P] Tests `backend/app/tests/test_data_export.py`: only the requester's data, no password hashes, tokens or internal paths, wrong password gives a generic 403, rate limit 429, content matches stored records, audit entry without content (SC-011)
 - [ ] T086 [P] Frontend "Download my data" button with password confirmation on `frontend/src/app/account/`
@@ -229,7 +229,7 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
 - **T005/T006/T007**: enumerations are `VARCHAR` plus `CHECK` allowlists (the existing convention) rather than native
   PostgreSQL enum types, so 0013 has no enum types to drop for them. Length checks use `length()`, equivalent to
   `char_length()` on PostgreSQL and also valid on the SQLite test engine. `audit_logs` changes in data-model.md belong to
-  T082 and are not in 0012 yet; T082 must amend 0012 before it is first deployed.
+  T082 and are not in 0012; T082 shipped as the new revision `0012b` instead (0012 was already deployed).
 - **T009**: `require_owned` uses the contract wording (`404 Not found`, audit event `authz.denied`). The older
   `assert_owner_or_admin` and `log_authorization_denied` keep their existing wording (`authorization.denied`); they are
   retired or aligned as their routes are replaced.
@@ -424,3 +424,25 @@ Evidence and deviations for T001 to T014 and T069 to T071. Details and commands 
   official link only becomes an anchor after the warning, and an unpublished topic page shows "not available".
   **Not run**: checking the official pages themselves (owner task), Docker Compose, Semgrep, Gitleaks, Trivy and the Selenium
   smoke test (CI).
+
+## Implementation notes (Phase 12, part 1, branch `impl/phase-12-lifecycle`)
+
+- **T076 (found a real bug)**: account deletion is a soft delete, so foreign-key cascades never fire and the companion
+  tables (applications, events, fit checks, drafts, interview preps, practice answers, check-ins, goals, consents,
+  user roadmaps) were not being emptied. `services/accounts.py` now has `erase_account` and `purge_user_data`; user
+  deletion and inactivity deletion both use them. `re_erase_users` plus `python -m app.cli re-erase-users --user-ids ... --yes`
+  support the post-restore procedure documented in `docs/DEPLOYMENT.md` section 12.3a (also states 14-day backup retention).
+- **T082**: new migration `0012b_companion_audit_retention` (chains after `0012a`; **Phase 10's 0013 must use it as
+  `down_revision`**). Drops the `audit_logs.user_id` foreign key, adds `subject_deleted_at` + index. Deletion strips
+  `ip_address`, `user_agent`, `details_json` and sets the marker in the same transaction as the deletion; the beat task
+  `purge_deleted_account_audit_rows` removes rows 12 months later. Migration test runs on PostgreSQL (upgrade, rows with
+  an unknown id, downgrade, re-upgrade). `test_migrated_applications_api.py` now upgrades its throw-away schema to 0012b
+  because the models describe the current schema.
+- **T074/T075**: `services/inactivity.py`; beat at 03:20 SGT. "Sign-in" is the existing `last_login_at` assignment at
+  password success (before two-factor), so a completed password step cancels the warning. Undeliverable addresses
+  (tombstones, no `@`) get no email but the flag and audit still apply. The audit entry for a warning records only
+  `email_queued`; deletion records no details.
+- **T077**: every `GET /admin*` route (taken from the OpenAPI document) is called with an admin session against a user with
+  sentinel text in every content table; none of the sentinel text or content field names appear.
+- **Verified**: full backend suite (exit 0), Bandit on the changed services and CLI (clean). **Not run**: frontend (no
+  frontend change), Docker Compose, Semgrep, Gitleaks, Trivy (CI).
