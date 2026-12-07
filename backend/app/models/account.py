@@ -76,7 +76,6 @@ class User(Base):
     job_role_roadmaps: Mapped[list["JobRoleRoadmap"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
-    audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="user")
     # Companion data: removed with the account (FR-029). The database also cascades (ON DELETE CASCADE); the ORM
     # cascade keeps deletion correct on engines that do not enforce foreign keys.
     applications: Mapped[list["Application"]] = relationship(

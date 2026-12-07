@@ -1,14 +1,10 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
 
-from sqlalchemy import JSON, BigInteger, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import JSON, BigInteger, CheckConstraint, DateTime, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
-
-if TYPE_CHECKING:
-    from app.models.account import User
 
 
 class AuditLog(Base):
@@ -22,9 +18,9 @@ class AuditLog(Base):
     id: Mapped[int] = mapped_column(
         BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
     )
-    user_id: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="SET NULL"), index=True
-    )
+    # Plain id, not a foreign key (R-15): the numeric id survives so a security trail about a deleted account can be
+    # kept for a limited time without personal detail.
+    user_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
     event_type: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     target_type: Mapped[str | None] = mapped_column(String(100), index=True)
     target_id: Mapped[int | None] = mapped_column(BigInteger, index=True)
@@ -35,5 +31,5 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-
-    user: Mapped["User | None"] = relationship(back_populates="audit_logs")
+    # Set when the account the row is about was deleted; the row is purged 12 months later (FR-029, R-15).
+    subject_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

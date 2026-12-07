@@ -32,6 +32,19 @@ def create_initial_admin_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def re_erase_command(args: argparse.Namespace) -> int:
+    """Erase accounts again after a backup restore brought deleted users' data back (FR-029)."""
+    from app.services.accounts import re_erase_users
+
+    if not args.yes:
+        print("Refusing to run without --yes. Check the ids against the list saved before the restore.", file=sys.stderr)
+        return 2
+    with SessionLocal() as db:
+        done, skipped = re_erase_users(db, args.user_ids)
+    print(f"Erased {len(done)} account(s); skipped {len(skipped)} (missing or admin).")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Operational commands for the secure job platform.")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -42,6 +55,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     create_admin.add_argument("--email", required=True, help="Email address for the initial admin.")
     create_admin.set_defaults(func=create_initial_admin_command)
+
+    re_erase = subparsers.add_parser(
+        "re-erase-users",
+        description="Erase the listed user ids again after restoring a backup. Never touches admins.",
+    )
+    re_erase.add_argument("--user-ids", required=True, type=lambda v: [int(x) for x in v.split(",") if x.strip()],
+                          help="Comma-separated ids deleted since the backup was taken.")
+    re_erase.add_argument("--yes", action="store_true", help="Confirm the erasure.")
+    re_erase.set_defaults(func=re_erase_command)
 
     initialize = subparsers.add_parser("initialize-risk-engine", help="Initialize protected risk-engine state once.")
     initialize.set_defaults(func=initialize_risk_engine_command)

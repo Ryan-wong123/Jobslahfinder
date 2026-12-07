@@ -148,6 +148,7 @@ def authenticate_user(db: Session, request: Request, *, email: str, password: st
     user.failed_login_count = 0
     user.locked_until = None
     user.last_login_at = utc_now()
+    user.inactivity_warned_at = None  # a completed sign-in cancels any inactivity warning (FR-038)
     create_audit_log(
         db,
         event_type="auth.login",

@@ -8,9 +8,20 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.models.account import PasswordResetToken, Session as UserSession, User, UserProfile
-from app.models.application import Application
+from app.models.application import (
+    Application,
+    ApplicationEvent,
+    Draft,
+    FitCheck,
+    InterviewPrep,
+    PracticeAnswer,
+)
+from app.models.audit import AuditLog
+from app.models.consent import UserAiConsent
+from app.models.roadmap import JobRoleRoadmap
+from app.models.routine import CheckIn, WeeklyGoal
 from app.models.activity import ApplicationHistory, CoverLetter, Recommendation, SavedJob
-from app.models.enums import AuditOutcome
+from app.models.enums import AuditOutcome, UserRole
 from app.models.resume import Resume, ResumeExtraction
 from app.schemas.auth import AccountUpdateRequest, ProfileResponse, ProfileUpdateRequest
 from app.security.passwords import hash_password, verify_password
@@ -180,6 +191,99 @@ def _unlink_resume_files(resumes: list[Resume]) -> int:
     return deleted_count
 
 
+DELETED_EMAIL_DOMAIN = "deleted.invalid"
+AUDIT_RETENTION_DAYS = 365  # rows about a deleted account are kept 12 months, then purged (research R-15)
+
+
+def is_deleted_account(user: User) -> bool:
+    return user.email.endswith("@" + DELETED_EMAIL_DOMAIN)
+
+
+def purge_user_data(db: Session, user_id: int) -> dict[str, int]:
+    """Delete every row a user owns, children before parents, inside the caller's transaction (FR-029).
+
+    The database also cascades from ``users``, but account deletion keeps the (anonymised) user row, so the cascade
+    never fires and each table has to be emptied explicitly. Returns counts only, never content.
+    """
+    counts: dict[str, int] = {}
+    steps = [
+        ("practice_answers", delete(PracticeAnswer).where(PracticeAnswer.user_id == user_id)),
+        ("interview_preps", delete(InterviewPrep).where(InterviewPrep.user_id == user_id)),
+        ("drafts", delete(Draft).where(Draft.user_id == user_id)),
+        ("fit_checks", delete(FitCheck).where(FitCheck.user_id == user_id)),
+        ("application_events", delete(ApplicationEvent).where(ApplicationEvent.user_id == user_id)),
+        ("applications", delete(Application).where(Application.user_id == user_id)),
+        ("check_ins", delete(CheckIn).where(CheckIn.user_id == user_id)),
+        ("weekly_goals", delete(WeeklyGoal).where(WeeklyGoal.user_id == user_id)),
+        ("user_ai_consents", delete(UserAiConsent).where(UserAiConsent.user_id == user_id)),
+        ("job_role_roadmaps", delete(JobRoleRoadmap).where(JobRoleRoadmap.user_id == user_id)),
+        ("application_history", delete(ApplicationHistory).where(ApplicationHistory.user_id == user_id)),
+        ("cover_letters", delete(CoverLetter).where(CoverLetter.user_id == user_id)),
+        ("recommendations", delete(Recommendation).where(Recommendation.user_id == user_id)),
+        ("saved_jobs", delete(SavedJob).where(SavedJob.user_id == user_id)),
+    ]
+    for name, statement in steps:
+        counts[name] = counts.get(name, 0) + (db.execute(statement).rowcount or 0)
+    return counts
+
+
+def strip_audit_trail(db: Session, user_id: int, deleted_at) -> None:
+    """Keep only the numeric id on audit rows about a deleted account: remove IP, user agent and details."""
+    db.execute(
+        update(AuditLog)
+        .where(AuditLog.user_id == user_id)
+        .values(ip_address=None, user_agent=None, details_json=None, subject_deleted_at=deleted_at)
+    )
+
+
+def erase_account(db: Session, user: User) -> dict[str, int]:
+    """Erase an account's data and anonymise the user row (soft delete). Does not commit; the caller audits and commits.
+
+    Used by user-initiated deletion and by inactivity deletion, so both remove exactly the same data.
+    """
+    resumes = list(db.scalars(select(Resume).where(Resume.user_id == user.id)).all())
+    resume_ids = [resume.id for resume in resumes]
+    resume_files_deleted = _unlink_resume_files(resumes)
+    from app.models.security import EmailChangeToken, EmailDelivery
+    db.execute(delete(EmailChangeToken).where(EmailChangeToken.user_id == user.id))
+    db.execute(delete(EmailDelivery).where(EmailDelivery.user_id == user.id))
+    if resume_ids:
+        db.execute(delete(ResumeExtraction).where(ResumeExtraction.resume_id.in_(resume_ids)))
+    counts = purge_user_data(db, user.id)
+    db.execute(delete(Resume).where(Resume.user_id == user.id))
+
+    profile = get_or_create_profile(db, user)
+    profile.full_name = None
+    profile.phone = None
+    profile.location = None
+    profile.summary = None
+    profile.skills_json = {"items": []}
+
+    now = utc_now()
+    db.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user.id)
+        .where(UserSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id)
+        .where(PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+
+    user.email = f"deleted-user-{user.id}@{DELETED_EMAIL_DOMAIN}"
+    user.password_hash = hash_password(generate_token())
+    user.is_active = False
+    user.failed_login_count = 0
+    user.locked_until = None
+    user.inactivity_warned_at = None
+    counts["resume_records"] = len(resumes)
+    counts["resume_files"] = resume_files_deleted
+    return counts
+
+
 def delete_account_for_user(
     db: Session,
     request: Request,
@@ -211,49 +315,7 @@ def delete_account_for_user(
         target_id=user.id,
         details={"verification": "password"},
     )
-
-    resumes = list(db.scalars(select(Resume).where(Resume.user_id == user.id)).all())
-    resume_ids = [resume.id for resume in resumes]
-    resume_files_deleted = _unlink_resume_files(resumes)
-    from app.models.security import EmailChangeToken, EmailDelivery
-    db.execute(delete(EmailChangeToken).where(EmailChangeToken.user_id == user.id))
-    db.execute(delete(EmailDelivery).where(EmailDelivery.user_id == user.id))
-
-    if resume_ids:
-        db.execute(delete(ResumeExtraction).where(ResumeExtraction.resume_id.in_(resume_ids)))
-    db.execute(delete(ApplicationHistory).where(ApplicationHistory.user_id == user.id))
-    db.execute(delete(CoverLetter).where(CoverLetter.user_id == user.id))
-    db.execute(delete(Recommendation).where(Recommendation.user_id == user.id))
-    db.execute(delete(SavedJob).where(SavedJob.user_id == user.id))
-    db.execute(delete(Resume).where(Resume.user_id == user.id))
-
-    profile = get_or_create_profile(db, user)
-    profile.full_name = None
-    profile.phone = None
-    profile.location = None
-    profile.summary = None
-    profile.skills_json = {"items": []}
-
-    now = utc_now()
-    db.execute(
-        update(UserSession)
-        .where(UserSession.user_id == user.id)
-        .where(UserSession.revoked_at.is_(None))
-        .values(revoked_at=now)
-    )
-    db.execute(
-        update(PasswordResetToken)
-        .where(PasswordResetToken.user_id == user.id)
-        .where(PasswordResetToken.used_at.is_(None))
-        .values(used_at=now)
-    )
-
-    user.email = f"deleted-user-{user.id}@deleted.invalid"
-    user.password_hash = hash_password(generate_token())
-    user.is_active = False
-    user.failed_login_count = 0
-    user.locked_until = None
-
+    erase_account(db, user)
     create_audit_log(
         db,
         event_type="account.deletion",
@@ -262,11 +324,33 @@ def delete_account_for_user(
         user_id=user.id,
         target_type="user",
         target_id=user.id,
-        details={
-            "strategy": "soft_delete",
-            "sessions_invalidated": True,
-            "resume_records_deleted": len(resumes),
-            "resume_files_deleted": resume_files_deleted,
-        },
+        details={"strategy": "soft_delete"},
     )
+    db.flush()
+    # Same transaction: the deletion and the removal of personal detail from its audit trail succeed or fail together.
+    strip_audit_trail(db, user.id, utc_now())
     db.commit()
+
+
+def re_erase_users(db: Session, user_ids: list[int]) -> tuple[list[int], list[int]]:
+    """Erase these accounts again after a backup restore (operator command; admins and unknown ids are skipped).
+
+    Each account is its own transaction and leaves one ``account.deletion`` audit row, stripped like any other.
+    """
+    done: list[int] = []
+    skipped: list[int] = []
+    for user_id in dict.fromkeys(user_ids):
+        user = db.get(User, user_id)
+        if user is None or user.role == UserRole.ADMIN.value:
+            skipped.append(user_id)
+            continue
+        erase_account(db, user)
+        create_audit_log(
+            db, event_type="account.deletion", outcome=AuditOutcome.SUCCESS, user_id=user.id,
+            target_type="user", target_id=user.id, details={"strategy": "re_erase_after_restore"},
+        )
+        db.flush()
+        strip_audit_trail(db, user.id, utc_now())
+        db.commit()
+        done.append(user.id)
+    return done, skipped

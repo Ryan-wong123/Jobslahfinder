@@ -158,3 +158,25 @@ def weekly_nudges() -> int:
 
     with SessionLocal() as db:
         return send_weekly_nudges(db, get_settings())
+
+
+@celery_app.task(name="app.workers.tasks.warn_and_delete_inactive_accounts", ignore_result=True)
+def warn_and_delete_inactive_accounts() -> dict[str, int]:
+    """Daily: warn accounts inactive for 12 months, delete those still inactive 30 days after the warning (FR-038)."""
+    if get_settings().service_role not in {"api", "worker"}:
+        raise PermissionError("Task not permitted for this service")
+    from app.services.inactivity import warn_and_delete_inactive_accounts as run
+
+    with SessionLocal() as db:
+        return run(db, get_settings())
+
+
+@celery_app.task(name="app.workers.tasks.purge_deleted_account_audit_rows", ignore_result=True)
+def purge_deleted_account_audit_rows() -> int:
+    """Daily: remove audit rows about accounts deleted more than 12 months ago (FR-029)."""
+    if get_settings().service_role not in {"api", "worker"}:
+        raise PermissionError("Task not permitted for this service")
+    from app.services.audit_retention import purge_expired_audit_rows
+
+    with SessionLocal() as db:
+        return purge_expired_audit_rows(db)
