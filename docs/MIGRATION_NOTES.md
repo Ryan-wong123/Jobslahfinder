@@ -93,25 +93,35 @@ Fill this in after step 6 (counts only), then tell Claude so T027 can be ticked 
 
 | Item | Value |
 |------|-------|
-| Backup used (UTC timestamp folder name only) | |
-| Date of rehearsal | |
-| Users in the backup | |
-| Users with old data (Result 2) | |
-| Old saved jobs / cover letters / history rows | |
-| Expected applications / migrated applications | |
-| Total problems | |
-| Cover letters over 8,000 characters | |
-| Saved jobs or cover letters without a job posting | |
-| Result | PASS / FAIL |
+| Backup used (UTC timestamp folder name only) | 20261210T223720Z |
+| Date of rehearsal | 2026-12-11 |
+| Users in the backup | 2 |
+| Users with old data (Result 2) | 1 |
+| Old saved jobs / cover letters / history rows | 0 / 0 / 3 |
+| Expected applications / migrated applications | 0 / 0 |
+| Total problems | 0 |
+| Cover letters over 8,000 characters | 0 (migration 0012 ran without stopping) |
+| Saved jobs or cover letters without a job posting | 0 / 0 |
+| Result | PASS |
 
 Per-user rows (anonymised) go below, pasted from Result 1:
 
 ```
-(paste here)
+usr | old_saved_jobs | old_cover_letters | old_history_rows | expected_applications | migrated_applications | problems
+u1  |              0 |                 0 |                3 |                     0 |                     0 | 0
 ```
+
+**Read this result with care:** production holds only 2 users, and none has a saved job or cover letter. Only 3
+application-history rows exist, and those are not migrated by 0012. So the check passes, but it exercises almost nothing:
+the saved-job and cover-letter paths were not tested on real data. The synthetic tests (`test_migration_0012.py`,
+`test_q7_check_sql.py`) cover those paths.
+
+Rehearsal note: `restore-test.sh` originally failed on this backup (`role "jobapp_runtime" does not exist`) because the
+throwaway database had no application roles. The script now creates `jobapp_runtime`, `jobapp_scraper` and `jobapp_worker`
+(NOLOGIN) before `pg_restore`. The rerun printed `Restore OK: 28 public tables, 2 users.`
 
 ## T055 gate (owner)
 
-- [ ] Rehearsal above passed with zero problems.
-- [ ] A fresh backup exists and the restore test printed `Restore OK` (step 1), taken at: ________
-- [ ] Owner go-ahead to run Phase 10, which drops the old tables (migration 0013). This cannot be undone without the backup.
+- [x] Rehearsal above passed with zero problems.
+- [x] A fresh backup exists and the restore test printed `Restore OK` (step 1), taken at: 2026-12-10 22:37:20 UTC (`20261210T223720Z`)
+- [x] Owner go-ahead to run Phase 10, which drops the old tables (migration 0013). This cannot be undone without the backup.
