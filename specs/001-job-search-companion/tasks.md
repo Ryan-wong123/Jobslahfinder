@@ -80,7 +80,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 **Goal**: migrated users see their data as applications.
 **Independent test**: quickstart Q-7.
 
-- [ ] T027 [US7] Run migration 0012 against a restored copy of production data and record per-user before and after counts in `docs/MIGRATION_NOTES.md` (no personal data)
+- [x] T027 [US7] Run migration 0012 against a restored copy of production data and record per-user before and after counts in `docs/MIGRATION_NOTES.md` (no personal data)
 - [x] T028 [P] [US7] Tests that migrated applications appear through the Story 1 API for the owning user only
 - [x] T029 [US7] Frontend notice on first visit after migration explaining where saved jobs and cover letters went and that old recommendations are retired; dismissal stored in `users.migration_notice_dismissed_at` via `PATCH /me` (`dismiss_migration_notice`)
 
@@ -518,3 +518,15 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   `test_q7_check_sql.py` covers the same on every CI run. It has not been run on real production data.
 - Finding: 0012 is already applied in production (the deploy runs `alembic upgrade head`), so the rehearsal restores a
   backup into a throwaway container, rewinds that copy to 0011, re-runs 0012 and compares.
+
+## Implementation notes (T027 rehearsal result, branch `docs/t027-result`)
+
+- **T027 ticked.** Rehearsal run on 2026-12-11 against backup `20261210T223720Z`, restored into a throwaway container and
+  rewound to 0011, then 0012 re-applied: totals OK, 0 problems, 0 cover letters over 8,000 characters. Counts are in
+  `docs/MIGRATION_NOTES.md`.
+- **Limit:** production has 2 users and no saved jobs or cover letters, so the real-data check is nearly vacuous; the
+  saved-job and cover-letter paths rest on the synthetic migration tests.
+- **Fix found on the way:** `infra/scripts/restore-test.sh` failed on current backups (missing application roles in the
+  scratch database). It now creates the three NOLOGIN roles first. The server run used an equivalent temporary copy; the
+  repository on the server is unchanged until this is deployed.
+- **T055 not ticked:** the three owner gate boxes in `docs/MIGRATION_NOTES.md` are left for the owner.
