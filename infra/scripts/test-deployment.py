@@ -69,6 +69,7 @@ exit 0
                 if mode=="maintenance-unhealthy":
                     # A sick maintenance service only produces a warning: the release stands and nothing is rolled back.
                     assert "maintenance service is not healthy" in process.stderr
+                    assert "----- maintenance diagnostics -----" in process.stderr and "----- end maintenance diagnostics -----" in process.stderr
                     assert "stop backend" not in events and "--pull never" not in events
                 assert "sha256:id-aaaa" not in removed  # the release just deployed is never removed
                 assert "Low disk space" not in process.stderr or mode=="low-disk-recovers"
