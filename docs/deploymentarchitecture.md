@@ -12,7 +12,7 @@ Every fact is tagged with where it came from:
 - **[price]** taken from public AWS pricing pages or third-party price trackers, found via web search. Marked "verify" where I could not confirm the AWS figure.
 - **[unverified]** could not be checked without the console. Confirm these yourself.
 
-Snapshot date: 2026-12-05/06.
+Snapshot date: 2026-12-05/06. The memory, disk and service figures below were re-measured on 2026-12-11, after the scraper was retired (task T062); the cost tables are unchanged.
 
 ## AWS resources
 
@@ -20,7 +20,7 @@ Snapshot date: 2026-12-05/06.
 |---|---|---|
 | Region / zone | `ap-southeast-1` (Singapore), AZ `ap-southeast-1c` | [VM] |
 | EC2 instance | `t3.small`, 2 vCPU, 2 GB RAM (1.9 GB usable), x86_64, Ubuntu 24.04 LTS | [VM] |
-| Root volume | 30 GB NVMe block device (EBS), 29 GB root partition, about 50% used after cleanup | [VM] |
+| Root volume | 30 GB NVMe block device (EBS), 29 GB root partition, 8.2 GB used (30%) on 2026-12-11 | [VM] |
 | Volume type | gp3 assumed (current default); gp2 vs gp3 not confirmed | [unverified] |
 | Swap | 2 GB `/swapfile` on the root volume, added 2026-12-05 | [VM] |
 | Public address | One public IPv4 (documented as an Elastic IP) | [repo] docs/DEPLOYMENT.md, [unverified] |
@@ -42,13 +42,24 @@ Everything runs in Docker Compose on one host (`docker compose -f docker-compose
 | `frontend` | `ghcr.io/…/frontend` (Next.js) | Web UI | 512 MB |
 | `backend` | `ghcr.io/…/backend` (FastAPI) | REST API, auth, RBAC, audit log | 512 MB |
 | `worker` | same backend image | Celery `private` queue: resume parsing, mail, cover letters. Calls the Gemini API and SMTP | 768 MB |
-| `beat` | same backend image | Celery scheduler: weekly scrape Sundays 18:00 UTC, pick up admin-queued scrape runs and deliver queued mail every 30 s | 256 MB |
-| `scraper` | `ghcr.io/…/scraper` (Chromium + Selenium) | Celery `scraping` queue, one task at a time, worker recycled after each task | 1536 MB |
-| `scraper-proxy` | `ubuntu/squid` | Egress allowlist for the scraper. Only job-portal hosts are reachable | 128 MB |
+| `beat` | same backend image | Celery scheduler: queued account mail every 30 s, due reminders, weekly check-in nudges, inactive-account clean-up and audit-row purge | 256 MB |
 | `postgres` | `postgres:16-alpine` | Primary database | 512 MB |
 | `redis` | `redis:7-alpine` | Celery broker and rate-limit store | 256 MB |
 
-Sum of limits is about 4.7 GB against 1.9 GB of RAM. Limits are ceilings, not reservations; at rest the stack uses roughly 0.9 GB plus swap. This is the main capacity risk (see Risks).
+Sum of limits is about 3.0 GB against 1.9 GB of RAM. Limits are ceilings, not reservations. Measured on 2026-12-11 with all seven services healthy [VM]:
+
+| Container | Memory in use | Limit | CPU at rest |
+|---|---|---|---|
+| `backend` | 102 MiB | 512 MiB | 0.14% |
+| `beat` | 101 MiB | 256 MiB | 0.00% |
+| `frontend` | 82 MiB | 512 MiB | 0.00% |
+| `nginx` | 9 MiB | 192 MiB | 0.00% |
+| `postgres` | 33 MiB | 512 MiB | 0.00% |
+| `redis` | 9 MiB | 256 MiB | 0.55% |
+| `worker` | 153 MiB | 768 MiB | 0.19% |
+| **All containers** | **about 489 MiB** | | |
+
+Host (`free -m`): 1905 MB total, 1057 MB used, 848 MB available, swap 316 MB used of 2047 MB. Load average 0.00, 0.03, 0.06. Disk: 8.2 GB of 29 GB used. Docker: 8 images (2.26 GB, 31% reclaimable), 10 volumes (396 MB). The containers account for about half of the memory in use; the rest is the operating system, Docker, and the SSM agent (`dockerd` alone holds about 170 MB). This is a quiet sample, not a load test.
 
 Persistent Docker volumes: `postgres_data`, `redis_data`, `resume_storage` (uploaded resumes, kept outside any public path), `risk_engine_data`. [VM]
 
@@ -65,8 +76,6 @@ flowchart TB
     backend[backend<br/>FastAPI]
     worker[worker<br/>Celery: resumes, mail]
     beat[beat<br/>scheduler]
-    scraper[scraper<br/>Celery + Chromium]
-    proxy[scraper-proxy<br/>Squid allowlist]
     pg[(postgres 16)]
     redis[(redis 7)]
     files[(resume_storage<br/>volume)]
@@ -80,12 +89,8 @@ flowchart TB
     worker --> redis
     worker --> pg
     worker --> files
-    scraper --> redis
-    scraper --> pg
-    scraper --> proxy
   end
 
-  proxy -->|allowlisted hosts only| portals([MyCareersFuture<br/>JobsLah])
   worker -->|HTTPS| gemini([Gemini API<br/>resume extraction])
   worker -->|SMTP| smtp([Mail provider])
 
@@ -105,18 +110,17 @@ flowchart TB
 | `edge` | **no** | nginx only; carries the published ports 80 and 443 |
 | `web` | yes | nginx, frontend |
 | `ingress` | yes (`172.29.0.0/24`) | nginx, backend; backend trusts forwarded headers only from this range |
-| `data` | yes | backend, worker, beat, scraper, postgres, redis |
-| `scrape` | yes | scraper, scraper-proxy |
-| `outbound` | **no** (internet egress) | backend, worker (Gemini, SMTP) and scraper-proxy (portals) |
+| `data` | yes | backend, worker, beat, postgres, redis |
+| `outbound` | **no** (internet egress) | backend, worker (Gemini, SMTP) |
 
-Postgres, Redis, frontend, beat and the scraper are on internal networks only, so none can reach the internet directly (the scraper only via Squid). The backend and worker do have egress. The scraper has no direct internet: Chromium goes through Squid, which allows only `mycareersfuture.gov.sg`, `jobslah.com`, a few CDNs, and two JobsLah API hosts.
+Postgres, Redis, frontend and beat are on internal networks only, so none can reach the internet directly. The backend and worker do have egress (Gemini and SMTP).
 
 ### Request and job flows
 
 - **Web request:** browser, nginx (TLS, `limit_req` zones for `/api/auth/` and `/api/`), then `frontend:3000` for pages and `backend:8000` for `/api/`.
 - **Resume upload:** backend stores the file in `resume_storage`, queues `extract_resume` on Redis; the worker parses it and may call Gemini with a minimised extract.
-- **Scrape:** beat queues the weekly task (and any admin-queued run every 30 s); the scraper runs MyCareersFuture and JobsLah one at a time through Squid and writes normalised jobs to Postgres.
-- **Deploy:** push to `main` triggers CI (tests, Semgrep/Bandit/Gitleaks/Trivy, image build), push to GHCR, then the `production` environment assumes an AWS role via OIDC and runs `deploy.sh` on the instance through SSM. `deploy.sh` pulls digests, takes a pre-deploy backup, runs migrations, brings the stack up, recreates `scraper-proxy`, runs a smoke test, and rolls back on failure. After a successful deploy it prunes images older than 7 days. [repo]
+- **Jobs:** users add their own jobs (pasted text, a link kept as plain text, or manual entry). Nothing is fetched from other websites.
+- **Deploy:** push to `main` triggers CI (tests, Semgrep/Bandit/Gitleaks/Trivy, image build), push to GHCR, then the `production` environment assumes an AWS role via OIDC and runs `deploy.sh` on the instance through SSM. `deploy.sh` pulls digests, takes a pre-deploy backup, runs migrations, brings the stack up, runs a smoke test, and rolls back on failure. After a successful deploy it prunes images older than 7 days. [repo]
 
 ### Scheduled jobs on the host [VM]
 
@@ -147,12 +151,12 @@ Not included, and billed elsewhere or unknown:
 - **Domain name and DNS**, if you pay for one.
 - **GitHub** (Actions minutes, GHCR storage) and Let's Encrypt (free).
 - **AWS tax/GST**, support plan, and anything in the console I could not see (snapshots, CloudWatch, extra EBS volumes).
-- **CPU credit surcharge:** `t3` instances default to "unlimited" mode, so sustained CPU above the baseline (about 20% per vCPU) bills extra vCPU-hours. Heavy scraping is the likely trigger; check `CPUSurplusCreditsCharged` in CloudWatch.
+- **CPU credit surcharge:** `t3` instances default to "unlimited" mode, so sustained CPU above the baseline (about 20% per vCPU) bills extra vCPU-hours. Sustained load is the likely trigger; check `CPUSurplusCreditsCharged` in CloudWatch.
 
 ## Risks and notes
 
-- **Memory:** 1.9 GB RAM with limits summing to about 4.7 GB. Swap was at about 0.5 GB used when sampled. A `t3.medium` (4 GB) removes most of the pressure for roughly double the compute cost.
+- **Memory:** 1.9 GB RAM. With the scraper gone the containers use about 0.5 GB and the host about 1.06 GB in total, with 0.3 GB of swap used (2026-12-11 sample). This fits a `t3.small`. A `t3.micro` (1 GB) would not fit without leaning on swap, because the operating system and Docker already take about 0.55 GB; stay on `t3.small`.
 - **Single host, single AZ:** no redundancy. Recovery is restore-from-backup (see `infra/scripts/restore-test.sh`).
 - **Disk:** deploys used to leave old images behind and filled the disk to 100% on 2026-12-05. The prune step in `deploy.sh` addresses this; keep an eye on `df -h /`.
-- **Scraping scope:** only MyCareersFuture and JobsLah are scraped. FastJobs and JobStreet were removed because they block automated access.
+- **No scraping:** the product no longer collects jobs from any website (Phase 10 retired the scraper, its proxy and the browser image).
 - **Verify in the console:** security-group source ranges (especially SSH on 22), volume type, S3 bucket and lifecycle rules, Elastic IP association, and whether any resources exist beyond those listed.
