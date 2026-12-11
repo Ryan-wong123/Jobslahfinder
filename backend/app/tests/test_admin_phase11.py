@@ -13,10 +13,8 @@ from app.core.config import get_settings
 from app.core.rate_limit import AUTH_RATE_LIMITER
 from app.main import app
 from app.models.account import PasswordResetToken, Session as UserSession, User, UserProfile
-from app.models.activity import CoverLetter, SavedJob
 from app.models.audit import AuditLog
 from app.models.enums import AuditOutcome, UserRole
-from app.models.job import JobPosting, JobSource
 from app.models.resume import Resume, ResumeExtraction
 from app.security.passwords import hash_password
 from app.security.tokens import hash_token
@@ -83,38 +81,6 @@ def login(client: TestClient, *, email: str, password: str) -> None:
         code = pyotp.TOTP(setup_response.json()["secret"]).now()
         confirm_response = client.post("/auth/2fa/confirm", json={"code": code})
         assert confirm_response.status_code == 200
-
-
-def create_source(db_session: Session) -> JobSource:
-    source = JobSource(
-        source_name="MyCareersFuture",
-        base_url="https://www.mycareersfuture.gov.sg",
-        is_enabled=True,
-    )
-    db_session.add(source)
-    db_session.commit()
-    db_session.refresh(source)
-    return source
-
-
-def create_job(db_session: Session, source: JobSource) -> JobPosting:
-    job = JobPosting(
-        source_id=source.id,
-        external_job_id="phase11-1",
-        title="<b>Security Engineer</b>",
-        company="Example <script>bad()</script>",
-        location="Singapore",
-        category="Security",
-        description="<img src=x onerror=alert(1)> secret description",
-        job_url="https://www.mycareersfuture.gov.sg/job/phase11-1",
-        content_hash="phase11-hash",
-        is_active=True,
-        is_suspicious=True,
-    )
-    db_session.add(job)
-    db_session.commit()
-    db_session.refresh(job)
-    return job
 
 
 def assert_no_sensitive_fields(value: object) -> None:
@@ -213,9 +179,6 @@ def test_admin_can_list_users_with_safe_fields_only(client: TestClient, db_sessi
 def test_admin_user_detail_returns_safe_metadata_counts(client: TestClient, db_session: Session) -> None:
     admin = create_user(db_session, email="admin@example.com", role=UserRole.ADMIN)
     user = create_user(db_session, email="target@example.com")
-    source = create_source(db_session)
-    job = create_job(db_session, source)
-    db_session.add(SavedJob(user_id=user.id, job_id=job.id))
     db_session.add(
         Resume(
             user_id=user.id,
@@ -237,7 +200,7 @@ def test_admin_user_detail_returns_safe_metadata_counts(client: TestClient, db_s
     body = response.json()
     assert body["email"] == user.email
     assert body["resume_count"] == 1
-    assert body["saved_job_count"] == 1
+    assert not {"saved_job_count", "recommendation_count", "cover_letter_count", "application_history_count"} & set(body)
     assert_no_sensitive_fields(body)
 
 
@@ -276,8 +239,6 @@ def test_admin_can_list_audit_logs_with_safe_metadata_only(
 ) -> None:
     admin = create_user(db_session, email="admin@example.com", role=UserRole.ADMIN)
     user = create_user(db_session, email="target@example.com")
-    source = create_source(db_session)
-    job = create_job(db_session, source)
     resume = Resume(
         user_id=user.id,
         original_filename="resume.pdf",
@@ -297,21 +258,13 @@ def test_admin_can_list_audit_logs_with_safe_metadata_only(
             processing_status="COMPLETED",
         )
     )
-    db_session.add(
-        CoverLetter(
-            user_id=user.id,
-            job_id=job.id,
-            resume_id=resume.id,
-            generated_text="cover-letter-secret",
-        )
-    )
     create_audit_log(
         db_session,
         event_type="cover_letter.generate",
         outcome=AuditOutcome.SUCCESS,
         user_id=user.id,
-        target_type="job_posting",
-        target_id=job.id,
+        target_type="draft",
+        target_id=1,
         details={
             "token": "raw-token-secret",
             "password_hash": user.password_hash,
