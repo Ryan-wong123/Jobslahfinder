@@ -1,7 +1,7 @@
 # HTTP API Contract: Job Search Companion
 
 Routes follow the existing style (no `/api` prefix inside FastAPI; Nginx maps the public path). Unchanged routes
-(`/auth/*`, `/me`, `/me/profile`, `/resumes*`, `/roadmaps*`, `/admin/users*`, `/admin/audit-logs`, `/admin/health`)
+(`/auth/*`, `/me`, `/me/profile`, `/resumes*`, `/admin/users*`, `/admin/audit-logs`, `/admin/health`)
 are not repeated here.
 
 ## Conventions
@@ -157,7 +157,7 @@ Response shapes and behaviour:
 - Every admin write is audited as `admin.guidance_update` with `action` (`create` or `update`), `slug`, `published` and the names
   of the changed fields, never the text.
 
-Existing `GET /roadmaps*` routes are unchanged (the web pages at `/roadmaps` showed the retired job-role catalogue and were removed in PR C). `GET /salary-trends`, `GET /job-roles*`, `/jobs*`, `/recommendations*`,
+The `/roadmaps*` routes, `GET /salary-trends`, `GET /job-roles*`, `/jobs*`, `/recommendations*`,
 `/cover-letters*`, `/application-history` and the `/admin/jobs*`, `/admin/job-sources*`, `/admin/scraping-runs*` routes were
 removed in Phase 10 (PR A); they were built on scraped job postings.
 

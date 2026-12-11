@@ -453,8 +453,8 @@ constitution (`.specify/memory/constitution.md`), the constitution wins. Active 
 Job Search Companion helps people in Singapore manage, prepare for and cope with a job search. It does **not**
 scrape or crawl any website. Users bring their own jobs (pasted text, a link kept as a plain reference, or manual
 entry). Features: application tracker board, resume-to-job fit check, tailored cover letters and short answers,
-interview preparation, search routine and wellbeing check-ins, and a Singapore job-search guide alongside the
-existing roadmaps API. Accounts, two-factor sign-in, resume upload and extraction, audit logging and
+interview preparation, search routine and wellbeing check-ins, and a Singapore job-search guide.
+Accounts, two-factor sign-in, resume upload and extraction, audit logging and
 admin user management are carried forward. The earlier product (aggregation from MyCareersFuture, JobsLah,
 FastJobs and JobStreet) was retired in Phase 10 and its code, tables and services have been removed.
 

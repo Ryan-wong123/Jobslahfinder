@@ -89,7 +89,7 @@ backend/
     │   ├── drafts.py           # cover letters + short answers (replaces cover-letter routes)
     │   ├── interview_prep.py   # questions, practice answers, negotiation notes
     │   ├── routine.py          # weekly goal, streak, check-ins, nudge preference
-    │   ├── guidance.py         # guide topics (public read), roadmaps/salary trends stay in roadmaps.py
+    │   ├── guidance.py         # guide topics (public read)
     │   ├── ai_consent.py       # GET/PUT /me/ai-consent (grant, withdraw, status)
     │   ├── data_export.py      # POST /me/export (PDPA access right, streamed ZIP)
     │   ├── admin.py            # users, audit logs, health, guidance management (jobs/scraping removed)
@@ -114,7 +114,7 @@ frontend/src/app/
 ├── applications/[id]/          # detail: notes, timeline, fit, drafts, interview prep
 ├── applications/new/
 ├── routine/                    # goal, streak, check-in
-├── guide/                      # Singapore job-search guide (+ existing roadmaps, salary-trends)
+├── guide/                      # Singapore job-search guide
 ├── resumes/ account/ login/ register/ reset-password/ two-factor/   # unchanged
 ├── admin/                      # users, audit, health, guidance (jobs/scraping pages removed)
 └── (jobs/, saved-jobs/, recommendations/, application-history/ removed in phase 6)

@@ -666,3 +666,12 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
 - **T067 left as `[~]`.** Every scenario was run or traced to a recorded result; see `quickstart-results.md`. Not done: the
   Q-13 egress-log watch and live-browser checks. Full backend suite: no failures, 88.50% coverage. Windows lacks `tzdata` here,
   so the tests ran in a Linux container.
+
+## Roadmaps API removal (owner request, 2026-12-11)
+
+- Removed the `/roadmaps*` routes (`api/roadmaps.py`), `services/roadmaps.py`, `schemas/roadmaps.py`, the `roadmap-create`
+  rate-limit action, the frontend `JobRoleRoadmap*` types and their tests (`test_roadmaps.py`, `test_business_logic_rules_extra.py`).
+  FR-020, `contracts/api.md`, `plan.md` and AGENTS.md A1 updated.
+- **Kept on purpose:** the `JobRoleRoadmap` model and `job_role_roadmaps` table, plus their purge in `purge_user_data` and entry
+  in the data export, because existing rows may hold user data that account deletion (FR-029) and export must still cover.
+  Dropping the table is a separate destructive migration (0014, after 0013) awaiting an owner decision.
