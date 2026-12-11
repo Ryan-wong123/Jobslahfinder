@@ -9,7 +9,6 @@ from app.core.database import Base
 from app.models.enums import UserRole
 
 if TYPE_CHECKING:
-    from app.models.activity import ApplicationHistory, CoverLetter, Recommendation, SavedJob
     from app.models.application import Application
     from app.models.audit import AuditLog
     from app.models.consent import UserAiConsent
@@ -61,18 +60,6 @@ class User(Base):
         back_populates="user", cascade="all, delete-orphan"
     )
     resumes: Mapped[list["Resume"]] = relationship(back_populates="user", cascade="all, delete-orphan")
-    saved_jobs: Mapped[list["SavedJob"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
-    recommendations: Mapped[list["Recommendation"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
-    cover_letters: Mapped[list["CoverLetter"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
-    application_history: Mapped[list["ApplicationHistory"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
     job_role_roadmaps: Mapped[list["JobRoleRoadmap"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )

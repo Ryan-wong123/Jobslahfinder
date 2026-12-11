@@ -10,7 +10,6 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_db
 from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.models.account import User
-from app.models.activity import ApplicationHistory, CoverLetter, Recommendation, SavedJob
 from app.models.audit import AuditLog
 from app.models.enums import AuditOutcome, UserRole
 from app.models.resume import Resume
@@ -120,19 +119,6 @@ def admin_user_detail_response(db: Session, user: User) -> AdminUserDetailRespon
         updated_at=user.updated_at,
         last_login_at=user.last_login_at,
         resume_count=db.scalar(select(func.count()).select_from(Resume).where(Resume.user_id == user.id)) or 0,
-        saved_job_count=db.scalar(select(func.count()).select_from(SavedJob).where(SavedJob.user_id == user.id)) or 0,
-        recommendation_count=db.scalar(
-            select(func.count()).select_from(Recommendation).where(Recommendation.user_id == user.id)
-        )
-        or 0,
-        cover_letter_count=db.scalar(
-            select(func.count()).select_from(CoverLetter).where(CoverLetter.user_id == user.id)
-        )
-        or 0,
-        application_history_count=db.scalar(
-            select(func.count()).select_from(ApplicationHistory).where(ApplicationHistory.user_id == user.id)
-        )
-        or 0,
     )
 
 
