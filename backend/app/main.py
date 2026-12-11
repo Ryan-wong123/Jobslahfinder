@@ -17,7 +17,6 @@ from app.api.guidance import router as guidance_router
 from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
-from app.api.roadmaps import router as roadmaps_router
 from app.api.resumes import router as resumes_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
@@ -39,7 +38,6 @@ app = FastAPI(
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(resumes_router)
-app.include_router(roadmaps_router)
 app.include_router(admin_router)
 app.include_router(ai_consent_router)
 app.include_router(fit_checks_router)  # before applications: /applications/ranking must not match /{id}

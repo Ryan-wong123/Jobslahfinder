@@ -80,33 +80,6 @@ export type AdminAuditLogListResponse = {
   total: number;
 };
 
-export type JobRoleRoadmapMilestone = {
-  month: number;
-  title: string;
-  focus: string;
-  actions: string[];
-  evidence: string[];
-};
-
-export type JobRoleRoadmap = {
-  id: number;
-  target_role: string;
-  target_level: "ENTRY" | "JUNIOR" | "MID" | "SENIOR";
-  timeline_months: number;
-  current_skills: string[];
-  milestones: JobRoleRoadmapMilestone[];
-  notes: string | null;
-  status: "ACTIVE" | "ARCHIVED";
-  created_at: string;
-  updated_at: string;
-};
-
-export type JobRoleRoadmapListResponse = {
-  items: JobRoleRoadmap[];
-  page: number;
-  page_size: number;
-  total: number;
-};
 
 export type Resume = {
   id: number;

@@ -98,5 +98,5 @@ def rate_limit_auth(request: Request, action: str, limit: int = 20, window_secon
     user_id = getattr(request.state, "user_id", None)
     if user_id is not None:
         check_rate_limit(f"auth:{action}:user:{user_id}", limit, window_seconds)
-        if action in {"cover-letter-generate", "interview-questions-generate", "recommendation-refresh", "roadmap-create"}:
+        if action in {"cover-letter-generate", "interview-questions-generate", "recommendation-refresh"}:
             check_rate_limit(f"ai:daily:user:{user_id}", 50, 86400)
