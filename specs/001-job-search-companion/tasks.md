@@ -158,7 +158,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [x] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
 - [x] T060 Remove the `scraper` worker and `scraper-proxy` services, Selenium and Chromium from Dockerfiles, `docker-compose.yml`, `docker-compose.prod.yml`, `infra/squid/`, deploy and CI scripts, `.env.example` entries (`ALLOWED_JOB_SOURCE_DOMAINS`, proxy settings) and dependency files
 - [x] T061 Update `infra/scripts/deploy.sh` and `test-deployment.py` for the smaller service set; keep the image prune
-- [ ] T062 Measure `docker stats` and `free -m` on the VM (Q-9); update `docs/deploymentarchitecture.md` by hand with the new numbers and services
+- [x] T062 Measure `docker stats` and `free -m` on the VM (Q-9); update `docs/deploymentarchitecture.md` by hand with the new numbers and services
 
 ---
 
@@ -645,3 +645,13 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   `t3.medium` "because the worker bundles Chromium" and `docs/SECURITY_REMEDIATION.md` still describes the scraper; both are history
   or sizing for the owner to revisit with the T062 measurements. `frontend/public/llms*.txt` still list removed pages.
 
+## Implementation notes (T062, measurements after Phase 10)
+
+- **T062 ticked.** Measured on the production instance on 2026-12-11 through Session Manager, read-only (`free -m`, `docker stats
+  --no-stream`, `docker ps`, `docker system df`, `df -h /`, `uptime`). Seven services healthy: backend, beat, frontend, nginx,
+  postgres, redis, worker; no scraper or scraper-proxy. Containers use about 489 MiB in total; the host uses 1057 of 1905 MB with
+  316 MB of 2047 MB swap in use; load average 0.00; disk 8.2 GB of 29 GB used.
+- `docs/deploymentarchitecture.md` was updated by hand (services, memory table, networks, diagram, risks); the cost tables were not
+  re-checked and still carry their 2026-12-05 sources. This was a quiet sample, not a load test.
+- **Sizing:** the instance is already a `t3.small`. A `t3.micro` (1 GB) is not recommended: the OS and Docker alone take about 0.55 GB.
+  `docs/DEPLOYMENT.md` now says `t3.small`.
