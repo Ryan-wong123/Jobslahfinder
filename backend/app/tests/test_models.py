@@ -9,14 +9,9 @@ def test_required_table_metadata_imports() -> None:
         "user_profiles",
         "resumes",
         "resume_extractions",
-        "job_sources",
-        "scraping_runs",
-        "job_postings",
-        "saved_jobs",
-        "recommendations",
-        "cover_letters",
-        "application_history",
         "audit_logs",
     }
 
     assert expected_tables.issubset(set(Base.metadata.tables.keys()))
+    retired = {"job_sources", "scraping_runs", "job_postings", "saved_jobs", "recommendations", "cover_letters", "application_history"}
+    assert retired.isdisjoint(Base.metadata.tables.keys())

@@ -20,13 +20,6 @@ class ProcessingStatus(StrEnum):
     FAILED = "FAILED"
 
 
-class ScrapingRunStatus(StrEnum):
-    PENDING = "PENDING"
-    RUNNING = "RUNNING"
-    SUCCESS = "SUCCESS"
-    FAILED = "FAILED"
-
-
 class AuditOutcome(StrEnum):
     SUCCESS = "SUCCESS"
     FAILURE = "FAILURE"

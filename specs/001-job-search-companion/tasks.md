@@ -154,8 +154,8 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [x] T055 Owner confirms Q-7 counts and a fresh backup exists (manual gate)
 - [x] T056 Remove routers and services: `api/jobs.py`, recommendation and saved-job parts of `api/activity.py`, scraping and job admin routes in `api/admin.py`, `services/jobs.py`, `services/scraping.py`, `services/recommendations.py`, `services/application_history.py`, `backend/app/scrapers/`, and their tests
 - [x] T057 Remove scraping tasks and beat entries from `backend/app/workers/tasks.py` and `celery_app.py`
-- [ ] T058 Write destructive migration `0013_companion_retire_aggregation.py` dropping retired tables and enums
-- [ ] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
+- [x] T058 Write destructive migration `0013_companion_retire_aggregation.py` dropping retired tables and enums
+- [x] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
 - [x] T060 Remove the `scraper` worker and `scraper-proxy` services, Selenium and Chromium from Dockerfiles, `docker-compose.yml`, `docker-compose.prod.yml`, `infra/squid/`, deploy and CI scripts, `.env.example` entries (`ALLOWED_JOB_SOURCE_DOMAINS`, proxy settings) and dependency files
 - [x] T061 Update `infra/scripts/deploy.sh` and `test-deployment.py` for the smaller service set; keep the image prune
 - [ ] T062 Measure `docker stats` and `free -m` on the VM (Q-9); update `docs/deploymentarchitecture.md` by hand with the new numbers and services
@@ -558,6 +558,58 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   `test_application_reminders.py`, three resume-parser tests, one rate-limit test), so they are local environment issues, not regressions.
 - **Not run locally:** Bandit, Semgrep, Gitleaks, Trivy, pip-audit (not installed here); CI runs them on the pull request. Reopen T056/T057 if CI disagrees.
 
+## Implementation notes (Phase 10, PR B: destructive migration, branch `impl/phase10-b-retire-migration`)
+
+- **T058 ticked.** `backend/alembic/versions/0013_companion_retire_aggregation.py`, revision id `0013_retire_aggregation`
+  (the requested id `0013_companion_retire_aggregation` has 33 characters and `alembic_version.version_num` is varchar(32);
+  the migration test caught it), `down_revision = "0012b_companion_audit_retention"`. `alembic heads` shows one head.
+- **Drops** (foreign-key order, each `IF EXISTS`): `application_history`, `recommendations`, `saved_jobs`,
+  `cover_letters`, `scraping_runs`, `job_postings`, `job_sources`, plus the enum `scraping_run_status` and any `job_*`
+  enum in the schema. The real schema has no such enums (status columns use CHECK constraints), so that step is a guard.
+  Untouched: users, resumes, resume_extractions, `job_role_roadmaps`, audit_logs and every companion table.
+- **Safety check before any drop:** every saved job and cover letter must have its migrated application (matched on user and
+  `migrated_from_job_id`) and every cover letter its migrated draft; otherwise it raises with counts only and drops nothing.
+  Limit to know: a user who deleted a migrated application after 0012 makes that pair fail the check, and the operator
+  must decide. The 2026-12-11 rehearsal found 0 saved jobs and 0 cover letters in production, so it passes there.
+- **Downgrade** is a documented no-op; rollback means restoring the pre-deploy backup.
+- **Code removed with the tables:** models `job.py` and `activity.py`, the `User` relationships, `ScrapingRunStatus`, the old-table
+  deletes in `purge_user_data`, and the four old-table counts in the admin user detail response (`saved_job_count`,
+  `recommendation_count`, `cover_letter_count`, `application_history_count`; the admin frontend reads them until PR C).
+- **Deploy order matters:** `deploy.sh` runs `alembic upgrade head` and then `provision-db-roles.sh`. The script granted the
+  scraper role on `job_sources`, `job_postings` and `scraping_runs`; those grants are removed here, otherwise the deploy
+  would stop at the first GRANT on a dropped table. The scraper role itself stays for PR D.
+- **Tests:** new `test_migration_0013.py` (11 tests, PostgreSQL): drops exactly the retired tables and enums, per-user counts
+  unchanged for resumes, extractions, roadmaps, audit rows, applications, events and drafts, refusal when a saved job has no
+  application, a cover letter has no draft or no application, partial earlier run completes, drop step repeats safely,
+  downgrade is a no-op, models match the schema (no table drift), id length and parent. The 0012, 0012a and 0012b
+  migration tests still pass unchanged. `test_models.py` now asserts the retired tables are gone from the metadata.
+- **Verified locally** (PostgreSQL 16 in Docker): `alembic upgrade head` on an empty database ends at
+  `0013_retire_aggregation`; full backend suite 88% coverage, with the same six Windows-only failures as `origin/main`.
+  Not run locally: Bandit, Semgrep, Gitleaks, Trivy, pip-audit (CI runs them).
+- **Not changed:** `infra/scripts/q7-migration-check.sql` still reads the old tables; it is only for rehearsals before 0013.
+
+## Implementation notes (Phase 10, PR C: frontend removal, branch `impl/phase10-c-frontend`)
+
+- **T059 ticked.** Removed pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/`, `cover-letters/`,
+  `salary-trends/`, `roadmaps/` and `admin/scraping-runs/`, and their components (job browser and detail, saved jobs,
+  recommendations, cover letters panel and editor, application history, scraping run detail, role catalogue and detail,
+  salary trend panel and chart). `lib/api.ts` lost the job, source, scraping run, salary, role, saved job, recommendation, cover
+  letter and history types plus the four old counts on `AdminUserDetail`.
+- **Admin:** `AdminScrapingPanel` became `AdminDashboardPanel` and now shows health, users, and the audit log with filters (the
+  jobs, sources and scraping sections, and the scraping and job audit filter options, are gone). The user detail pages show
+  the resume count only.
+- **Nav and links:** `AppNav` drops Roadmaps and Salary trends; `HomeHub` cards now point to the board, add a job, ranking,
+  routine, guide and resume (the admin card says Manage); the guide list no longer links to roadmaps or salary trends; the
+  resume page lost its "Browse jobs" link. A search finds no remaining link to a removed route.
+- **Decision to confirm:** the `/roadmaps` pages were the job-role catalogue (they read `/job-roles`), so they went with it.
+  The backend `/roadmaps*` API stays (FR-020) but has no page now. Spec FR-020 and the contract say so.
+- **Tests:** `frontend-flows.test.mjs`, `tracker.test.mjs` and the Selenium route list updated to the remaining pages; the
+  admin test now also asserts no scraping or job-source calls.
+- **Verified locally:** `npm run lint` (0 warnings), `npm run typecheck`, `test:auth-pages`, `test:frontend-flows`,
+  `test:consent`, `test:tracker` all pass, `npm run build` succeeds (20 pages). Selenium smoke not run (needs a running stack);
+  CI runs it where configured.
+- **Left for PR D:** the `[scrapers]` extra name in the Selenium script's install hint.
+
 ## Implementation notes (Phase 10, PR D: infrastructure, branch `impl/phase10-d-infra`)
 
 - **T060 and T061 ticked.** Removed the `scraper` worker and `scraper-proxy` services (both compose files), the `scrape` network,
@@ -592,5 +644,4 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
 - **Not changed:** `docs/deploymentarchitecture.md` (hand-maintained; T062 is the owner's). `docs/DEPLOYMENT.md` still recommends a
   `t3.medium` "because the worker bundles Chromium" and `docs/SECURITY_REMEDIATION.md` still describes the scraper; both are history
   or sizing for the owner to revisit with the T062 measurements. `frontend/public/llms*.txt` still list removed pages.
-- **Merge note:** PR B also edits the scraper grants in `provision-db-roles.sh`; whichever merges second needs a trivial conflict
-  resolution (keep this PR's version of that block).
+

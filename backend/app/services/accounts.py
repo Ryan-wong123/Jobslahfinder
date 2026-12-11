@@ -20,7 +20,6 @@ from app.models.audit import AuditLog
 from app.models.consent import UserAiConsent
 from app.models.roadmap import JobRoleRoadmap
 from app.models.routine import CheckIn, WeeklyGoal
-from app.models.activity import ApplicationHistory, CoverLetter, Recommendation, SavedJob
 from app.models.enums import AuditOutcome, UserRole
 from app.models.resume import Resume, ResumeExtraction
 from app.schemas.auth import AccountUpdateRequest, ProfileResponse, ProfileUpdateRequest
@@ -217,10 +216,6 @@ def purge_user_data(db: Session, user_id: int) -> dict[str, int]:
         ("weekly_goals", delete(WeeklyGoal).where(WeeklyGoal.user_id == user_id)),
         ("user_ai_consents", delete(UserAiConsent).where(UserAiConsent.user_id == user_id)),
         ("job_role_roadmaps", delete(JobRoleRoadmap).where(JobRoleRoadmap.user_id == user_id)),
-        ("application_history", delete(ApplicationHistory).where(ApplicationHistory.user_id == user_id)),
-        ("cover_letters", delete(CoverLetter).where(CoverLetter.user_id == user_id)),
-        ("recommendations", delete(Recommendation).where(Recommendation.user_id == user_id)),
-        ("saved_jobs", delete(SavedJob).where(SavedJob.user_id == user_id)),
     ]
     for name, statement in steps:
         counts[name] = counts.get(name, 0) + (db.execute(statement).rowcount or 0)

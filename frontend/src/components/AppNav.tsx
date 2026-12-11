@@ -10,8 +10,6 @@ const links = [
   { href: "/applications/ranking", label: "Ranking" },
   { href: "/routine", label: "Routine" },
   { href: "/guide", label: "Guide" },
-  { href: "/roadmaps", label: "Roadmaps" },
-  { href: "/salary-trends", label: "Salary trends" },
   { href: "/resumes", label: "Resume" },
   { href: "/account", label: "Account" }
 ];

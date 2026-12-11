@@ -272,6 +272,8 @@ each appears as an application with its drafts and history, owned by the same us
   sources, without reproducing official text.
 - **FR-020**: Existing career roadmaps (`/roadmaps*`) MUST remain available. Public salary trends and the job-role
   catalogue were computed from scraped postings and are retired with them in Phase 10 (owner decision, 2026-12-11).
+  The `/roadmaps` web pages were the job-role catalogue and went with it (PR C); the `/roadmaps*` API stays without a
+  page until the owner decides on a replacement view.
 - **FR-021**: Guidance MUST state it is general information and not legal or financial advice.
 - **FR-036**: Every guide topic MUST show its last-reviewed date, MUST NOT be published until the owner has reviewed
   it (a topic with no review date cannot be published), and MUST be re-reviewed at least once every 12 months

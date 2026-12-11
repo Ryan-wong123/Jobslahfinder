@@ -168,8 +168,6 @@ test("guide pages show the notice, the review date and a click-through official 
   assert.match(list, /GUIDE_NOTICE/);
   assert.match(topic, /Last reviewed/);
   assert.match(topic, /<ExternalLink url=\{topic\.official_url\}/);
-  assert.match(list, /href="\/roadmaps"/);
-  assert.match(list, /href="\/salary-trends"/);
   assert.match(read("src", "lib", "guidance.ts"), /not legal or financial advice/);
   const admin = component("AdminGuidancePanel");
   assert.match(admin, /Overdue for review|reviewBadge/);
@@ -179,5 +177,5 @@ test("guide pages show the notice, the review date and a click-through official 
     assert.doesNotMatch(source, /dangerouslySetInnerHTML|innerHTML|localStorage|sessionStorage/);
   }
   const nav = component("AppNav");
-  for (const href of ["/guide", "/roadmaps", "/salary-trends"]) assert.match(nav, new RegExp(`href: "${href}"`));
+  for (const href of ["/guide"]) assert.match(nav, new RegExp(`href: "${href}"`));
 });
