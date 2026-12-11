@@ -12,6 +12,7 @@ import tempfile
 import shutil
 
 import psycopg
+from psycopg import sql as pgsql
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
@@ -25,11 +26,11 @@ def command(args, **kwargs):
 def main():
     name = "database-security-" + uuid.uuid4().hex[:12]
     password = secrets.token_hex(24)
-    env = {**os.environ, "POSTGRES_PASSWORD": password, "APP_DB_PASSWORD": password, "SCRAPER_DB_PASSWORD": password,"WORKER_DB_PASSWORD":password}
+    env = {**os.environ, "POSTGRES_PASSWORD": password, "APP_DB_PASSWORD": password,"WORKER_DB_PASSWORD":password}
     image = "postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139"
     try:
         command(["docker", "run", "-d", "--name", name, "-p", "127.0.0.1::5432", "-e", "POSTGRES_PASSWORD",
-            "-e", "APP_DB_PASSWORD", "-e", "SCRAPER_DB_PASSWORD", "-e", "WORKER_DB_PASSWORD", "-e", "POSTGRES_USER=postgres", image], env=env)
+            "-e", "APP_DB_PASSWORD", "-e", "WORKER_DB_PASSWORD", "-e", "POSTGRES_USER=postgres", image], env=env)
         address = command(["docker", "port", name, "5432/tcp"]).splitlines()[0]
         host, port = address.split(":")
         for attempt in range(60):
@@ -44,12 +45,16 @@ def main():
         test_env = {**env, "APP_ENV":"test", "SERVICE_ROLE":"api", "DATABASE_URL":dsn,
             "REDIS_URL":"redis://127.0.0.1:6379/15", "SESSION_SECRET":secrets.token_hex(32),
             "PASSWORD_RESET_SECRET":secrets.token_hex(32), "UPLOAD_DIR":str(ROOT/".tmp/test-uploads"),
-            "ALLOWED_JOB_SOURCE_DOMAINS":"www.mycareersfuture.gov.sg",
             "RISK_ENGINE_DATA_DIR":str(ROOT/".tmp/test-risk-postgres")}
         command([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT/"backend", env=test_env)
         script = (ROOT/"infra/scripts/provision-db-roles.sh").read_text()
         sql = script.split("<<'SQL'\n",1)[1].split("\nSQL",1)[0]
+        # Production still has the retired scraper role with its old login and grants. Provisioning must disable it.
+        admin.execute(pgsql.SQL("CREATE ROLE jobapp_scraper LOGIN PASSWORD {}").format(pgsql.Literal(password)))
+        admin.execute("GRANT INSERT ON audit_logs TO jobapp_scraper")
         command(["docker","exec","-i",name,"psql","-X","-q","-v","ON_ERROR_STOP=1","-U","postgres"], input=sql)
+        assert admin.execute("SELECT rolcanlogin FROM pg_roles WHERE rolname='jobapp_scraper'").fetchone() == (False,)
+        assert admin.execute("SELECT has_table_privilege('jobapp_scraper','audit_logs','INSERT')").fetchone() == (False,)
         admin.close()
         with psycopg.connect(host=host, port=port, user="jobapp_runtime", password=password, dbname="postgres", autocommit=True) as runtime:
             assert runtime.execute("SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname=current_user").fetchone() == (False,)
@@ -60,21 +65,18 @@ def main():
                     pass
                 else:
                     raise AssertionError("Runtime privilege exceeded")
-        with psycopg.connect(host=host, port=port, user="jobapp_scraper", password=password, dbname="postgres", autocommit=True) as scraper:
-            for table in ("users", "resumes", "email_deliveries", "sessions", "password_reset_tokens"):
-                try:
-                    scraper.execute(f"SELECT * FROM {table}")  # Fixed test-only table allowlist.
-                except psycopg.errors.InsufficientPrivilege:
-                    pass
-                else:
-                    raise AssertionError("Scraper accessed private data")
-            scraper.execute("INSERT INTO audit_logs(event_type,outcome) VALUES ('scraping.test','SUCCESS') RETURNING id,created_at").fetchone()
+        try:
+            psycopg.connect(host=host, port=port, user="jobapp_scraper", password=password, dbname="postgres")
+        except psycopg.OperationalError:
+            pass
+        else:
+            raise AssertionError("The retired scraper role can still sign in")
         with psycopg.connect(host=host,port=port,user="jobapp_worker",password=password,dbname="postgres",autocommit=True) as worker:
             for table in ("users","sessions","password_reset_tokens","email_change_tokens"):
                 try:worker.execute(f"SELECT * FROM {table}")
                 except psycopg.errors.InsufficientPrivilege:pass
                 else:raise AssertionError("Private worker accessed authentication data")
-        print("PASS restricted roles: no DDL, no audit tampering, scraper cannot read private tables")
+        print("PASS restricted roles: no DDL, no audit tampering, retired scraper role cannot sign in")
 
         os.environ.update(test_env)
         sys.path.insert(0,str(ROOT/"backend"))

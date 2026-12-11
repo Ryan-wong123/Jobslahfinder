@@ -12,16 +12,13 @@ x-logging: &default-logging
     max-file: "5"
 
 # Explicit lists keep database-admin, backup, cloud, and certificate credentials
-# out of application processes. The scraper never receives authentication keys.
+# out of application processes. The worker and scheduler never receive authentication keys.
 x-public-environment: &public-environment
   APP_ENV: production
   DEBUG: "false"
   FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:?FRONTEND_BASE_URL is required}
   REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
   UPLOAD_DIR: /var/lib/jobapp/uploads
-  ALLOWED_JOB_SOURCE_DOMAINS: ${ALLOWED_JOB_SOURCE_DOMAINS:?source domains are required}
-  SCRAPING_REQUEST_TIMEOUT_SECONDS: ${SCRAPING_REQUEST_TIMEOUT_SECONDS:-120}
-  SCRAPING_MAX_RETRIES: ${SCRAPING_MAX_RETRIES:-0}
 
 x-private-environment: &private-environment
   <<: *public-environment
@@ -159,7 +156,7 @@ services:
     environment: !override
       <<: *public-environment
       SERVICE_ROLE: beat
-      DATABASE_URL: ${SCRAPER_DATABASE_URL:?SCRAPER_DATABASE_URL is required}
+      DATABASE_URL: ${WORKER_DATABASE_URL:?WORKER_DATABASE_URL is required}
       RESUME_EXTRACTION_PROVIDER: local
       COVER_LETTER_GENERATION_PROVIDER: local
     healthcheck:
@@ -174,35 +171,6 @@ services:
           cpus: "1.0"
           pids: 128
           memory: 256m
-
-  scraper:
-    read_only: true
-    tmpfs: ["/tmp:size=128m,mode=1777", "/home/appuser:size=128m,mode=0700,uid=1000,gid=1000"]
-    init: true
-    networks: !override [data, scrape]
-    env_file: !reset []
-    logging: *default-logging
-    environment: !override
-      <<: *public-environment
-      SERVICE_ROLE: scraper
-      SCRAPER_PROXY_URL: http://scraper-proxy:3128
-      HTTPS_PROXY: http://scraper-proxy:3128
-      HTTP_PROXY: http://scraper-proxy:3128
-      NO_PROXY: postgres,redis,localhost,127.0.0.1
-      DATABASE_URL: ${SCRAPER_DATABASE_URL:?SCRAPER_DATABASE_URL is required}
-      RESUME_EXTRACTION_PROVIDER: local
-      COVER_LETTER_GENERATION_PROVIDER: local
-    shm_size: 256m
-    healthcheck:
-      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME -t 10"]
-      interval: 60s
-      timeout: 20s
-      retries: 3
-    mem_limit: 1536m
-    cpus: 1.5
-    pids_limit: 256
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true", "seccomp=./infra/security/chromium-seccomp.json"]
 
   frontend:
     read_only: true
@@ -237,22 +205,6 @@ services:
           pids: 128
           memory: 192m
 
-  scraper-proxy:
-    image: ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a176e1cc0ba29e3bbe029
-    restart: unless-stopped
-    entrypoint: ["squid", "-N", "-f", "/etc/squid/squid.conf"]
-    user: "13:13"
-    read_only: true
-    tmpfs: [/tmp, /var/log/squid, /var/spool/squid, /run]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    pids_limit: 32
-    mem_limit: 128m
-    cpus: 0.5
-    networks: [scrape, outbound]
-    volumes: ["./infra/squid/squid.conf:/etc/squid/squid.conf:ro"]
-    logging: *default-logging
-
   # One-shot tool container for certificate issuance/renewal (never runs by default).
   certbot:
     image: certbot/certbot@sha256:bc93cb710b413e6b456d622f9b0133b3e109c0a78c2ed9976af43d209b0a1805
@@ -278,5 +230,3 @@ networks:
         - subnet: 172.29.0.0/24
   outbound: {}
   edge: {}
-  scrape:
-    internal: true

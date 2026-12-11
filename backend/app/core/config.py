@@ -39,7 +39,7 @@ def validate_hostname(value: str, *, field_name: str) -> str:
 
 
 class Settings(BaseSettings):
-    service_role: Literal["api", "worker", "scraper", "beat"] = Field(default="api", validation_alias="SERVICE_ROLE")
+    service_role: Literal["api", "worker", "beat"] = Field(default="api", validation_alias="SERVICE_ROLE")
     app_name: str = "Secure Job Platform API"
     app_env: Literal["development", "test", "production"] = Field(default="development", validation_alias="APP_ENV")
     debug: bool = Field(default=False, validation_alias="DEBUG")
@@ -117,13 +117,6 @@ class Settings(BaseSettings):
     check_in_rate_limit_per_day: int = Field(default=10, validation_alias="CHECK_IN_RATE_LIMIT_PER_DAY")
     list_rate_limit_per_minute: int = Field(default=120, validation_alias="LIST_RATE_LIMIT_PER_MINUTE")
     reminder_interval_minutes: int = Field(default=15, validation_alias="REMINDER_INTERVAL_MINUTES")
-    allowed_job_source_domains: str = Field(
-        default="", validation_alias="ALLOWED_JOB_SOURCE_DOMAINS"
-    )
-    scraping_request_timeout_seconds: int = Field(
-        default=15, validation_alias="SCRAPING_REQUEST_TIMEOUT_SECONDS"
-    )
-    scraping_max_retries: int = Field(default=2, validation_alias="SCRAPING_MAX_RETRIES")
     celery_queue_max_length: int = Field(default=1000, validation_alias="CELERY_QUEUE_MAX_LENGTH")
     celery_result_expires_seconds: int = Field(default=3600, validation_alias="CELERY_RESULT_EXPIRES_SECONDS")
 
@@ -137,7 +130,7 @@ class Settings(BaseSettings):
     @model_validator(mode="before")
     @classmethod
     def isolated_service_credentials(cls, values):
-        if isinstance(values, dict) and values.get("SERVICE_ROLE", values.get("service_role")) in {"worker", "scraper", "beat"}:
+        if isinstance(values, dict) and values.get("SERVICE_ROLE", values.get("service_role")) in {"worker", "beat"}:
             # These processes cannot authenticate users or decrypt account mail.
             # Bootstrap imports still construct Settings; give them independent,
             # ephemeral keys rather than the API's signing/encryption material.
@@ -145,12 +138,6 @@ class Settings(BaseSettings):
             values["SESSION_SECRET"] = secrets.token_urlsafe(48)
             values["PASSWORD_RESET_SECRET"] = secrets.token_urlsafe(48)
         return values
-
-    @field_validator("allowed_job_source_domains")
-    @classmethod
-    def normalize_allowed_domains(cls, value: str) -> str:
-        domains = [validate_hostname(item, field_name="ALLOWED_JOB_SOURCE_DOMAINS") for item in value.split(",") if item.strip()]
-        return ",".join(dict.fromkeys(domains))
 
     @field_validator("database_url")
     @classmethod
@@ -211,12 +198,8 @@ class Settings(BaseSettings):
     def validate_secure_production_settings(self) -> "Settings":
         if self.session_expire_minutes < 15 or self.session_expire_minutes > 24 * 60:
             raise ValueError("SESSION_EXPIRE_MINUTES must be between 15 and 1440.")
-        if self.scraping_request_timeout_seconds < 1 or self.scraping_request_timeout_seconds > 120:
-            raise ValueError("SCRAPING_REQUEST_TIMEOUT_SECONDS must be between 1 and 120.")
         if self.admin_session_max_age_minutes < 5 or self.admin_session_max_age_minutes > 24 * 60:
             raise ValueError("ADMIN_SESSION_MAX_AGE_MINUTES must be between 5 and 1440.")
-        if self.scraping_max_retries < 0 or self.scraping_max_retries > 5:
-            raise ValueError("SCRAPING_MAX_RETRIES must be between 0 and 5.")
         if self.celery_queue_max_length < 10 or self.celery_queue_max_length > 100000:
             raise ValueError("CELERY_QUEUE_MAX_LENGTH must be between 10 and 100000.")
         if self.celery_result_expires_seconds < 60 or self.celery_result_expires_seconds > 86400:
@@ -327,12 +310,6 @@ class Settings(BaseSettings):
     @property
     def secure_cookies(self) -> bool:
         return self.app_env.lower() == "production"
-
-    @property
-    def allowed_job_source_domain_list(self) -> list[str]:
-        if not self.allowed_job_source_domains:
-            return []
-        return [item for item in self.allowed_job_source_domains.split(",") if item]
 
 
 @lru_cache

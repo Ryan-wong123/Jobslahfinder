@@ -20,7 +20,7 @@ COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
 PROJECT="${COMPOSE_PROJECT_NAME:-$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')}"
 # Take a recovery point before touching the current database or protected files.
 bash infra/scripts/backup-prod.sh
-$COMPOSE stop backend worker scraper beat
+$COMPOSE stop backend worker beat
 $COMPOSE exec -T postgres pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   --clean --if-exists --single-transaction --exit-on-error < "$TEMP/postgres.dump"
 for volume in resume_storage risk_engine_data; do

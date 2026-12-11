@@ -15,7 +15,6 @@ os.environ.update({
     "RISK_ENGINE_DATA_DIR": str(root / ".tmp/test-risk"),
     "RESUME_EXTRACTION_PROVIDER": "local", "COVER_LETTER_GENERATION_PROVIDER": "local",
     "FRONTEND_BASE_URL": "http://testserver",
-    "ALLOWED_JOB_SOURCE_DOMAINS": "www.mycareersfuture.gov.sg,www.jobslah.com",
 })
 os.chdir(root / "backend")
 sys.path.insert(0, str(root / "backend"))

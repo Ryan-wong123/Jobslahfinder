@@ -19,7 +19,7 @@ check "Backend config validates (no placeholder secrets)" \
   'docker compose run --rm --no-deps backend python -c "from app.core.config import get_settings; get_settings()"'
 check "All compose services running" '[ -z "$(docker compose ps --format "{{.Service}} {{.Status}}" | grep -viE "up|healthy|running" )" ]'
 check "No unhealthy containers" '! docker compose ps | grep -qi unhealthy'
-for service in backend worker scraper beat frontend nginx redis postgres scraper-proxy; do
+for service in backend worker beat frontend nginx redis postgres; do
   check "$service container exists" '[ -n "$(docker compose ps -q "$service")" ]'
 done
 check "HTTP redirects to HTTPS (301)" '[ "$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://$DOMAIN/)" = "301" ]'

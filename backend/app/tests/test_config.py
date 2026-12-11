@@ -9,8 +9,6 @@ def test_config_loads_from_environment() -> None:
 
     assert settings.app_env == "test"
     assert settings.database_url.startswith("postgresql+psycopg://")
-    assert "www.mycareersfuture.gov.sg" in settings.allowed_job_source_domains
-    assert "www.jobslah.com" in settings.allowed_job_source_domains
     assert settings.debug is False
 
 
@@ -21,7 +19,6 @@ def base_settings_kwargs() -> dict[str, object]:
         "SESSION_SECRET": "s" * 32,
         "PASSWORD_RESET_SECRET": "r" * 32,
         "UPLOAD_DIR": "/tmp/jobapp-test-uploads",
-        "ALLOWED_JOB_SOURCE_DOMAINS": "www.jobslah.com,www.mycareersfuture.gov.sg",
         "FRONTEND_BASE_URL": "http://localhost:8080",
         "SESSION_EXPIRE_MINUTES": 480,
     }
@@ -35,7 +32,6 @@ def base_settings_kwargs() -> dict[str, object]:
         ("FRONTEND_BASE_URL", "https://user:pass@example.com"),
         ("SESSION_COOKIE_NAME", "bad cookie"),
         ("SESSION_EXPIRE_MINUTES", 5),
-        ("ALLOWED_JOB_SOURCE_DOMAINS", "https://www.jobslah.com/path"),
         ("SMTP_HOST", "smtp.example.com:587"),
         ("SMTP_FROM_EMAIL", "not-an-email"),
     ],

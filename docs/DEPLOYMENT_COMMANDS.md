@@ -10,7 +10,7 @@ Merge or push to `main`. To deploy the current `main` on demand, open **Actions*
 select **CI/CD**, and choose **Run workflow** on `main`. Rerunning failed jobs
 uses the original commit.
 
-GitHub Actions builds, scans, and publishes the backend, scraper, and frontend
+GitHub Actions builds, scans, and publishes the backend and frontend
 images to GHCR. The EC2 deploy user needs read access to pull the exact digests.
 The workflow assumes the AWS deploy role through OIDC and invokes
 `infra/scripts/ssm-deploy.sh`. The remote deploy script takes an encrypted backup,

@@ -73,7 +73,6 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-test-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=70 --cov-fail-under=70
@@ -123,7 +122,6 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-migration-check-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: alembic heads
@@ -137,7 +135,6 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-migration-check-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: alembic upgrade head
@@ -151,7 +148,6 @@ jobs:
           SESSION_SECRET: test_session_secret_value_at_least_32_chars
           PASSWORD_RESET_SECRET: test_reset_secret_value_at_least_32_chars
           UPLOAD_DIR: /tmp/jobapp-migration-check-uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
           RESUME_EXTRACTION_PROVIDER: local
           COVER_LETTER_GENERATION_PROVIDER: local
         run: alembic current
@@ -184,7 +180,7 @@ jobs:
         run: npm ci
 
       - name: Install Selenium
-        run: python -m pip install --require-hashes -r ../backend/requirements-scraper.lock
+        run: python -m pip install --require-hashes -r requirements-selenium.lock
 
       - name: Run frontend lint
         run: npm run lint
@@ -269,7 +265,7 @@ jobs:
       - name: Run Python dependency audit
         run: |
           pip-audit -r backend/requirements.lock --no-deps --disable-pip --strict
-          pip-audit -r backend/requirements-scraper.lock --no-deps --disable-pip --strict
+          pip-audit -r frontend/requirements-selenium.lock --no-deps --disable-pip --strict
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -300,7 +296,6 @@ jobs:
     outputs:
       backend_image: ${{ steps.publish.outputs.backend_image }}
       frontend_image: ${{ steps.publish.outputs.frontend_image }}
-      scraper_image: ${{ steps.publish.outputs.scraper_image }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -322,7 +317,6 @@ jobs:
           SESSION_SECRET: compose_config_session_secret_at_least_32_chars
           PASSWORD_RESET_SECRET: compose_config_reset_secret_at_least_32_chars
           UPLOAD_DIR: /var/lib/jobapp/uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
 
       - name: Validate production compose profile
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config > /dev/null
@@ -349,7 +343,7 @@ jobs:
         run: for f in infra/scripts/*.sh; do bash -n "$f"; done
 
       - name: Build application images
-        run: docker compose build backend frontend worker beat scraper
+        run: docker compose build backend frontend worker beat
         env:
           POSTGRES_DB: jobapp
           POSTGRES_USER: jobapp
@@ -359,7 +353,6 @@ jobs:
           SESSION_SECRET: compose_build_session_secret_at_least_32_chars
           PASSWORD_RESET_SECRET: compose_build_reset_secret_at_least_32_chars
           UPLOAD_DIR: /var/lib/jobapp/uploads
-          ALLOWED_JOB_SOURCE_DOMAINS: www.mycareersfuture.gov.sg,www.jobslah.com
 
 
       - name: Set up Python for infrastructure verification
@@ -406,17 +399,6 @@ jobs:
           exit-code: "1"
           ignore-unfixed: true
 
-      - name: Scan built scraper image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
-        with:
-          scan-type: image
-          timeout: 15m
-          image-ref: jobslahfinder-scraper:local
-          scanners: vuln
-          severity: HIGH,CRITICAL
-          exit-code: "1"
-          ignore-unfixed: true
-
       - name: Scan built frontend image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
@@ -442,7 +424,7 @@ jobs:
         shell: bash
         run: |
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
-          for role in backend scraper frontend; do
+          for role in backend frontend; do
             repository="$prefix/$role"
             tag="$repository:$GITHUB_SHA"
             docker tag "jobslahfinder-$role:local" "$tag"
@@ -500,6 +482,5 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
           AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
           BACKEND_IMAGE: ${{ needs.docker.outputs.backend_image }}
-          SCRAPER_IMAGE: ${{ needs.docker.outputs.scraper_image }}
           FRONTEND_IMAGE: ${{ needs.docker.outputs.frontend_image }}
         run: bash infra/scripts/ssm-deploy.sh
