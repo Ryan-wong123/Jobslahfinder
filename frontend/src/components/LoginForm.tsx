@@ -42,7 +42,7 @@ export function LoginForm() {
         router.push("/two-factor/setup");
         return;
       }
-      router.push("/board");
+      router.push("/"); // the home page sends each role to its own start page
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Invalid email or password.");

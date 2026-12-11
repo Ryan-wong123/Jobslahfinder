@@ -61,14 +61,14 @@ test("two-factor forms call expected endpoints without browser token storage", (
   assert.match(setupPanel, /apiFetch<\{ message: string \}>\("\/auth\/2fa\/confirm"/);
   assert.match(setupPanel, /QRCode\.toDataURL\(currentSetup\.provisioning_uri/);
   assert.match(setupPanel, /autoComplete="one-time-code"/);
-  assert.match(setupPanel, /router\.push\("\/board"\)/);
+  assert.match(setupPanel, /router\.push\("\/"\)/);
 
   assert.match(verifyPanel, /searchParams\.get\("challenge"\)/);
   assert.match(verifyPanel, /apiFetch<\{ message: string \}>\("\/auth\/2fa\/verify"/);
   assert.match(verifyPanel, /challenge_token: challenge/);
   assert.match(verifyPanel, /Missing verification challenge\. Sign in again\./);
   assert.match(verifyPanel, /autoComplete="one-time-code"/);
-  assert.match(verifyPanel, /router\.push\("\/board"\)/);
+  assert.match(verifyPanel, /router\.push\("\/"\)/);
 
   assert.doesNotMatch(twoFactorFiles, /localStorage|sessionStorage/);
 });

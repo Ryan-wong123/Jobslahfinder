@@ -62,10 +62,10 @@ test("duplicate warning offers the existing entry and an explicit confirm", () =
   assert.match(read("src", "lib", "applications.ts"), /status === 409/);
 });
 
-test("the board is the signed-in home and navigation links to it", () => {
-  assert.match(component("HomeHub"), /router\.replace\("\/board"\)/);
+test("the board is the job seeker's signed-in home, admins start on /admin, and navigation links to the board", () => {
+  assert.match(component("HomeHub"), /currentUser\.role === "ADMIN" \? "\/admin" : "\/board"/);
   for (const name of ["LoginForm", "TwoFactorVerifyPanel", "TwoFactorSetupPanel"]) {
-    assert.match(component(name), /router\.push\("\/board"\)/);
+    assert.match(component(name), /router\.push\("\/"\)/); // the home page then routes by role
   }
   assert.match(read("src", "app", "layout.tsx"), /<AppNav \/>/);
   assert.match(component("AppNav"), /href: "\/board"/);

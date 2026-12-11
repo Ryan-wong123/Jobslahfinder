@@ -14,10 +14,11 @@ const links = [
   { href: "/account", label: "Account" }
 ];
 
-/** Extra links for administrators only. The backend still enforces ADMIN on every admin route. */
+/** Administrators manage the platform and do not run a job search, so they only get these. The backend still enforces ADMIN on every admin route. */
 const adminLinks = [
   { href: "/admin", label: "Admin" },
-  { href: "/admin/guidance", label: "Guide content" }
+  { href: "/admin/guidance", label: "Guide content" },
+  { href: "/account", label: "Account" }
 ];
 
 /** Slim signed-in navigation. Renders nothing for visitors, so public and sign-in pages are unchanged. */
@@ -49,7 +50,7 @@ export function AppNav() {
   return (
     <nav aria-label="Main" className="border-b border-zinc-200 bg-white">
       <ul className="mx-auto flex max-w-6xl gap-1 px-6 py-2 text-sm">
-        {(isAdmin ? [...links, ...adminLinks] : links).map((link) => (
+        {(isAdmin ? adminLinks : links).map((link) => (
           <li key={link.href}>
             <Link className="rounded px-3 py-1.5 text-zinc-700 hover:bg-zinc-100" href={link.href}>
               {link.label}
