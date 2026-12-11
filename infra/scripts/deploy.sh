@@ -123,7 +123,11 @@ deploy_release() {
   # Only this disposable migration process receives administrator credentials.
   DATABASE_URL="$MIGRATION_DATABASE_URL" $COMPOSE run --rm -T --no-deps -e DATABASE_URL backend alembic upgrade head || return 1
   bash infra/scripts/provision-db-roles.sh || return 1
-  $COMPOSE up -d --no-build --wait --wait-timeout 240 --remove-orphans || return 1
+  # The user-facing services decide whether a release stands. The maintenance service (scheduled data jobs only) is
+  # started afterwards and only warned about, so a fault there can never take the site down or force a rollback.
+  $COMPOSE up -d --no-build --wait --wait-timeout 240 --remove-orphans postgres redis backend worker beat frontend nginx || return 1
+  $COMPOSE up -d --no-build --no-deps --wait --wait-timeout 180 maintenance \
+    || echo "WARNING: the maintenance service is not healthy; scheduled reminders, nudges and retention are paused." >&2
   if [ "$PREDEPLOY_BACKUP_TAKEN" = 0 ]; then
     sudo -n bash infra/scripts/backup-prod.sh "$BACKEND_IMAGE" || return 1
   fi
@@ -156,7 +160,9 @@ fi
 echo "Deployment failed. Additive migrations and current infrastructure configuration are retained." >&2
 if [ -s .releases/previous.env ]; then
   set -a; . .releases/previous.env; set +a
-  if $COMPOSE up -d --no-deps --no-build --pull never --wait --wait-timeout 240 backend worker maintenance beat frontend; then
+  # A previous image cannot run the maintenance service, so it is never part of a rollback.
+  $COMPOSE stop maintenance || true
+  if $COMPOSE up -d --no-deps --no-build --pull never --wait --wait-timeout 240 backend worker beat frontend; then
     cp .releases/previous.env .release.env
     persist_image_refs
   else
