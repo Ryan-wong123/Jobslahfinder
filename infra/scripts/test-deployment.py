@@ -9,9 +9,9 @@ IMAGE="ghcr.io/review/backend@sha256:"
 
 
 def main():
-    SUCCESS_MODES = {"success", "low-disk-recovers", "prune-keeps-two"}
+    SUCCESS_MODES = {"success", "low-disk-recovers", "prune-keeps-two", "maintenance-unhealthy"}
     for mode in ("success", "legacy-failure", "compatible-failure", "rollback-failure",
-                 "low-disk", "low-disk-recovers", "prune-keeps-two"):
+                 "low-disk", "low-disk-recovers", "prune-keeps-two", "maintenance-unhealthy"):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             scripts=root/"infra/scripts"
@@ -39,7 +39,8 @@ esac
 if [ "$1" = rmi ]; then [ "$FIXTURE_MODE" != low-disk-recovers ] || echo 10000000 > "$FIXTURE/free_kb"; exit 0; fi
 case "$*" in
  *'--pull never'*) [ "$FIXTURE_MODE" != rollback-failure ]; exit $? ;;
- *'up -d --no-build --wait'*) case "$FIXTURE_MODE" in success|low-disk-recovers|prune-keeps-two) exit 0 ;; *) exit 1 ;; esac ;;
+ *'--no-deps --wait'*maintenance*) [ "$FIXTURE_MODE" != maintenance-unhealthy ]; exit $? ;;
+ *'up -d --no-build --wait'*) case "$FIXTURE_MODE" in success|low-disk-recovers|prune-keeps-two|maintenance-unhealthy) exit 0 ;; *) exit 1 ;; esac ;;
 esac
 exit 0
 """)
@@ -65,6 +66,10 @@ exit 0
                 if mode=="prune-keeps-two":
                     # the new release (aaaa) and the one it replaced (bbbb) are kept; every other image goes
                     assert sorted(set(removed))==["sha256:id-old1","sha256:id-old2"],removed
+                if mode=="maintenance-unhealthy":
+                    # A sick maintenance service only produces a warning: the release stands and nothing is rolled back.
+                    assert "maintenance service is not healthy" in process.stderr
+                    assert "stop backend" not in events and "--pull never" not in events
                 assert "sha256:id-aaaa" not in removed  # the release just deployed is never removed
                 assert "Low disk space" not in process.stderr or mode=="low-disk-recovers"
                 assert "ROLE_CONTRACT=security-v1"in(root/".release.env").read_text()

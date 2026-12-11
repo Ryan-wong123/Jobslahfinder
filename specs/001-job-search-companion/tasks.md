@@ -716,6 +716,20 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
 - **Not run here (CI/production only):** `test-database-security.py` (needs Docker), building and starting the new container,
   the live deploy. `docs/deploymentarchitecture.md` is hand-maintained and was not touched; it needs a `maintenance` row.
 
+## Incident: deploys of the maintenance service took the site down (2026-12-11)
+
+- **What happened:** the deploys of PR #124 and #125 failed with "container jobslahfinder-maintenance-1 is unhealthy". The
+  rollback then also failed (an old image cannot run the new `maintenance` service role), so `deploy.sh` stopped backend,
+  worker, maintenance and beat "for recovery". With the API stopped, nobody, admins included, could sign in.
+- **Likely cause of the unhealthy container (not proven, no container logs were available):** the new service had a 256 MiB limit,
+  prefork concurrency 1 and a health check that starts a second Python process. Measured locally: worker about 100 MiB plus a
+  prefork child plus a 61 MiB ping process is over 256 MiB, so the kernel would kill it.
+- **Fix:** the maintenance service now uses `--pool=solo`, a 512 MiB limit and a longer health-check start period. More
+  important, a fault in it can no longer cause an outage: `deploy.sh` starts it after the user-facing services and only warns,
+  `verify-deploy.sh` reports it as a warning, and a rollback never includes it (it is stopped first). `test-deployment.py`
+  has a new `maintenance-unhealthy` mode that asserts the release stands and nothing is rolled back.
+- **Recovery:** after this merges, the next deploy brings backend, worker, beat and frontend back up.
+
 ## Remove placeholder user rows after retention (owner decision, 2026-12-11)
 
 - `purge_expired_tombstones` in `services/audit_retention.py`, run by the daily `purge_deleted_account_audit_rows` task right

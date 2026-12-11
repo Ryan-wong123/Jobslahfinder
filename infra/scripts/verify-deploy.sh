@@ -18,8 +18,8 @@ check ".env permissions are 600" '[ "$(stat -c %a .env)" = "600" ]'
 check "Backend config validates (no placeholder secrets)" \
   'docker compose run --rm --no-deps backend python -c "from app.core.config import get_settings; get_settings()"'
 check "All compose services running" '[ -z "$(docker compose ps --format "{{.Service}} {{.Status}}" | grep -viE "up|healthy|running" )" ]'
-check "No unhealthy containers" '! docker compose ps | grep -qi unhealthy'
-for service in backend worker maintenance beat frontend nginx redis postgres; do
+check "No unhealthy containers (maintenance is checked separately)" '! docker compose ps | grep -v maintenance | grep -qi unhealthy'
+for service in backend worker beat frontend nginx redis postgres; do
   check "$service container exists" '[ -n "$(docker compose ps -q "$service")" ]'
 done
 check "HTTP redirects to HTTPS (301)" '[ "$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://$DOMAIN/)" = "301" ]'
@@ -43,6 +43,13 @@ for port in 5432 6379 8000; do
 done
 check "Backup directory is private (700)" '[ "$(stat -c %a /var/backups/jobapp 2>/dev/null)" = "700" ]'
 check "Cron jobs installed" 'sudo -n crontab -l | grep -q backup-prod.sh && sudo -n crontab -l | grep -q renew-certs.sh && sudo -n crontab -l | grep -q monitor.sh'
+
+# The maintenance service runs the scheduled data jobs. A fault there pauses them but must not fail the release.
+if [ "$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$(docker compose ps -q maintenance)" 2>/dev/null)" = "running healthy" ]; then
+  ok "maintenance service healthy"
+else
+  echo "WARN  maintenance service is not healthy: reminders, nudges, inactivity deletion and audit retention are paused"
+fi
 
 echo; echo "Result: $PASS passed, $FAILN failed"
 echo "Also test from ANOTHER machine: nmap -Pn -p 22,80,443,5432,6379,8000 $PUBLIC_IP"
