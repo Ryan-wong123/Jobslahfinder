@@ -742,3 +742,9 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   whole cause. `deploy.sh` now prints the container's state (exit code, OOM flag, restarts), its last health-check results
   and its last 40 log lines (connection strings masked) whenever maintenance is not healthy, so the cause is visible in the
   deploy output. Open until that output is read and the real cause is fixed.
+
+- **Root cause found (2026-12-11, from the deploy diagnostics):** the maintenance worker died at start-up with Redis
+  `NoPermissionError`. The Redis `broker` user may only touch keys matching `private*`, `celery*`, `_kombu*`, `unacked*` and
+  `*pidbox*` (`infra/redis/start.sh`), and the queue was named `maintenance`. The queue is now `private-maintenance`, which the
+  ACL already allows, so Redis needs no change. `test_maintenance_routing.py` now checks every queue name against the ACL
+  patterns in `start.sh`. The memory change in the previous fix was not the cause but is harmless.

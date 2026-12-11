@@ -1,4 +1,7 @@
 """The data-maintenance jobs run only in the `maintenance` service, never in the resume worker (research.md R-16)."""
+import fnmatch
+from pathlib import Path
+
 import pytest
 
 from app.core.config import Settings
@@ -15,7 +18,7 @@ MAINTENANCE_TASKS = {
 
 def test_beat_sends_user_data_jobs_to_the_maintenance_queue_only() -> None:
     schedule = celery_app.conf.beat_schedule
-    routed = {entry["task"] for entry in schedule.values() if entry.get("options", {}).get("queue") == "maintenance"}
+    routed = {entry["task"] for entry in schedule.values() if entry.get("options", {}).get("queue") == "private-maintenance"}
     assert routed == MAINTENANCE_TASKS
     # Mail delivery stays with the worker (it needs the SMTP credentials and only reads the outbox).
     assert schedule["deliver-account-mail"].get("options") is None
@@ -36,3 +39,17 @@ def test_maintenance_service_role_is_accepted_and_isolated_from_auth_keys() -> N
     assert first.service_role == "maintenance"
     # Like the worker and scheduler, it gets throwaway signing keys, never the API's.
     assert first.session_secret != second.session_secret
+
+
+def test_every_queue_name_is_allowed_by_the_redis_broker_acl() -> None:
+    """Production Redis lets the broker user touch only some key patterns; an unlisted queue name fails at start-up
+    with NoPermissionError (this took the maintenance service down on 2026-12-11)."""
+    start_script = Path(__file__).resolve().parents[3] / "infra/redis/start.sh"
+    broker_line = next(line for line in start_script.read_text().splitlines() if line.startswith("user broker "))
+    patterns = [token[1:] for token in broker_line.split() if token.startswith("~")]
+    assert patterns, "no key patterns found for the broker user"
+    queues = {celery_app.conf.task_default_queue}
+    queues |= {entry["options"]["queue"] for entry in celery_app.conf.beat_schedule.values() if entry.get("options")}
+    assert "private-maintenance" in queues
+    for queue in queues:
+        assert any(fnmatch.fnmatchcase(queue, pattern) for pattern in patterns), queue

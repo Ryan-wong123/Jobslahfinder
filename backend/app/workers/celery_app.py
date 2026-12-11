@@ -23,7 +23,7 @@ def configure_worker_logging(**kwargs):
     configure_logging(settings.app_env)
 
 # Tasks that read or erase user data run in their own service under their own database role, never in the resume worker.
-MAINTENANCE_QUEUE = {"queue": "maintenance"}
+MAINTENANCE_QUEUE = {"queue": "private-maintenance"}  # must match the Redis ACL key pattern ~private* (infra/redis/start.sh)
 
 celery_app = Celery(
     "secure_job_platform",

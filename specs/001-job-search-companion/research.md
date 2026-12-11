@@ -161,7 +161,7 @@ All Technical Context items were resolved from the existing repository and the u
 
 ## R-16 Which process runs the data-maintenance jobs
 
-Decision: a separate `maintenance` service (same image, `-Q maintenance`, concurrency 1, no outbound network, no resume
+Decision: a separate `maintenance` service (same image, `-Q private-maintenance`, solo pool, no outbound network, no resume
 parsing) running as database role `jobapp_maintenance`. Beat routes due reminders, weekly nudges, inactivity deletion and
 audit retention to that queue; the resume worker keeps its narrow role and refuses those tasks.
 Rationale: found on 2026-12-11 by running the tasks as the real restricted roles on PostgreSQL: all four failed under
