@@ -8,13 +8,15 @@ import {
   type AdminAuditLog,
   type AdminAuditLogListResponse,
   type AdminHealth,
-  type AdminUserDetail,
   type AdminUserListResponse,
   type User
 } from "@/lib/api";
 import { FormMessage } from "./FormControls";
 
 type UserActionState = Record<number, boolean>;
+const SUMMARY_USERS = 8;
+const SUMMARY_AUDIT = 10;
+const FULL_PAGE_SIZE = 50; // the API's maximum page size
 const auditEventOptions = [
   { value: "auth.2fa_setup", label: "2FA setup" },
   { value: "auth.2fa_verify", label: "2FA verification" },
@@ -36,7 +38,7 @@ function statusClass(status: string): string {
   if (status === "SUCCESS" || status === "ok") {
     return "border-teal-200 bg-teal-50 text-teal-800";
   }
-  if (status === "FAILED" || status === "FAILURE" || status === "DENIED") {
+  if (status === "FAILED" || status === "FAILURE" || status === "DENIED" || status === "unavailable") {
     return "border-red-200 bg-red-50 text-red-700";
   }
   return "border-zinc-200 bg-zinc-50 text-zinc-700";
@@ -209,7 +211,10 @@ export function AdminDashboardPanel() {
   const [health, setHealth] = useState<AdminHealth | null>(null);
   const [users, setUsers] = useState<AdminUserListResponse | null>(null);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLogListResponse | null>(null);
-  const [selectedUser, setSelectedUser] = useState<AdminUserDetail | null>(null);
+  const [usersFull, setUsersFull] = useState(false);
+  const [usersPage, setUsersPage] = useState(1);
+  const [auditFull, setAuditFull] = useState(false);
+  const [auditPage, setAuditPage] = useState(1);
   const [auditEventFilter, setAuditEventFilter] = useState("");
   const [auditOutcomeFilter, setAuditOutcomeFilter] = useState("");
   const [auditFromFilter, setAuditFromFilter] = useState("");
@@ -219,12 +224,66 @@ export function AdminDashboardPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function refreshAdminData() {
-    const data = await fetchAdminData();
-    setUser(data.currentUser);
-    setHealth(data.currentHealth);
-    setUsers(data.currentUsers);
-    setAuditLogs(data.currentAuditLogs);
+  async function loadUsers(full: boolean, page: number) {
+    const size = full ? FULL_PAGE_SIZE : SUMMARY_USERS;
+    setUsers(await apiFetch<AdminUserListResponse>(`/admin/users?page=${page}&page_size=${size}`));
+    setUsersFull(full);
+    setUsersPage(page);
+  }
+
+  /** Validates the audit filters and returns the query string for one page, or null (after showing why). */
+  function buildAuditQuery(page: number, full: boolean): string | null {
+    const eventFilter = auditEventFilter.trim();
+    if (eventFilter && !auditEventValues.has(eventFilter)) {
+      setError("Choose a valid audit event.");
+      return null;
+    }
+    if (auditOutcomeFilter && !["SUCCESS", "FAILURE", "DENIED"].includes(auditOutcomeFilter)) {
+      setError("Choose a valid audit outcome.");
+      return null;
+    }
+    if (auditFromFilter && Number.isNaN(new Date(auditFromFilter).getTime())) {
+      setError("Choose a valid start date.");
+      return null;
+    }
+    if (auditToFilter && Number.isNaN(new Date(auditToFilter).getTime())) {
+      setError("Choose a valid end date.");
+      return null;
+    }
+    if (auditFromFilter && auditToFilter && new Date(auditFromFilter) > new Date(auditToFilter)) {
+      setError("Start date must be before end date.");
+      return null;
+    }
+    const query = new URLSearchParams({ page: String(page), page_size: String(full ? FULL_PAGE_SIZE : SUMMARY_AUDIT) });
+    if (eventFilter) {
+      query.set("event_type", eventFilter);
+    }
+    if (auditOutcomeFilter) {
+      query.set("outcome", auditOutcomeFilter);
+    }
+    if (auditFromFilter) {
+      query.set("created_from", new Date(auditFromFilter).toISOString());
+    }
+    if (auditToFilter) {
+      query.set("created_to", new Date(auditToFilter).toISOString());
+    }
+    return query.toString();
+  }
+
+  async function loadAudit(full: boolean, page: number) {
+    setMessage(null);
+    setError(null);
+    const query = buildAuditQuery(page, full);
+    if (query === null) {
+      return;
+    }
+    try {
+      setAuditLogs(await apiFetch<AdminAuditLogListResponse>(`/admin/audit-logs?${query}`));
+      setAuditFull(full);
+      setAuditPage(page);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to load audit logs.");
+    }
   }
 
   useEffect(() => {
@@ -262,66 +321,13 @@ export function AdminDashboardPanel() {
         method: "PATCH",
         body: JSON.stringify({ is_active: isActive })
       });
-      await refreshAdminData();
+      await loadUsers(usersFull, usersPage);
+      await loadAudit(auditFull, auditPage);
       setMessage(`${target.email} ${isActive ? "activated" : "deactivated"}.`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to update user.");
     } finally {
       setUpdatingUser((current) => ({ ...current, [target.id]: false }));
-    }
-  }
-
-  async function loadUserDetail(target: User) {
-    setMessage(null);
-    setError(null);
-    try {
-      setSelectedUser(await apiFetch<AdminUserDetail>(`/admin/users/${target.id}`));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to load user details.");
-    }
-  }
-
-  async function applyAuditFilters() {
-    setMessage(null);
-    setError(null);
-    const eventFilter = auditEventFilter.trim();
-    if (eventFilter && !auditEventValues.has(eventFilter)) {
-      setError("Choose a valid audit event.");
-      return;
-    }
-    if (auditOutcomeFilter && !["SUCCESS", "FAILURE", "DENIED"].includes(auditOutcomeFilter)) {
-      setError("Choose a valid audit outcome.");
-      return;
-    }
-    if (auditFromFilter && Number.isNaN(new Date(auditFromFilter).getTime())) {
-      setError("Choose a valid start date.");
-      return;
-    }
-    if (auditToFilter && Number.isNaN(new Date(auditToFilter).getTime())) {
-      setError("Choose a valid end date.");
-      return;
-    }
-    if (auditFromFilter && auditToFilter && new Date(auditFromFilter) > new Date(auditToFilter)) {
-      setError("Start date must be before end date.");
-      return;
-    }
-    const query = new URLSearchParams({ page: "1", page_size: "10" });
-    if (eventFilter) {
-      query.set("event_type", eventFilter);
-    }
-    if (auditOutcomeFilter) {
-      query.set("outcome", auditOutcomeFilter);
-    }
-    if (auditFromFilter) {
-      query.set("created_from", new Date(auditFromFilter).toISOString());
-    }
-    if (auditToFilter) {
-      query.set("created_to", new Date(auditToFilter).toISOString());
-    }
-    try {
-      setAuditLogs(await apiFetch<AdminAuditLogListResponse>(`/admin/audit-logs?${query.toString()}`));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to filter audit logs.");
     }
   }
 
@@ -353,6 +359,9 @@ export function AdminDashboardPanel() {
             <Link className="rounded border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100" href="/admin/guidance">
               Guide topics
             </Link>
+            <Link className="rounded border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100" href="/account">
+              Account
+            </Link>
             <a className="rounded bg-zinc-950 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800" href="/risk-engine/admin/dashboard">
               Risk Engine
             </a>
@@ -361,10 +370,19 @@ export function AdminDashboardPanel() {
         <div className="mt-5 grid gap-3 md:grid-cols-3">
           <div className="rounded border border-zinc-200 p-4">
             <p className="text-xs uppercase text-zinc-500">Health</p>
-            <p className="mt-2">{health ? pill(health.status, health.status) : "Unknown"}</p>
-            <p className="mt-2 text-xs text-zinc-500">
-              DB {health?.database?.status ?? "unknown"} / Redis {health?.redis?.status ?? "unknown"} / Worker {health?.worker?.status ?? "unknown"}
-            </p>
+            <ul className="mt-3 space-y-2">
+              {[
+                ["API", health?.status],
+                ["Database", health?.database?.status],
+                ["Redis", health?.redis?.status],
+                ["Worker", health?.worker?.status]
+              ].map(([label, status]) => (
+                <li key={label} className="flex items-center justify-between gap-3 text-sm text-zinc-700">
+                  <span>{label}</span>
+                  {pill(status ?? "unknown", status ?? "unknown")}
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="rounded border border-zinc-200 p-4">
             <p className="text-xs uppercase text-zinc-500">Users</p>
@@ -411,18 +429,11 @@ export function AdminDashboardPanel() {
                       >
                         {item.is_active ? "Deactivate" : "Activate"}
                       </button>
-                      <button
-                        className="ml-2 rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900"
-                        onClick={() => loadUserDetail(item)}
-                        type="button"
-                      >
-                        Details
-                      </button>
                       <Link
                         className="ml-2 rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900"
                         href={`/admin/users/${item.id}`}
                       >
-                        Page
+                        Details
                       </Link>
                     </td>
                   </tr>
@@ -435,15 +446,15 @@ export function AdminDashboardPanel() {
             </tbody>
           </table>
         </div>
-        {selectedUser ? (
-          <div className="mt-4 rounded border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700">
-            <p className="font-medium text-zinc-950">{selectedUser.email}</p>
-            <p className="mt-1">Updated {formatDateTime(selectedUser.updated_at)}</p>
-            <p className="mt-1">
-              Resumes {selectedUser.resume_count}
-            </p>
-          </div>
-        ) : null}
+        <ListControls
+          full={usersFull}
+          page={usersPage}
+          pageSize={users?.page_size ?? SUMMARY_USERS}
+          shown={users?.items.length ?? 0}
+          total={users?.total ?? 0}
+          noun="users"
+          onChange={(full, page) => void loadUsers(full, page).catch((caught) => setError(caught instanceof Error ? caught.message : "Unable to load users."))}
+        />
       </section>
 
       <section className="rounded border border-zinc-200 bg-white p-6 shadow-sm">
@@ -454,7 +465,7 @@ export function AdminDashboardPanel() {
           </div>
           {auditLogs?.items.length ? (
             <span className="rounded border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs font-medium text-zinc-600">
-              Latest {auditLogs.items.length}
+              {auditFull ? `Page ${auditPage}` : `Latest ${auditLogs.items.length}`}
             </span>
           ) : null}
         </div>
@@ -505,7 +516,7 @@ export function AdminDashboardPanel() {
           </label>
           <button
             className="self-end rounded bg-zinc-950 px-5 py-2 text-sm font-medium text-white transition hover:bg-zinc-800"
-            onClick={applyAuditFilters}
+            onClick={() => void loadAudit(auditFull, 1)}
             type="button"
           >
             Filter
@@ -558,7 +569,67 @@ export function AdminDashboardPanel() {
             </tbody>
           </table>
         </div>
+        <ListControls
+          full={auditFull}
+          page={auditPage}
+          pageSize={auditLogs?.page_size ?? SUMMARY_AUDIT}
+          shown={auditLogs?.items.length ?? 0}
+          total={auditLogs?.total ?? 0}
+          noun="events"
+          onChange={(full, page) => void loadAudit(full, page)}
+        />
       </section>
+    </div>
+  );
+}
+
+/** "Show full list" button, and in full mode a pager. The summary view shows only the newest few rows. */
+function ListControls({
+  full,
+  page,
+  pageSize,
+  shown,
+  total,
+  noun,
+  onChange
+}: {
+  full: boolean;
+  page: number;
+  pageSize: number;
+  shown: number;
+  total: number;
+  noun: string;
+  onChange: (full: boolean, page: number) => void;
+}) {
+  const buttonClass =
+    "rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:text-zinc-400";
+  if (!full) {
+    if (total <= shown) {
+      return null;
+    }
+    return (
+      <div className="mt-4">
+        <button className={buttonClass} onClick={() => onChange(true, 1)} type="button">
+          Show full list ({total} {noun})
+        </button>
+      </div>
+    );
+  }
+  const pages = Math.max(1, Math.ceil(total / FULL_PAGE_SIZE));
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <button className={buttonClass} disabled={page <= 1} onClick={() => onChange(true, page - 1)} type="button">
+        Previous
+      </button>
+      <span className="text-sm text-zinc-600">
+        Page {page} of {pages} ({total} {noun})
+      </span>
+      <button className={buttonClass} disabled={page >= pages} onClick={() => onChange(true, page + 1)} type="button">
+        Next
+      </button>
+      <button className={buttonClass} onClick={() => onChange(false, 1)} type="button">
+        Show latest only
+      </button>
     </div>
   );
 }
