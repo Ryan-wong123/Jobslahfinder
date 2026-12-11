@@ -188,3 +188,11 @@ over page by page; after it they return `404`.
 Each group has tests for: success, validation failure (length, enum, malformed link), unauthenticated `401`,
 foreign-owner `404` with audit entry, rate limit `429` where listed, hostile text stored and returned verbatim as
 data (no execution, no HTML interpretation), and absence of sensitive values in audit details.
+
+## Admin account deletion
+
+`DELETE /admin/users/{user_id}` (ADMIN only) — 204. Runs the same erasure as self-service deletion (FR-029): all
+user-owned rows, resume files and tokens are removed, the user row is anonymised, sessions are revoked and the user's
+own audit rows are stripped of IP, user agent and details. Refused with 400 for the caller's own account and for any
+admin account; 404 for unknown or already-erased ids. Audited as `admin.user.delete` (actor = admin, target = user id,
+details `{strategy: soft_delete}`, no email).

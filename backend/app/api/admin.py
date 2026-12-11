@@ -28,6 +28,7 @@ from app.security.auth import require_admin
 from app.models.guidance import GuidanceItem
 from app.security.ownership import not_found
 from app.services import guidance as guidance_service
+from app.services.accounts import erase_account, is_deleted_account, strip_audit_trail
 from app.services.audit import SENSITIVE_DETAIL_KEYS, AuditEvent, create_audit_log
 from app.workers.celery_app import celery_app
 
@@ -228,6 +229,37 @@ def update_admin_user(
     db.commit()
     db.refresh(target)
     return target
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_admin_user(
+    user_id: PositiveId,
+    request: Request,
+    current_admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> None:
+    """Erase a job seeker's account and everything they own (FR-029), the same erasure as self-service deletion."""
+    target = db.scalar(select(User).where(User.id == user_id))
+    if target is None or is_deleted_account(target):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found.")
+    if target.id == current_admin.id or target.role == UserRole.ADMIN.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid admin update.")
+
+    erase_account(db, target)
+    create_audit_log(
+        db,
+        event_type="admin.user.delete",
+        outcome=AuditOutcome.SUCCESS,
+        request=request,
+        user_id=current_admin.id,
+        target_type="user",
+        target_id=target.id,
+        details={"strategy": "soft_delete"},
+    )
+    db.flush()
+    # Same transaction: remove personal detail from the deleted user's own audit rows.
+    strip_audit_trail(db, target.id, datetime.now(timezone.utc))
+    db.commit()
 
 
 @router.get("/audit-logs", response_model=AdminAuditLogListResponse)

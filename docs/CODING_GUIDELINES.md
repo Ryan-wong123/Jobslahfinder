@@ -932,7 +932,7 @@ Guidance:
 
 Admin:
 
-- `GET /admin/users`, `PATCH /admin/users/{user_id}`
+- `GET /admin/users`, `PATCH /admin/users/{user_id}`, `DELETE /admin/users/{user_id}` (erases a job seeker account and all its data; not for admins or yourself)
 - `GET|POST /admin/guidance`, `PATCH /admin/guidance/{id}`
 - `GET /admin/audit-logs`, `GET /admin/health`
 

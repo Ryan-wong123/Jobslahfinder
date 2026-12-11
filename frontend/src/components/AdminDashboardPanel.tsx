@@ -221,6 +221,7 @@ export function AdminDashboardPanel() {
   const [auditToFilter, setAuditToFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [updatingUser, setUpdatingUser] = useState<UserActionState>({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -311,6 +312,23 @@ export function AdminDashboardPanel() {
       active = false;
     };
   }, []);
+
+  async function deleteUser(target: User) {
+    setUpdatingUser((current) => ({ ...current, [target.id]: true }));
+    setMessage(null);
+    setError(null);
+    try {
+      await apiFetch<void>(`/admin/users/${target.id}`, { method: "DELETE" });
+      setConfirmDeleteId(null);
+      await loadUsers(usersFull, usersPage);
+      await loadAudit(auditFull, auditPage);
+      setMessage("Account deleted. All of that user's data was erased.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to delete user.");
+    } finally {
+      setUpdatingUser((current) => ({ ...current, [target.id]: false }));
+    }
+  }
 
   async function setUserActive(target: User, isActive: boolean) {
     setUpdatingUser((current) => ({ ...current, [target.id]: true }));
@@ -435,6 +453,36 @@ export function AdminDashboardPanel() {
                       >
                         Details
                       </Link>
+                      {item.role === "USER" && !item.email.endsWith("@deleted.invalid") ? (
+                        confirmDeleteId === item.id ? (
+                          <span className="ml-2 inline-flex items-center gap-2 text-sm text-red-800">
+                            Erase this account and all its data permanently?
+                            <button
+                              className="rounded bg-red-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                              disabled={Boolean(updatingUser[item.id])}
+                              onClick={() => deleteUser(item)}
+                              type="button"
+                            >
+                              Confirm delete
+                            </button>
+                            <button
+                              className="rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900"
+                              onClick={() => setConfirmDeleteId(null)}
+                              type="button"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            className="ml-2 rounded border border-red-300 px-3 py-2 text-sm font-medium text-red-800"
+                            onClick={() => setConfirmDeleteId(item.id)}
+                            type="button"
+                          >
+                            Delete account
+                          </button>
+                        )
+                      ) : null}
                     </td>
                   </tr>
                 ))

@@ -675,3 +675,9 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
 - **Kept on purpose:** the `JobRoleRoadmap` model and `job_role_roadmaps` table, plus their purge in `purge_user_data` and entry
   in the data export, because existing rows may hold user data that account deletion (FR-029) and export must still cover.
   Dropping the table is a separate destructive migration (0014, after 0013) awaiting an owner decision.
+
+## Admin delete user account (owner request, 2026-12-11)
+
+- `DELETE /admin/users/{user_id}` and a confirmed "Delete account" button on the admin users table. Reuses `erase_account`
+  and `strip_audit_trail`, so it removes exactly what self-service deletion removes. Admins and the caller cannot be
+  deleted. Tests in `test_admin_phase11.py`; contract and CODING_GUIDELINES updated.
