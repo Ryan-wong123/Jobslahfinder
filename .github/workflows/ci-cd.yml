@@ -343,7 +343,7 @@ jobs:
         run: for f in infra/scripts/*.sh; do bash -n "$f"; done
 
       - name: Build application images
-        run: docker compose build backend frontend worker beat
+        run: docker compose build backend frontend worker maintenance beat
         env:
           POSTGRES_DB: jobapp
           POSTGRES_USER: jobapp

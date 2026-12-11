@@ -8,6 +8,10 @@ from app.services.resumes import run_resume_extraction
 
 logger = logging.getLogger(__name__)
 
+# Scheduled data maintenance runs only in the `maintenance` service (its own database role); `api` is allowed so the
+# tasks stay callable from tests and the operator CLI.
+MAINTENANCE_ROLES = {"api", "maintenance"}
+
 
 @celery_app.task(name="app.workers.tasks.deliver_mail", ignore_result=True)
 def deliver_mail() -> None:
@@ -38,7 +42,7 @@ def extract_resume(resume_id: int) -> dict[str, int | str]:
 @celery_app.task(name="app.workers.tasks.send_due_reminders", ignore_result=True)
 def send_due_reminders() -> int:
     """Create due in-app follow-up reminders and queue opted-in emails (FR-004, FR-037); idempotent."""
-    if get_settings().service_role not in {"api", "worker"}:
+    if get_settings().service_role not in MAINTENANCE_ROLES:
         raise PermissionError("Task not permitted for this service")
     from app.services.applications import send_due_reminders as run
 
@@ -49,7 +53,7 @@ def send_due_reminders() -> int:
 @celery_app.task(name="app.workers.tasks.weekly_nudges", ignore_result=True)
 def weekly_nudges() -> int:
     """Monday 09:00 Singapore time: one supportive summary for users with nudges on (FR-017, FR-018); idempotent."""
-    if get_settings().service_role not in {"api", "worker"}:
+    if get_settings().service_role not in MAINTENANCE_ROLES:
         raise PermissionError("Task not permitted for this service")
     from app.services.routine import send_weekly_nudges
 
@@ -60,7 +64,7 @@ def weekly_nudges() -> int:
 @celery_app.task(name="app.workers.tasks.warn_and_delete_inactive_accounts", ignore_result=True)
 def warn_and_delete_inactive_accounts() -> dict[str, int]:
     """Daily: warn accounts inactive for 12 months, delete those still inactive 30 days after the warning (FR-038)."""
-    if get_settings().service_role not in {"api", "worker"}:
+    if get_settings().service_role not in MAINTENANCE_ROLES:
         raise PermissionError("Task not permitted for this service")
     from app.services.inactivity import warn_and_delete_inactive_accounts as run
 
@@ -71,7 +75,7 @@ def warn_and_delete_inactive_accounts() -> dict[str, int]:
 @celery_app.task(name="app.workers.tasks.purge_deleted_account_audit_rows", ignore_result=True)
 def purge_deleted_account_audit_rows() -> int:
     """Daily: remove audit rows about accounts deleted more than 12 months ago (FR-029)."""
-    if get_settings().service_role not in {"api", "worker"}:
+    if get_settings().service_role not in MAINTENANCE_ROLES:
         raise PermissionError("Task not permitted for this service")
     from app.services.audit_retention import purge_expired_audit_rows
 

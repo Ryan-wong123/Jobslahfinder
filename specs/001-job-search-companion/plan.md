@@ -149,4 +149,8 @@ has confirmed that migration 0012 left no stranded data (SC-006).
 
 ## Complexity Tracking
 
-No constitution violations; nothing to justify.
+No constitution violations. One addition beyond the original stack needs justifying (AGENTS.md A2):
+
+| Addition | Why it is needed | Simpler alternative rejected |
+|----------|------------------|------------------------------|
+| `maintenance` Celery service (same image, one process, 256 MiB cap) with database role `jobapp_maintenance` | Four scheduled jobs (due reminders, weekly nudges, inactivity deletion, audit retention) read or erase user data. The resume worker's role cannot (and should not) reach those tables, so on production they failed with permission errors. | Widening `jobapp_worker` would let the container that parses untrusted uploads and holds the AI and mail keys read and delete all user data. Running the jobs in the API container ties scheduled work to the web process and still needs an audit-retention grant. |

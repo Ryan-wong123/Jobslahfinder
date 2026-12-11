@@ -272,6 +272,7 @@ docker compose logs backend
 docker compose logs frontend
 docker compose logs worker
 docker compose logs beat
+docker compose logs maintenance
 ```
 
 ## Stop The Project
@@ -318,8 +319,8 @@ This creates an admin login for `admin@example.com`. The password is not generat
 Use this for changes under `backend/app/` that do not add dependencies or migrations.
 
 ```powershell
-docker compose build backend worker beat
-docker compose up -d backend worker beat nginx
+docker compose build backend worker maintenance beat
+docker compose up -d backend worker maintenance beat nginx
 docker compose logs --tail=80 backend
 ```
 
@@ -336,9 +337,9 @@ python -m pytest --cov=app --cov-fail-under=70
 Use this when SQLAlchemy models or Alembic migrations changed.
 
 ```powershell
-docker compose build backend worker beat
+docker compose build backend worker maintenance beat
 docker compose run --rm backend alembic upgrade head
-docker compose up -d backend worker beat nginx
+docker compose up -d backend worker maintenance beat nginx
 docker compose run --rm backend alembic current
 ```
 
@@ -380,8 +381,8 @@ docker compose up -d frontend nginx
 Use this when `backend/pyproject.toml` or `backend/Dockerfile` changed.
 
 ```powershell
-docker compose build backend worker beat
-docker compose up -d backend worker beat nginx
+docker compose build backend worker maintenance beat
+docker compose up -d backend worker maintenance beat nginx
 docker compose up -d --build backend worker beat frontend nginx
 ```
 

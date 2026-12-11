@@ -698,3 +698,20 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
 - **Still open (not verified, not changed):** the Celery worker role has no `DELETE` on `audit_logs` and no access to the
   user tables, so the daily inactivity-deletion and audit-retention tasks very likely fail the same way. Needs an owner
   decision on which role runs them.
+
+## Fix: scheduled data jobs failed under the worker role (2026-12-11)
+
+- **Diagnosis (PostgreSQL 16, real `provision-db-roles.sh`, tasks run as `jobapp_worker`):** `send_due_reminders`,
+  `weekly_nudges`, `warn_and_delete_inactive_accounts` and `purge_deleted_account_audit_rows` all failed with permission
+  denied; only `deliver_mail` worked. So reminders, nudges, inactivity deletion and audit retention had not been running
+  in production. See research.md R-16 and the plan's Complexity Tracking row.
+- **Change:** new `maintenance` service and `jobapp_maintenance` role; beat routes the four tasks to the `maintenance` queue;
+  tasks accept only `api`/`maintenance` service roles. `provision-db-roles.sh`, `configure-env.sh`, `.env.example`,
+  both compose files, `deploy.sh` (creates the credentials once on an existing server and lists the service for
+  start/stop/rollback), `verify-deploy.sh`, `monitor.sh`, `backup-prod.sh`, `restore-prod.sh` and CI image build updated.
+- **Evidence:** on local PostgreSQL the provisioning SQL ran twice without error; as `jobapp_maintenance` the four tasks
+  succeeded on seeded data (1 reminder created, 1 inactive account erased, 1 expired audit row purged); as the worker role
+  they now refuse with `PermissionError`. New `test_maintenance_routing.py`; `test-deployment.py` passes and checks the
+  credentials are created once. `docker compose config` validates for base and production files.
+- **Not run here (CI/production only):** `test-database-security.py` (needs Docker), building and starting the new container,
+  the live deploy. `docs/deploymentarchitecture.md` is hand-maintained and was not touched; it needs a `maintenance` row.

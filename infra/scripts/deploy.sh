@@ -14,6 +14,22 @@ RELEASE_FRONTEND_IMAGE="$FRONTEND_IMAGE"
 set -a; . ./.env; set +a
 : "${DOMAIN:?DOMAIN is required}"
 : "${MIGRATION_DATABASE_URL:?Run configure-env.sh before this release}"
+# The maintenance service (own database role) was added after the first releases. An existing .env has no credentials
+# for it, so create them once here; the values are random, stay in .env (mode 600) and are applied by the role script.
+if [ -z "${MAINTENANCE_DB_PASSWORD:-}" ]; then
+  MAINTENANCE_DB_PASSWORD="$(openssl rand -hex 32)"
+  sed -i '/^MAINTENANCE_DB_PASSWORD=/d;/^MAINTENANCE_DATABASE_URL=/d' .env
+  printf 'MAINTENANCE_DB_PASSWORD=%s\n' "$MAINTENANCE_DB_PASSWORD" >> .env
+  MAINTENANCE_DATABASE_URL=""
+fi
+if [ -z "${MAINTENANCE_DATABASE_URL:-}" ]; then
+  : "${POSTGRES_DB:?POSTGRES_DB is required}"
+  MAINTENANCE_DATABASE_URL="postgresql+psycopg://jobapp_maintenance:${MAINTENANCE_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}"
+  sed -i '/^MAINTENANCE_DATABASE_URL=/d' .env
+  printf 'MAINTENANCE_DATABASE_URL=%s\n' "$MAINTENANCE_DATABASE_URL" >> .env
+fi
+chmod 600 .env
+export MAINTENANCE_DB_PASSWORD MAINTENANCE_DATABASE_URL
 PREVIOUS_SHA="${PREVIOUS_SHA:-$(git rev-parse HEAD)}"
 COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
 # The named worker policy must be loaded before replacing any service.
@@ -140,15 +156,15 @@ fi
 echo "Deployment failed. Additive migrations and current infrastructure configuration are retained." >&2
 if [ -s .releases/previous.env ]; then
   set -a; . .releases/previous.env; set +a
-  if $COMPOSE up -d --no-deps --no-build --pull never --wait --wait-timeout 240 backend worker beat frontend; then
+  if $COMPOSE up -d --no-deps --no-build --pull never --wait --wait-timeout 240 backend worker maintenance beat frontend; then
     cp .releases/previous.env .release.env
     persist_image_refs
   else
-    $COMPOSE stop backend worker beat || true
+    $COMPOSE stop backend worker maintenance beat || true
     echo "Compatible-image rollback failed; application writers stopped for recovery." >&2
   fi
 else
-  $COMPOSE stop backend worker beat || true
+  $COMPOSE stop backend worker maintenance beat || true
   echo "No compatible security-v1 release exists. Application writers stopped; restore the protected pre-upgrade backup/configuration or roll forward." >&2
 fi
 exit 1
