@@ -23,6 +23,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO jobapp_ru
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO jobapp_runtime;
 REVOKE ALL ON audit_logs FROM jobapp_runtime;
 GRANT SELECT, INSERT ON audit_logs TO jobapp_runtime;
+-- Erasing an account removes personal detail from that user's audit rows (FR-029). Only these columns may change, so who
+-- did what (user_id, event_type, target, outcome, created_at) stays tamper-proof and rows can still not be deleted.
+GRANT UPDATE (ip_address, user_agent, details_json, subject_deleted_at) ON audit_logs TO jobapp_runtime;
 REVOKE ALL ON alembic_version FROM jobapp_runtime;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM jobapp_worker;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM jobapp_worker;
