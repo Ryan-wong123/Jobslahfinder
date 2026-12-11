@@ -25,7 +25,7 @@ export function TwoFactorVerifyPanel() {
           code: formData.get("code")
         })
       });
-      router.push("/board");
+      router.push("/");
       router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Invalid verification code.");

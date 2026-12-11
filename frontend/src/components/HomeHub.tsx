@@ -25,8 +25,8 @@ export function HomeHub() {
       .then((currentUser) => {
         if (active) {
           setUser(currentUser);
-          // The tracker board is the signed-in home (T026).
-          router.replace("/board");
+          // The tracker board is the signed-in home for job seekers (T026); administrators start on the admin dashboard.
+          router.replace(currentUser.role === "ADMIN" ? "/admin" : "/board");
         }
       })
       .catch(() => {

@@ -47,7 +47,7 @@ test("two-factor pages cover setup, confirmation, challenge verification, and sa
   assert.match(setupPanel, /QRCode\.toDataURL\(currentSetup\.provisioning_uri/);
   assert.match(setupPanel, /apiFetch<\{ message: string \}>\("\/auth\/2fa\/confirm", \{/);
   assert.match(setupPanel, /body: JSON\.stringify\(\{ code: formData\.get\("code"\) \}\)/);
-  assert.match(setupPanel, /router\.push\("\/board"\)/);
+  assert.match(setupPanel, /router\.push\("\/"\)/);
   assert.match(setupPanel, /autoComplete="one-time-code"/);
 
   assert.match(verifyPanel, /const challenge = searchParams\.get\("challenge"\)/);
@@ -56,7 +56,7 @@ test("two-factor pages cover setup, confirmation, challenge verification, and sa
   assert.match(verifyPanel, /code: formData\.get\("code"\)/);
   assert.match(verifyPanel, /Missing verification challenge\. Sign in again\./);
   assert.match(verifyPanel, /pending \|\| !challenge/);
-  assert.match(verifyPanel, /router\.push\("\/board"\)/);
+  assert.match(verifyPanel, /router\.push\("\/"\)/);
   assert.match(verifyPanel, /autoComplete="one-time-code"/);
 
   assert.doesNotMatch(`${setupPanel}\n${verifyPanel}`, /localStorage|sessionStorage|dangerouslySetInnerHTML/);
@@ -161,10 +161,12 @@ test("frontend security guardrails avoid unsafe HTML rendering and browser token
   assert.match(readProjectFile("src", "lib", "api.ts"), /cache: "no-store"/);
 });
 
-test("main navigation shows admin links only for the ADMIN role", () => {
+test("main navigation shows only Admin, Guide content and Account for the ADMIN role", () => {
   const nav = readComponent("AppNav");
   assert.match(nav, /user\.role === "ADMIN"/);
   assert.match(nav, /href: "\/admin"/);
   assert.match(nav, /href: "\/admin\/guidance"/);
-  assert.match(nav, /isAdmin \? \[\.\.\.links, \.\.\.adminLinks\] : links/);
+  assert.match(nav, /isAdmin \? adminLinks : links/);
+  const adminBlock = nav.slice(nav.indexOf("const adminLinks"), nav.indexOf("];", nav.indexOf("const adminLinks")));
+  assert.deepEqual([...adminBlock.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Admin", "Guide content", "Account"]);
 });
