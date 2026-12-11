@@ -119,7 +119,15 @@ test("admin dashboard flows call admin-only endpoints and include user managemen
   assert.match(adminPanel, /body: JSON\.stringify\(\{ is_active: isActive \}\)/);
   assert.match(adminPanel, /user\?\.role !== "ADMIN"/);
   assert.match(adminPanel, /Access denied\./);
-  assert.match(adminPanel, /\/admin\/audit-logs\?\$\{query\.toString\(\)\}/);
+  assert.match(adminPanel, /\/admin\/audit-logs\?\$\{query\}/);
+  assert.match(adminPanel, /\/admin\/users\?page=\$\{page\}&page_size=\$\{size\}/);
+  assert.match(adminPanel, /Show full list/);
+  assert.match(adminPanel, /Show latest only/);
+  assert.doesNotMatch(adminPanel, /loadUserDetail|selectedUser/);
+  assert.match(adminPanel, /href=\{`\/admin\/users\/\$\{item\.id\}`\}\s*>\s*Details/);
+  assert.match(adminPanel, /href="\/account"/);
+  assert.match(adminPanel, /href="\/admin\/guidance"/);
+  assert.match(adminPanel, /\["Database", health\?\.database\?\.status\]/);
   assert.match(adminPanel, /auditEventOptions/);
   assert.match(adminPanel, /Choose a valid audit event\./);
   assert.match(adminPanel, /Start date must be before end date\./);
@@ -161,12 +169,10 @@ test("frontend security guardrails avoid unsafe HTML rendering and browser token
   assert.match(readProjectFile("src", "lib", "api.ts"), /cache: "no-store"/);
 });
 
-test("main navigation shows only Admin, Guide content and Account for the ADMIN role", () => {
+test("main navigation is for job seekers only; administrators get their links on the admin dashboard", () => {
   const nav = readComponent("AppNav");
   assert.match(nav, /user\.role === "ADMIN"/);
-  assert.match(nav, /href: "\/admin"/);
-  assert.match(nav, /href: "\/admin\/guidance"/);
-  assert.match(nav, /isAdmin \? adminLinks : links/);
-  const adminBlock = nav.slice(nav.indexOf("const adminLinks"), nav.indexOf("];", nav.indexOf("const adminLinks")));
-  assert.deepEqual([...adminBlock.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Admin", "Guide content", "Account"]);
+  assert.match(nav, /if \(!signedIn \|\| isAdmin\) return null;/);
+  assert.doesNotMatch(nav, /\/admin/);
 });
+
