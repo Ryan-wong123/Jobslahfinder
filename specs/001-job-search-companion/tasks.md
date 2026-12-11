@@ -681,3 +681,20 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
 - `DELETE /admin/users/{user_id}` and a confirmed "Delete account" button on the admin users table. Reuses `erase_account`
   and `strip_audit_trail`, so it removes exactly what self-service deletion removes. Admins and the caller cannot be
   deleted. Tests in `test_admin_phase11.py`; contract and CODING_GUIDELINES updated.
+
+## Fix: account erasure failed under the restricted database role (2026-12-11)
+
+- **Diagnosis:** the runtime role `jobapp_runtime` has only `SELECT, INSERT` on `audit_logs` (deliberate, append-only). The
+  Phase 12 erasure (`strip_audit_trail`, used by self-service and admin deletion) runs an `UPDATE` on it, which Postgres
+  refused ("permission denied for table audit_logs"), so every deletion returned "Database operation failed" and rolled back.
+  The SQLite test suite has no roles, so it did not see this.
+- **Fix:** `provision-db-roles.sh` now also grants `UPDATE (ip_address, user_agent, details_json, subject_deleted_at)` on
+  `audit_logs` to the runtime role. Identity, event, target, outcome and time columns stay immutable and `DELETE` stays denied.
+  `infra/scripts/test-database-security.py` asserts both (the strip succeeds; `event_type`, `user_id`, `outcome`,
+  `created_at` updates and `DELETE` are refused). `deploy.sh` re-runs the provisioning script, so the grant applies on deploy.
+- **Evidence:** on a local PostgreSQL 16 with the real provisioning SQL, the admin delete endpoint run as `jobapp_runtime`
+  returned 500 before the grant and 204 after (account anonymised, applications gone, audit IP/user agent/details blanked,
+  `admin.user.delete` recorded); the five tamper statements were refused. The Docker-based security script was not run here.
+- **Still open (not verified, not changed):** the Celery worker role has no `DELETE` on `audit_logs` and no access to the
+  user tables, so the daily inactivity-deletion and audit-retention tasks very likely fail the same way. Needs an owner
+  decision on which role runs them.

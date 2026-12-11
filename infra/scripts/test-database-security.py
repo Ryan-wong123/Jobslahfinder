@@ -58,7 +58,13 @@ def main():
         admin.close()
         with psycopg.connect(host=host, port=port, user="jobapp_runtime", password=password, dbname="postgres", autocommit=True) as runtime:
             assert runtime.execute("SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname=current_user").fetchone() == (False,)
-            for sql_attempt in ("CREATE TABLE forbidden(id int)", "DELETE FROM audit_logs", "UPDATE audit_logs SET event_type='tampered'"):
+            # Account erasure may blank personal detail on audit rows, and nothing else on them.
+            runtime.execute("INSERT INTO audit_logs (user_id, event_type, outcome, ip_address, user_agent, details_json) "
+                "VALUES (987654, 'probe.row', 'SUCCESS', '203.0.113.9', 'probe-agent', '{\"k\": 1}')")
+            runtime.execute("UPDATE audit_logs SET ip_address=NULL, user_agent=NULL, details_json=NULL, subject_deleted_at=now() WHERE user_id=987654")
+            assert runtime.execute("SELECT ip_address, user_agent, details_json FROM audit_logs WHERE user_id=987654").fetchone() == (None, None, None)
+            for sql_attempt in ("CREATE TABLE forbidden(id int)", "DELETE FROM audit_logs", "UPDATE audit_logs SET event_type='tampered'",
+                                "UPDATE audit_logs SET user_id=1", "UPDATE audit_logs SET outcome='FAILURE'", "UPDATE audit_logs SET created_at=now()"):
                 try:
                     runtime.execute(sql_attempt)
                 except psycopg.errors.InsufficientPrivilege:
