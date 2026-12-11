@@ -154,7 +154,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [x] T055 Owner confirms Q-7 counts and a fresh backup exists (manual gate)
 - [x] T056 Remove routers and services: `api/jobs.py`, recommendation and saved-job parts of `api/activity.py`, scraping and job admin routes in `api/admin.py`, `services/jobs.py`, `services/scraping.py`, `services/recommendations.py`, `services/application_history.py`, `backend/app/scrapers/`, and their tests
 - [x] T057 Remove scraping tasks and beat entries from `backend/app/workers/tasks.py` and `celery_app.py`
-- [ ] T058 Write destructive migration `0013_companion_retire_aggregation.py` dropping retired tables and enums
+- [x] T058 Write destructive migration `0013_companion_retire_aggregation.py` dropping retired tables and enums
 - [x] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
 - [ ] T060 Remove the `scraper` worker and `scraper-proxy` services, Selenium and Chromium from Dockerfiles, `docker-compose.yml`, `docker-compose.prod.yml`, `infra/squid/`, deploy and CI scripts, `.env.example` entries (`ALLOWED_JOB_SOURCE_DOMAINS`, proxy settings) and dependency files
 - [ ] T061 Update `infra/scripts/deploy.sh` and `test-deployment.py` for the smaller service set; keep the image prune
@@ -557,6 +557,36 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   Six tests fail identically on unmodified `origin/main` on this machine (two timezone assertions in
   `test_application_reminders.py`, three resume-parser tests, one rate-limit test), so they are local environment issues, not regressions.
 - **Not run locally:** Bandit, Semgrep, Gitleaks, Trivy, pip-audit (not installed here); CI runs them on the pull request. Reopen T056/T057 if CI disagrees.
+
+## Implementation notes (Phase 10, PR B: destructive migration, branch `impl/phase10-b-retire-migration`)
+
+- **T058 ticked.** `backend/alembic/versions/0013_companion_retire_aggregation.py`, revision id `0013_retire_aggregation`
+  (the requested id `0013_companion_retire_aggregation` has 33 characters and `alembic_version.version_num` is varchar(32);
+  the migration test caught it), `down_revision = "0012b_companion_audit_retention"`. `alembic heads` shows one head.
+- **Drops** (foreign-key order, each `IF EXISTS`): `application_history`, `recommendations`, `saved_jobs`,
+  `cover_letters`, `scraping_runs`, `job_postings`, `job_sources`, plus the enum `scraping_run_status` and any `job_*`
+  enum in the schema. The real schema has no such enums (status columns use CHECK constraints), so that step is a guard.
+  Untouched: users, resumes, resume_extractions, `job_role_roadmaps`, audit_logs and every companion table.
+- **Safety check before any drop:** every saved job and cover letter must have its migrated application (matched on user and
+  `migrated_from_job_id`) and every cover letter its migrated draft; otherwise it raises with counts only and drops nothing.
+  Limit to know: a user who deleted a migrated application after 0012 makes that pair fail the check, and the operator
+  must decide. The 2026-12-11 rehearsal found 0 saved jobs and 0 cover letters in production, so it passes there.
+- **Downgrade** is a documented no-op; rollback means restoring the pre-deploy backup.
+- **Code removed with the tables:** models `job.py` and `activity.py`, the `User` relationships, `ScrapingRunStatus`, the old-table
+  deletes in `purge_user_data`, and the four old-table counts in the admin user detail response (`saved_job_count`,
+  `recommendation_count`, `cover_letter_count`, `application_history_count`; the admin frontend reads them until PR C).
+- **Deploy order matters:** `deploy.sh` runs `alembic upgrade head` and then `provision-db-roles.sh`. The script granted the
+  scraper role on `job_sources`, `job_postings` and `scraping_runs`; those grants are removed here, otherwise the deploy
+  would stop at the first GRANT on a dropped table. The scraper role itself stays for PR D.
+- **Tests:** new `test_migration_0013.py` (11 tests, PostgreSQL): drops exactly the retired tables and enums, per-user counts
+  unchanged for resumes, extractions, roadmaps, audit rows, applications, events and drafts, refusal when a saved job has no
+  application, a cover letter has no draft or no application, partial earlier run completes, drop step repeats safely,
+  downgrade is a no-op, models match the schema (no table drift), id length and parent. The 0012, 0012a and 0012b
+  migration tests still pass unchanged. `test_models.py` now asserts the retired tables are gone from the metadata.
+- **Verified locally** (PostgreSQL 16 in Docker): `alembic upgrade head` on an empty database ends at
+  `0013_retire_aggregation`; full backend suite 88% coverage, with the same six Windows-only failures as `origin/main`.
+  Not run locally: Bandit, Semgrep, Gitleaks, Trivy, pip-audit (CI runs them).
+- **Not changed:** `infra/scripts/q7-migration-check.sql` still reads the old tables; it is only for rehearsals before 0013.
 
 ## Implementation notes (Phase 10, PR C: frontend removal, branch `impl/phase10-c-frontend`)
 

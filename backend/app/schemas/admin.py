@@ -46,10 +46,6 @@ class AdminUserListResponse(BaseModel):
 class AdminUserDetailResponse(AdminUserResponse):
     updated_at: datetime
     resume_count: int = Field(ge=0)
-    saved_job_count: int = Field(ge=0)
-    recommendation_count: int = Field(ge=0)
-    cover_letter_count: int = Field(ge=0)
-    application_history_count: int = Field(ge=0)
 
     model_config = ConfigDict(extra="forbid", from_attributes=True)
 
