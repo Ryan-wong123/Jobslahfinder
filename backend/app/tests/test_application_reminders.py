@@ -187,11 +187,12 @@ def test_reminder_task_is_scheduled_on_the_configured_interval_and_runs_the_serv
     entry = celery_app.conf.beat_schedule["send-due-reminders"]
     assert entry["task"] == "app.workers.tasks.send_due_reminders"
     assert entry["schedule"] == get_settings().reminder_interval_minutes * 60.0 == 900.0
+    assert entry["options"] == {"queue": "maintenance"}
     assert "app.workers.tasks.send_due_reminders" in celery_app.tasks
 
     calls = []
     monkeypatch.setattr(tasks, "SessionLocal", lambda: companion_db)
     monkeypatch.setattr("app.services.applications.send_due_reminders", lambda db, settings: calls.append(1) or 0)
     monkeypatch.setattr(companion_db, "__exit__", lambda *a: None, raising=False)
-    monkeypatch.setattr(get_settings(), "service_role", "worker")
+    monkeypatch.setattr(get_settings(), "service_role", "maintenance")
     assert tasks.send_due_reminders() == 0 and calls == [1]
