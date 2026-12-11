@@ -41,11 +41,8 @@ except ModuleNotFoundError:
 FRONTEND_ROOT = Path(__file__).resolve().parents[1]
 APP_ROOT = FRONTEND_ROOT / "src" / "app"
 DEFAULT_DYNAMIC_SEGMENTS = {
-    "coverLetterId": "1",
-    "jobId": "1",
     "resumeId": "1",
-    "runId": "1",
-    "slug": "software-engineer",
+    "slug": "visa-basics",
     "userId": "1",
 }
 ERROR_TEXT = (

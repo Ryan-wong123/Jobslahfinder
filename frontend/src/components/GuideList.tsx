@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { request } from "@/lib/applications";
 import { GUIDE_NOTICE, type GuideTopic } from "@/lib/guidance";
 
-/** Published guide topics, with links on to the roadmaps and salary trends that were already available. */
+/** Published guide topics. */
 export function GuideList() {
   const [topics, setTopics] = useState<GuideTopic[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,10 +30,6 @@ export function GuideList() {
           </li>
         ))}
       </ul>
-      <p className="text-sm text-zinc-700">
-        Also see the <Link className="text-teal-800 underline" href="/roadmaps">career roadmaps</Link> and{" "}
-        <Link className="text-teal-800 underline" href="/salary-trends">salary trends</Link>.
-      </p>
     </div>
   );
 }

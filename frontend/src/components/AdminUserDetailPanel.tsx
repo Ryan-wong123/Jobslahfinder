@@ -83,9 +83,9 @@ export function AdminUserDetailPanel() {
           <dd className="mt-2 text-zinc-950">{formatDateTime(user.updated_at)}</dd>
         </div>
         <div className="rounded border border-zinc-200 p-4">
-          <dt className="text-xs uppercase text-zinc-500">Activity counts</dt>
+          <dt className="text-xs uppercase text-zinc-500">Resumes</dt>
           <dd className="mt-2 text-zinc-950">
-            {user.resume_count} resumes, {user.saved_job_count} saved, {user.cover_letter_count} drafts
+            {user.resume_count} resumes
           </dd>
         </div>
       </dl>

@@ -40,11 +40,6 @@ export type Profile = {
   updated_at: string;
 };
 
-export type JobSource = {
-  id: number;
-  source_name: "MyCareersFuture" | "JobsLah" | string;
-};
-
 export type AdminUserListResponse = {
   items: User[];
   page: number;
@@ -55,10 +50,6 @@ export type AdminUserListResponse = {
 export type AdminUserDetail = User & {
   updated_at: string;
   resume_count: number;
-  saved_job_count: number;
-  recommendation_count: number;
-  cover_letter_count: number;
-  application_history_count: number;
 };
 
 export type AdminHealth = {
@@ -69,23 +60,6 @@ export type AdminHealth = {
   database: { status: string } | null;
   redis: { status: string } | null;
   worker: { status: string } | null;
-};
-
-export type AdminJobSource = JobSource & {
-  base_url: string;
-  is_enabled: boolean;
-  created_at: string;
-  job_count: number;
-};
-
-export type ScrapingRun = {
-  id: number;
-  source_id: number;
-  started_at: string;
-  completed_at: string | null;
-  status: "PENDING" | "RUNNING" | "SUCCESS" | "FAILED" | string;
-  jobs_retrieved: number;
-  error_message: string | null;
 };
 
 export type AdminAuditLog = {
@@ -101,146 +75,6 @@ export type AdminAuditLog = {
 
 export type AdminAuditLogListResponse = {
   items: AdminAuditLog[];
-  page: number;
-  page_size: number;
-  total: number;
-};
-
-export type JobSummary = {
-  id: number;
-  title: string;
-  company: string;
-  location: string | null;
-  category: string | null;
-  salary_min: number | null;
-  salary_max: number | null;
-  salary_currency: string | null;
-  salary_period: string | null;
-  minimum_experience: string | null;
-  source: JobSource;
-  posting_date: string | null;
-  scraped_at: string;
-  is_active: boolean;
-  is_suspicious: boolean;
-  application_url_is_valid: boolean;
-};
-
-export type JobDetail = JobSummary & {
-  description: string | null;
-  job_url: string;
-  external_link_warning: string;
-};
-
-export type JobListResponse = {
-  items: JobSummary[];
-  page: number;
-  page_size: number;
-  total: number;
-};
-
-export type SalaryTrendPoint = {
-  period: string;
-  average_salary: number;
-  sample_count: number;
-};
-
-export type SalaryTrendResponse = {
-  role: string;
-  currency: string;
-  period: string;
-  points: SalaryTrendPoint[];
-  sample_size: number;
-};
-
-export type JobRoleSummary = {
-  slug: string;
-  name: string;
-  tagline: string;
-  category: string;
-  job_count: number;
-  typical_monthly_salary: number | null;
-};
-
-export type JobRoleListResponse = {
-  items: JobRoleSummary[];
-};
-
-export type JobRoleDetail = JobRoleSummary & {
-  overview: string;
-  tasks: string[];
-  how_to_become_intro: string;
-  how_to_become_steps: string[];
-  top_skills: string[];
-  salary_points: SalaryTrendPoint[];
-  latest_jobs: JobSummary[];
-};
-
-export type SavedJob = {
-  job: JobSummary;
-  saved_at: string;
-};
-
-export type SavedJobListResponse = {
-  items: SavedJob[];
-  page: number;
-  page_size: number;
-  total: number;
-};
-
-export type Recommendation = {
-  id: number;
-  job: JobSummary;
-  resume_id: number | null;
-  match_score: number;
-  rank: number | null;
-  rationale: string | null;
-  metadata: Record<string, unknown> | null;
-  generated_at: string;
-};
-
-export type RecommendationListResponse = {
-  items: Recommendation[];
-  page: number;
-  page_size: number;
-  total: number;
-};
-
-export type CoverLetter = {
-  id: number;
-  job: JobSummary;
-  resume_id: number | null;
-  generated_text: string;
-  edited_text: string | null;
-  version_no: number;
-  created_at: string;
-  updated_at: string;
-};
-
-export type CoverLetterListResponse = {
-  items: CoverLetter[];
-  page: number;
-  page_size: number;
-  total: number;
-};
-
-export type ApplicationHistoryAction =
-  | "cover_letter_generated"
-  | "cover_letter_edited"
-  | "job_saved"
-  | "job_unsaved"
-  | "recommendations_refreshed"
-  | string;
-
-export type ApplicationHistoryItem = {
-  id: number;
-  job: JobSummary | null;
-  cover_letter_id: number | null;
-  action_type: ApplicationHistoryAction;
-  action_time: string;
-};
-
-export type ApplicationHistoryListResponse = {
-  items: ApplicationHistoryItem[];
   page: number;
   page_size: number;
   total: number;

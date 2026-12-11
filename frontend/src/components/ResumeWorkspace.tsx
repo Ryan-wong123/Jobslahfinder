@@ -193,9 +193,6 @@ export function ResumeWorkspace() {
       <section>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-zinc-600">{resumes ? `${resumes.total} resumes` : "Loading resumes"}</p>
-          <Link className="rounded border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900" href="/jobs">
-            Browse jobs
-          </Link>
         </div>
         {loading ? (
           <p className="rounded border border-zinc-200 bg-white p-5 text-sm text-zinc-600">Loading resumes...</p>
