@@ -748,3 +748,11 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   `*pidbox*` (`infra/redis/start.sh`), and the queue was named `maintenance`. The queue is now `private-maintenance`, which the
   ACL already allows, so Redis needs no change. `test_maintenance_routing.py` now checks every queue name against the ACL
   patterns in `start.sh`. The memory change in the previous fix was not the cause but is harmless.
+
+## Read-only service log workflow (owner request, 2026-12-11)
+
+- `.github/workflows/service-logs.yml` (manual, `main` only, `production` environment) runs `infra/scripts/ssm-logs.sh`, which
+  prints `docker compose ps` and recent logs for one allowlisted service over Systems Manager, masked by
+  `infra/scripts/mask-logs.sh`. It reuses the deploy role's existing `ssm:SendCommand` and `GetCommandInvocation`
+  permissions, so no IAM change is needed. `test-ssm-logs.py` (run in CI) checks the input allowlist, the fixed remote command
+  and the masking. Not yet run against the live server; the first run needs the workflow to exist on `main`.

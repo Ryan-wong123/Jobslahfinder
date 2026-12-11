@@ -388,6 +388,9 @@ jobs:
       - name: Verify release and rollback decisions
         run: python infra/scripts/test-deployment.py
 
+      - name: Verify the read-only log script
+        run: python infra/scripts/test-ssm-logs.py
+
       - name: Scan built backend image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
