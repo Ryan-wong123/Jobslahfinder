@@ -85,7 +85,7 @@ Mount the scripts and backup directory into the appropriate maintenance containe
 - **CSP `script-src 'unsafe-inline'`:** required by Next.js inline hydration scripts. Mitigated by output encoding of untrusted content, `object-src 'none'`, `frame-ancestors 'none'` and `base-uri 'self'`. A nonce-based CSP via Next.js middleware is a future hardening item.
 - **Migrations are not auto-reverted on rollback:** compatible `security-v1` application images can roll back under the audited infrastructure. The first legacy upgrade requires roll-forward or protected backup recovery on failure; see `SECURITY_REMEDIATION.md`.
 - **Release supply chain:** base images are pinned by digest, signed distribution updates are installed at build time, and scanned release images are deployed by digest.
-- **Scraping depends on third-party site layout and terms:** review each source's terms of service/robots.txt before enabling it in production and monitor scraping runs in `/admin`.
+- **No scraping:** the product does not fetch jobs from other websites, so there is no third-party layout or terms-of-service risk to monitor. A test (`test_no_outbound.py`) fails if a crawler, browser automation or HTTP client for other sites is added.
 - **GeoLite2 database is optional** and must be downloaded by the operator.
 
 
@@ -97,7 +97,7 @@ scanner output rather than hidden with broad exclusions:
 - B104: binding the internal API to all container interfaces is required for
   Nginx routing; the other match is a forbidden-host validation literal. The
   production API port is unpublished and its ingress network is internal.
-- B108: scraper logs and parser temporary paths live in private ephemeral
+- B108: parser temporary paths live in private ephemeral
   container storage. The parser gets its own mount namespace and private tmpfs;
   these literals do not create public shared files.
 - B314: DOCX XML is untrusted. ZIP/member/XML sizes are bounded; production

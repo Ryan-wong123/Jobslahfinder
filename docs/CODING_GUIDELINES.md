@@ -115,11 +115,15 @@ backend/app/
 │   └── rate_limit.py
 ├── api/
 │   ├── auth.py
-│   ├── users.py
+│   ├── applications.py
+│   ├── fit_checks.py
+│   ├── drafts.py
+│   ├── interview_prep.py
+│   ├── routine.py
+│   ├── guidance.py
 │   ├── resumes.py
-│   ├── jobs.py
-│   ├── recommendations.py
-│   ├── cover_letters.py
+│   ├── ai_consent.py
+│   ├── data_export.py
 │   └── admin.py
 ├── models/
 ├── schemas/
@@ -151,7 +155,7 @@ Use this responsibility split:
 | `models/` | SQLAlchemy table models |
 | `services/` | Business logic |
 | `security/` | Passwords, sessions, auth dependencies, RBAC, tokens |
-| `workers/` | Celery/RQ tasks for scraping, parsing, recommendation, AI |
+| `workers/` | Celery tasks for resume parsing, account mail, reminders and scheduled clean-up |
 | `core/` | Config, database, logging, app startup |
 | `tests/` | Unit, integration, and security tests |
 
@@ -173,7 +177,7 @@ Use this responsibility split:
 - Do not store secrets in frontend code.
 - Do not store session tokens in `localStorage` or `sessionStorage`.
 - Prefer HttpOnly cookie-based sessions.
-- Treat all displayed job descriptions, AI output, and user profile content as untrusted.
+- Treat all displayed job text, notes, AI output, and user profile content as untrusted.
 - Avoid `dangerouslySetInnerHTML`.
 - If rendering HTML is unavoidable, sanitize first.
 - Frontend role checks are for user experience only; backend must enforce all authorization.
@@ -191,17 +195,16 @@ Implement these pages/components:
 - Account/profile view and edit
 - Change password
 - Delete account with re-authentication
-- Job search/list
-- Job detail
-- Saved jobs
+- Application board, add-a-job form and job detail (notes, timeline, interview date)
+- Fit check and ranking of the user's own jobs
+- Cover letter and short-answer drafts (editable, never sent)
+- Interview preparation and practice answers
+- Routine: weekly goal, streak, check-ins
+- Singapore job-search guide
 - Resume upload
 - Extracted profile review/edit
-- Recommendations
-- Cover letter draft generation and editing
-- Application history
-- Admin dashboard
-- Scraping run monitoring
-- Audit log viewer
+- AI consent and data export
+- Admin dashboard (health, users, guide content, audit log viewer)
 
 ### 6.4 UI Error Handling
 
@@ -295,10 +298,11 @@ Users can access only their own:
 - account profile
 - uploaded resumes
 - extracted resume data
-- saved jobs
-- recommendations
-- generated cover letters
-- application history
+- applications, notes, interview dates and the timeline
+- fit checks
+- cover letter and short-answer drafts
+- interview preparation and practice answers
+- weekly goal, check-ins and AI consent
 
 Admins can access admin functions only through admin routes, and admin access must be audited.
 
@@ -324,7 +328,7 @@ Validate all input:
 - path parameters
 - headers where relevant
 - uploaded files
-- scraped job data
+- pasted job text, links and notes
 - AI-related inputs
 - admin form inputs
 
@@ -356,9 +360,7 @@ Do not rely on frontend validation only.
 
 Treat these as untrusted:
 
-- scraped job titles
-- scraped company names
-- scraped job descriptions
+- pasted job text, titles, companies and notes
 - user profile fields
 - extracted resume text
 - generated cover letters
@@ -371,7 +373,7 @@ Controls:
 - Avoid unsafe raw HTML rendering.
 - Add a Content Security Policy.
 - Escape user-controlled values in templates and UI components.
-- Do not treat scraped content as safe just because it came from a known job portal.
+- Do not treat pasted job text as safe just because it looks like it came from a known job portal.
 
 ---
 
@@ -505,8 +507,9 @@ Do not trust the client-provided MIME type by itself.
 AI features include:
 
 - resume extraction support where applicable
-- job recommendation support where applicable
-- cover letter draft generation
+- fit-check suggestions
+- cover letter and short-answer drafts
+- interview preparation and practice-answer feedback
 
 ### 14.1 Prompt Safety
 
@@ -525,17 +528,15 @@ AI features include:
 
 ### 14.3 Output Handling
 
-- AI-generated cover letters must be drafts only.
-- Users must be able to review and edit generated cover letters.
+- AI-generated cover letters and answers must be drafts only.
+- Users must be able to review and edit generated drafts.
 - Never auto-submit applications to external job platforms.
 - Treat AI output as untrusted until safely displayed.
-- Store recommendation rationale when useful.
 - Validate structured AI responses against explicit schemas before returning or storing them.
 
 ### 14.4 Abuse Prevention
 
-- Rate limit recommendation refresh.
-- Rate limit cover letter generation.
+- Rate limit fit-check suggestions, draft generation and interview preparation.
 - Log generation metadata, not full sensitive prompts.
 - Handle AI provider failures gracefully.
 
@@ -558,13 +559,10 @@ Log these security-relevant events:
 - failed authorization attempts
 - resume upload success/failure
 - resume extraction success/failure
-- recommendation generation
-- cover letter generation
-- cover letter editing
-- saved job changes
+- application create, update, status change and delete
+- fit check, draft generation and editing, interview preparation (event and outcome only, never content)
+- AI consent granted or withdrawn, data export
 - admin actions
-- scraping run success/failure
-- suspicious job flagging
 - backup/restore operations where applicable
 
 ### 15.2 Audit Log Fields
@@ -641,8 +639,7 @@ Apply rate limits to:
 - password reset request
 - password reset confirm
 - resume upload
-- recommendation refresh
-- cover letter generation
+- AI generation endpoints (fit check, drafts, interview preparation)
 - search endpoints if abused
 - admin login/admin actions if needed
 
@@ -786,8 +783,7 @@ Test:
 - user cannot view another user's profile
 - user cannot update another user's profile
 - user cannot access another user's resume
-- user cannot access another user's saved jobs
-- user cannot access another user's cover letters
+- user cannot access another user's applications, drafts, fit checks or check-ins
 - user cannot access admin routes
 - admin can access admin routes
 
@@ -820,12 +816,11 @@ Test:
 
 Test:
 
-- recommendation generation works
-- recommendation refresh respects ownership
-- cover letter draft generation works
-- cover letter editing works
-- user cannot access another user's cover letter
-- rate limiting applies where feasible
+- fit check, draft generation and interview preparation work with a mocked provider
+- consent is required and a withdrawn consent stops provider calls
+- editing a draft keeps the original generation
+- user cannot access another user's drafts or preparation (404 and audit entry)
+- provider failure stores nothing; rate limiting applies
 
 ### 22.7 Audit Log Tests
 
@@ -941,8 +936,8 @@ Admin:
 - `GET|POST /admin/guidance`, `PATCH /admin/guidance/{id}`
 - `GET /admin/audit-logs`, `GET /admin/health`
 
-The full contract is `specs/001-job-search-companion/contracts/api.md`. Legacy job, recommendation, cover-letter,
-application-history, job-source and scraping routes are removed in the retirement phase.
+The full contract is `specs/001-job-search-companion/contracts/api.md`. The legacy job, recommendation, cover-letter,
+application-history, job-source and scraping routes were removed in Phase 10.
 
 ---
 

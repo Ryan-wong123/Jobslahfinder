@@ -164,11 +164,11 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 ## Phase 11: Documentation, hardening and polish
 
-- [~] T063 [P] Rewrite `README.md` features and architecture overview for the Companion (top sections done in the pivot branch; operations sections after "Prerequisites" still describe the legacy scraper stack)
-- [~] T064 [P] (drafted in the pivot branch; update again when design changes) Rewrite `AGENTS.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section) and `CHANGELOG.md` from this spec, plan and tasks; `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/TASKS.md` were deleted because Spec Kit files replace them; leave `docs/deploymentarchitecture.md` for T062
-- [ ] T065 [P] Review `docs/DEPLOYMENT.md`, `DEPLOYMENT_COMMANDS.md`, `security-hardening.md`, `infra/ci/security-checks.md` and `infra/security/README.md` for scraper references and fix them
+- [x] T063 [P] Rewrite `README.md` features and architecture overview for the Companion (top sections done in the pivot branch; operations sections after "Prerequisites" still describe the legacy scraper stack)
+- [x] T064 [P] (drafted in the pivot branch; update again when design changes) Rewrite `AGENTS.md`, `docs/CODING_GUIDELINES.md` (replace the scraping section) and `CHANGELOG.md` from this spec, plan and tasks; `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/TASKS.md` were deleted because Spec Kit files replace them; leave `docs/deploymentarchitecture.md` for T062
+- [x] T065 [P] Review `docs/DEPLOYMENT.md`, `DEPLOYMENT_COMMANDS.md`, `security-hardening.md`, `infra/ci/security-checks.md` and `infra/security/README.md` for scraper references and fix them
 - [x] T066 Run full CI suite (backend tests with at least 70% coverage on critical modules, frontend lint and build, Semgrep, Bandit, Gitleaks, Trivy, dependency scan) and fix findings
-- [ ] T067 Run every scenario in quickstart.md (Q-1 to Q-14) and record the results; tick corresponding boxes only now
+- [~] T067 Run every scenario in quickstart.md (Q-1 to Q-14) and record the results; tick corresponding boxes only now
 - [x] T068 Privacy pass: confirm account deletion (Q-12) and admin visibility limits (Q-14); add the privacy note about backups and check-ins (R-11)
 
 ---
@@ -655,3 +655,14 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   re-checked and still carry their 2026-12-05 sources. This was a quiet sample, not a load test.
 - **Sizing:** the instance is already a `t3.small`. A `t3.micro` (1 GB) is not recommended: the OS and Docker alone take about 0.55 GB.
   `docs/DEPLOYMENT.md` now says `t3.small`.
+
+## Implementation notes (T063 to T065 and T067)
+
+- **T063, T064, T065 ticked.** README (removed the pivot banner, the stale "current prompt" block and the unused cover-letter
+  settings section; added the AI settings that exist), `AGENTS.md`, `docs/CODING_GUIDELINES.md`, `CHANGELOG.md` and
+  `docs/security-hardening.md` updated; `docs/SECURITY_REMEDIATION.md` marked as a historical record. `DEPLOYMENT.md`,
+  `DEPLOYMENT_COMMANDS.md`, `infra/ci/security-checks.md` and `infra/security/README.md` were checked and needed no further change.
+  `COVER_LETTER_GENERATION_PROVIDER` and related settings still exist in `config.py` but no code reads them; left in place.
+- **T067 left as `[~]`.** Every scenario was run or traced to a recorded result; see `quickstart-results.md`. Not done: the
+  Q-13 egress-log watch and live-browser checks. Full backend suite: no failures, 88.50% coverage. Windows lacks `tzdata` here,
+  so the tests ran in a Linux container.

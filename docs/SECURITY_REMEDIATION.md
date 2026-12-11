@@ -1,5 +1,9 @@
 # Security remediation — 10 November 2026
 
+> **Historical record.** Written on 10 November 2026. The scraper, scraper-proxy, `scrape` network, `jobapp_scraper`
+> database role, `SCRAPER_IMAGE` and Chromium sandbox described below were retired in Phase 10 (2026-12). The `jobapp_scraper`
+> role still exists on the server but has no privileges and cannot log in. The other controls here are still in force.
+
 This change implements the security and deployment review in the repository.
 Local tests use synthetic credentials and disposable containers. They do not
 modify the deployed AWS VM, IAM policies, registry permissions, DNS, or production data.

@@ -1,5 +1,22 @@
 # Changelog
 
+## Retirement of the aggregator (Phase 10, deployed 2026-12)
+
+### Removed
+- Everything that collected jobs from other websites: the scraper and scraper-proxy services, the Chromium image, the
+  Squid allowlist, the scraping Celery queue, the job, recommendation, saved-job, cover-letter, application-history,
+  salary-trend, job-role catalogue and scraping-run routes and pages, and their settings and dependency lock.
+- Migration `0013_retire_aggregation` drops the old tables (`job_postings`, `job_sources`, `scraping_runs`, `saved_jobs`,
+  `recommendations`, `cover_letters`, `application_history`). It first checks that every saved job and cover letter was copied
+  into an application and draft by migration 0012, and refuses to drop anything otherwise (counts only in the message). The scraper database role is locked and set to NOLOGIN rather than dropped, so old backups still restore.
+- Frontend: `AdminScrapingPanel` became `AdminDashboardPanel` (health, users, audit logs).
+
+### Changed
+- The stack is now postgres, redis, backend, worker, beat, frontend and nginx. Selenium is a test-only dependency with its
+  own audited lock (`frontend/requirements-selenium.lock`).
+- Measured on 2026-12-11: containers use about 489 MiB, the host 1.06 GB of 1.9 GB. Stay on `t3.small`.
+- README, coding guidelines, LLM guides (`llms.txt`) and deployment documents describe the Companion only.
+
 ## Deploy disk hygiene (branch `fix/deploy-disk-hygiene`)
 
 - `deploy.sh` now checks free disk (default 4096 MB on `/` and the Docker data root, `DEPLOY_MIN_FREE_MB` to override) before
@@ -8,7 +25,7 @@
   that no container uses is removed, instead of keeping seven days of images. Images in use are never removed.
 - `infra/scripts/test-deployment.py` covers low disk, recovery by pruning, and which images are kept.
 
-## Job Search Companion pivot (unreleased, branch `pivot-spec-kit`)
+## Job Search Companion pivot (branch `pivot-spec-kit`, merged)
 
 - Adopted GitHub Spec Kit and the Spec-template agent layer (`.specify/`, `.claude/skills/speckit-*`, `.agent/`,
   `CLAUDE.md`). Ratified constitution v1.0.0 (no third-party scraping, drafts only, untrusted content, test-backed
@@ -20,8 +37,7 @@
   files under `specs/001-job-search-companion/` (spec, plan, data model, contracts, tasks).
 - Switched Spec Kit from PowerShell to bash scripts (`.specify/scripts/bash/`) so Linux and cloud sessions can run
   it, and added `.claude/settings.json` that blanks AI commit and pull request attribution (per `AGENTS.md` 10.1).
-- No application code has changed yet; implementation follows `specs/001-job-search-companion/tasks.md`.
-  `docs/deploymentarchitecture.md` is untouched.
+- Implementation followed `specs/001-job-search-companion/tasks.md`; see the Phase 10 entry above for the retirement.
 
 ## Security remediation (unreleased)
 
