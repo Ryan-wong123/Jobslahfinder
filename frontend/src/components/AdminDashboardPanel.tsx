@@ -44,6 +44,11 @@ function statusClass(status: string): string {
   return "border-zinc-200 bg-zinc-50 text-zinc-700";
 }
 
+// An erased account stays as an anonymised placeholder until retention removes it; it can no longer be changed.
+function isErased(email: string): boolean {
+  return email.endsWith("@deleted.invalid");
+}
+
 function pill(label: string, tone: string) {
   return <span className={`rounded border px-2 py-1 text-xs font-medium ${statusClass(tone)}`}>{label}</span>;
 }
@@ -435,54 +440,64 @@ export function AdminDashboardPanel() {
                   <tr key={item.id} className="border-b border-zinc-100">
                     <td className="py-3 pr-4 text-zinc-950">{item.email}</td>
                     <td className="py-3 pr-4 text-zinc-700">{item.role}</td>
-                    <td className="py-3 pr-4">{pill(item.is_active ? "Active" : "Inactive", item.is_active ? "SUCCESS" : "FAILED")}</td>
+                    <td className="py-3 pr-4">
+                      {isErased(item.email)
+                        ? pill("Deleted", "neutral")
+                        : pill(item.is_active ? "Active" : "Inactive", item.is_active ? "SUCCESS" : "FAILED")}
+                    </td>
                     <td className="py-3 pr-4 text-zinc-700">{formatDateTime(item.created_at)}</td>
                     <td className="py-3 pr-4 text-zinc-700">{formatDateTime(item.last_login_at)}</td>
                     <td className="py-3">
-                      <button
-                        className="rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900 disabled:cursor-not-allowed disabled:text-zinc-400"
-                        disabled={item.id === user.id || Boolean(updatingUser[item.id])}
-                        onClick={() => setUserActive(item, !item.is_active)}
-                        type="button"
-                      >
-                        {item.is_active ? "Deactivate" : "Activate"}
-                      </button>
-                      <Link
-                        className="ml-2 rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900"
-                        href={`/admin/users/${item.id}`}
-                      >
-                        Details
-                      </Link>
-                      {item.role === "USER" && !item.email.endsWith("@deleted.invalid") ? (
-                        confirmDeleteId === item.id ? (
-                          <span className="ml-2 inline-flex items-center gap-2 text-sm text-red-800">
-                            Erase this account and all its data permanently?
-                            <button
-                              className="rounded bg-red-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                              disabled={Boolean(updatingUser[item.id])}
-                              onClick={() => deleteUser(item)}
-                              type="button"
-                            >
-                              Confirm delete
-                            </button>
-                            <button
-                              className="rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900"
-                              onClick={() => setConfirmDeleteId(null)}
-                              type="button"
-                            >
-                              Cancel
-                            </button>
-                          </span>
-                        ) : (
+                      {isErased(item.email) ? (
+                        <span className="text-sm text-zinc-500">Erased, no actions</span>
+                      ) : (
+                        <>
                           <button
-                            className="ml-2 rounded border border-red-300 px-3 py-2 text-sm font-medium text-red-800"
-                            onClick={() => setConfirmDeleteId(item.id)}
+                            className="rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900 disabled:cursor-not-allowed disabled:text-zinc-400"
+                            disabled={item.id === user.id || Boolean(updatingUser[item.id])}
+                            onClick={() => setUserActive(item, !item.is_active)}
                             type="button"
                           >
-                            Delete account
+                            {item.is_active ? "Deactivate" : "Activate"}
                           </button>
-                        )
-                      ) : null}
+                          <Link
+                            className="ml-2 rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900"
+                            href={`/admin/users/${item.id}`}
+                          >
+                            Details
+                          </Link>
+                          {item.role === "USER" ? (
+                            confirmDeleteId === item.id ? (
+                              <span className="ml-2 inline-flex items-center gap-2 text-sm text-red-800">
+                                Erase this account and all its data permanently?
+                                <button
+                                  className="rounded bg-red-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                                  disabled={Boolean(updatingUser[item.id])}
+                                  onClick={() => deleteUser(item)}
+                                  type="button"
+                                >
+                                  Confirm delete
+                                </button>
+                                <button
+                                  className="rounded border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-900"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  type="button"
+                                >
+                                  Cancel
+                                </button>
+                              </span>
+                            ) : (
+                              <button
+                                className="ml-2 rounded border border-red-300 px-3 py-2 text-sm font-medium text-red-800"
+                                onClick={() => setConfirmDeleteId(item.id)}
+                                type="button"
+                              >
+                                Delete account
+                              </button>
+                            )
+                          ) : null}
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))

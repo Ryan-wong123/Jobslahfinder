@@ -201,7 +201,9 @@ def update_admin_user(
     db: Session = Depends(get_db),
 ) -> User:
     target = db.scalar(select(User).where(User.id == user_id))
-    if target is None:
+    # An erased account is an anonymised placeholder awaiting retention removal; re-activating it would also keep it
+    # from ever being removed, so it looks like a missing account here.
+    if target is None or is_deleted_account(target):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found.")
     if target.id == current_admin.id and payload.is_active is False:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid admin update.")
