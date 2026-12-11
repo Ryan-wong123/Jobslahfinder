@@ -1,16 +1,14 @@
 from collections.abc import Generator
-from datetime import date, datetime
+from datetime import datetime
 from io import BytesIO
 import logging
 from pathlib import Path
 from types import SimpleNamespace
 from zipfile import ZipFile
-import sys
 
 import pyotp
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -22,14 +20,11 @@ from app.core.logging import RedactingFilter
 from app.core.rate_limit import AUTH_RATE_LIMITER, get_client_ip
 from app.main import app
 from app.models.account import User, UserProfile
-from app.models.activity import CoverLetter
 from app.models.audit import AuditLog
 from app.models.enums import AuditOutcome, ProcessingStatus, UploadStatus, UserRole
-from app.models.job import JobPosting, JobSource
 from app.models.resume import Resume, ResumeExtraction
 from app.security.passwords import hash_password
 from app.security.text import sanitize_required_text, sanitize_text
-from app.services import activity as activity_service
 from app.services.accounts import profile_to_response
 from app.services.audit import (
     AUDIT_DETAIL_TRUNCATED_MARKER,
@@ -149,39 +144,6 @@ def test_authenticated_unsafe_request_allows_same_origin(
     assert response.json()["full_name"] == "Same Origin"
 
 
-def create_source(db_session: Session) -> JobSource:
-    source = JobSource(
-        source_name="MyCareersFuture",
-        base_url="https://www.mycareersfuture.gov.sg",
-        is_enabled=True,
-    )
-    db_session.add(source)
-    db_session.commit()
-    db_session.refresh(source)
-    return source
-
-
-def create_job(db_session: Session, source: JobSource, *, title: str, company: str) -> JobPosting:
-    job = JobPosting(
-        source_id=source.id,
-        external_job_id=f"{title}-{company}",
-        title=title,
-        company=company,
-        location="Singapore",
-        category="Security",
-        description="Build secure systems.",
-        job_url="https://www.mycareersfuture.gov.sg/job/security",
-        posting_date=date(2026, 4, 30),
-        is_active=True,
-        is_suspicious=False,
-        content_hash=f"hash-{title}-{company}",
-    )
-    db_session.add(job)
-    db_session.commit()
-    db_session.refresh(job)
-    return job
-
-
 def docx_content(text: str) -> bytes:
     buffer = BytesIO()
     with ZipFile(buffer, "w") as archive:
@@ -240,34 +202,6 @@ def assert_sensitive_sentinels_absent(
     combined = "\n".join([audit_text, log_text, stdout, stderr])
     for sentinel in sentinels:
         assert sentinel not in combined
-
-
-def test_job_search_sql_injection_payload_is_parameterized(
-    client: TestClient,
-    db_session: Session,
-) -> None:
-    source = create_source(db_session)
-    create_job(db_session, source, title="Security Engineer", company="Alpha")
-    create_job(db_session, source, title="Data Analyst", company="Beta")
-
-    response = client.get("/jobs", params={"keyword": "%' OR 1=1 --"})
-
-    assert response.status_code == 422
-    assert db_session.scalar(select(JobPosting).where(JobPosting.company == "Alpha")) is not None
-    assert db_session.scalar(select(JobPosting).where(JobPosting.company == "Beta")) is not None
-
-
-def test_saved_job_sql_injection_path_parameter_is_rejected(
-    client: TestClient,
-    db_session: Session,
-) -> None:
-    user = create_user(db_session, email="user@example.com")
-    login(client, email=user.email)
-
-    response = client.post("/jobs/1 OR 1=1/save")
-
-    assert response.status_code == 422
-    assert db_session.scalars(select(JobPosting)).all() == []
 
 
 def test_audit_details_redact_api_keys_prompts_resume_text_tokens_and_passwords(
@@ -622,141 +556,6 @@ def test_resume_extraction_success_and_failure_do_not_log_full_resume_text(
     ), f"unexpected failure audit details: {[a.details_json for a in audits if a.outcome == 'FAILURE']}"
     assert_sensitive_sentinels_absent(
         sentinels=[success_sentinel, failure_sentinel],
-        audits=audits,
-        log_text=caplog.text,
-        stdout=stdio.out,
-        stderr=stdio.err,
-    )
-
-
-def test_gemini_cover_letter_prompt_construction_does_not_log_prompt_or_output(
-    db_session: Session,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    raw_resume_sentinel = "PHASE12_RAW_RESUME_PROMPT_SENTINEL_6daa"
-    prompt_sentinel = "PHASE12_AI_PROMPT_CONTENT_SENTINEL_24a7"
-    generated_sentinel = "PHASE12_AI_GENERATED_OUTPUT_SENTINEL_62ef"
-    user = create_user(db_session, email="prompt-regression@example.com")
-    source = create_source(db_session)
-    extraction = create_completed_extraction(db_session, user, raw_resume_text=raw_resume_sentinel)
-    job = create_job(
-        db_session,
-        source,
-        title="Prompt Safety Engineer",
-        company="Secure Co",
-    )
-    job.description = f"Build secure APIs. {prompt_sentinel}"
-    db_session.commit()
-    settings = get_settings()
-    monkeypatch.setattr(settings, "gemini_api_key", SecretStr("test-gemini-key"))
-    captured: dict[str, object] = {}
-
-    class FakeModels:
-        def generate_content(self, *, model, contents, config):
-            captured["model"] = model
-            captured["contents"] = contents
-            captured["config"] = config
-            return SimpleNamespace(text=generated_sentinel)
-
-    class FakeClient:
-        def __init__(self, *, api_key: str) -> None:
-            captured["api_key"] = api_key
-            self.models = FakeModels()
-
-    fake_genai = SimpleNamespace(Client=FakeClient)
-    monkeypatch.setitem(sys.modules, "google", SimpleNamespace(genai=fake_genai))
-    monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
-
-    with caplog.at_level(logging.INFO):
-        generated = activity_service.generate_cover_letter_with_gemini(
-            extraction=extraction,
-            job=job,
-            settings=settings,
-        )
-
-    stdio = capsys.readouterr()
-
-    assert generated == generated_sentinel
-    assert captured["api_key"] == "test-gemini-key"
-    assert prompt_sentinel in str(captured["contents"])
-    assert raw_resume_sentinel not in str(captured["contents"])
-    assert "<untrusted_profile_data>" in str(captured["contents"])
-    assert "<untrusted_job_data>" in str(captured["contents"])
-    assert_sensitive_sentinels_absent(
-        sentinels=[raw_resume_sentinel, prompt_sentinel, generated_sentinel],
-        audits=[],
-        log_text=caplog.text,
-        stdout=stdio.out,
-        stderr=stdio.err,
-    )
-
-
-def test_cover_letter_generation_and_editing_do_not_log_draft_texts_or_prompts(
-    client: TestClient,
-    db_session: Session,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    raw_resume_sentinel = "PHASE12_COVER_RAW_RESUME_SENTINEL_c64c"
-    prompt_sentinel = "PHASE12_COVER_PROMPT_SENTINEL_d344"
-    generated_sentinel = "PHASE12_GENERATED_DRAFT_SENTINEL_79fb"
-    edited_sentinel = "PHASE12_EDITED_DRAFT_SENTINEL_0f2c"
-    source = create_source(db_session)
-    user = create_user(db_session, email="cover-log-regression@example.com")
-    create_completed_extraction(db_session, user, raw_resume_text=raw_resume_sentinel)
-    job = create_job(
-        db_session,
-        source,
-        title="Secure Draft Engineer",
-        company="Cover Co",
-    )
-    job.description = f"Sensitive job description used in prompt. {prompt_sentinel}"
-    db_session.commit()
-    settings = get_settings()
-    monkeypatch.setattr(settings, "app_env", "development")
-    monkeypatch.setattr(settings, "cover_letter_generation_provider", "gemini")
-    monkeypatch.setattr(settings, "gemini_api_key", SecretStr("test-gemini-key"))
-
-    def fake_gemini(*, extraction: ResumeExtraction, job: JobPosting, settings) -> str:
-        prompt_context = activity_service.cover_letter_prompt_context(extraction=extraction, job=job)
-        assert prompt_sentinel in prompt_context
-        assert raw_resume_sentinel not in prompt_context
-        return generated_sentinel
-
-    monkeypatch.setattr(activity_service, "generate_cover_letter_with_gemini", fake_gemini)
-    login(client, email=user.email)
-
-    with caplog.at_level(logging.INFO):
-        generated_response = client.post(f"/jobs/{job.id}/cover-letter")
-        assert generated_response.status_code == 201
-        cover_letter_id = generated_response.json()["id"]
-        edited_response = client.patch(
-            f"/cover-letters/{cover_letter_id}",
-            json={"edited_text": edited_sentinel},
-        )
-
-    audits = db_session.scalars(
-        select(AuditLog).where(AuditLog.event_type.in_(["cover_letter.generate", "cover_letter.edit"]))
-    ).all()
-    stored = db_session.get(CoverLetter, cover_letter_id)
-    stdio = capsys.readouterr()
-
-    assert edited_response.status_code == 200
-    assert stored is not None
-    assert stored.generated_text == generated_sentinel
-    assert stored.edited_text == edited_sentinel
-    assert len(audits) == 2
-    assert {audit.outcome for audit in audits} == {AuditOutcome.SUCCESS.value}
-    assert any(
-        audit.details_json.get("generator_version") == "gemini-cover-letter-v1"
-        for audit in audits
-    )
-    assert any(audit.details_json.get("action") == "edited" for audit in audits)
-    assert_sensitive_sentinels_absent(
-        sentinels=[raw_resume_sentinel, prompt_sentinel, generated_sentinel, edited_sentinel],
         audits=audits,
         log_text=caplog.text,
         stdout=stdio.out,

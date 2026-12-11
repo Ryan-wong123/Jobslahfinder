@@ -389,9 +389,6 @@ jobs:
         if: failure()
         run: sudo dmesg | grep 'apparmor="DENIED".*profile="jobslahfinder-parser"' | tail -n 40 || true
 
-      - name: Verify native Chromium sandbox
-        run: python infra/scripts/test-scraper-sandbox.py
-
       - name: Verify effective Nginx security headers
         run: python infra/scripts/test-nginx-headers.py
 

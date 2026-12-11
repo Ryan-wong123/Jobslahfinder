@@ -151,9 +151,9 @@ A box is ticked only after code, tests and docs are done and the tests have been
 
 **Purpose**: remove aggregation (FR-033, Principle II, SC-008).
 
-- [ ] T055 Owner confirms Q-7 counts and a fresh backup exists (manual gate)
-- [ ] T056 Remove routers and services: `api/jobs.py`, recommendation and saved-job parts of `api/activity.py`, scraping and job admin routes in `api/admin.py`, `services/jobs.py`, `services/scraping.py`, `services/recommendations.py`, `services/application_history.py`, `backend/app/scrapers/`, and their tests
-- [ ] T057 Remove scraping tasks and beat entries from `backend/app/workers/tasks.py` and `celery_app.py`
+- [x] T055 Owner confirms Q-7 counts and a fresh backup exists (manual gate)
+- [x] T056 Remove routers and services: `api/jobs.py`, recommendation and saved-job parts of `api/activity.py`, scraping and job admin routes in `api/admin.py`, `services/jobs.py`, `services/scraping.py`, `services/recommendations.py`, `services/application_history.py`, `backend/app/scrapers/`, and their tests
+- [x] T057 Remove scraping tasks and beat entries from `backend/app/workers/tasks.py` and `celery_app.py`
 - [ ] T058 Write destructive migration `0013_companion_retire_aggregation.py` dropping retired tables and enums
 - [ ] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
 - [ ] T060 Remove the `scraper` worker and `scraper-proxy` services, Selenium and Chromium from Dockerfiles, `docker-compose.yml`, `docker-compose.prod.yml`, `infra/squid/`, deploy and CI scripts, `.env.example` entries (`ALLOWED_JOB_SOURCE_DOMAINS`, proxy settings) and dependency files
@@ -530,3 +530,30 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   scratch database). It now creates the three NOLOGIN roles first. The server run used an equivalent temporary copy; the
   repository on the server is unchanged until this is deployed.
 - **T055 not ticked:** the three owner gate boxes in `docs/MIGRATION_NOTES.md` are left for the owner.
+
+## Implementation notes (Phase 10, PR A: backend code removal, branch `impl/phase10-a-backend-removal`)
+
+- **T055 ticked** after the owner's go-ahead and the merged gate (PR #111).
+- **Removed (T056):** routers `api/jobs.py`, `api/job_roles.py`, `api/activity.py` (recommendations, cover letters and
+  application history, which also depended on the retired job services); the job, job-source and scraping-run routes in
+  `api/admin.py`; services `jobs`, `scraping`, `recommendations`, `application_history`, `activity`, `job_roles`; schemas
+  `jobs`, `activity`, `job_roles` and `AdminJobUpdateRequest`; the `scrapers/` package; and the tests that only covered them.
+- **Removed (T057):** the three scraping tasks and their beat entries and queue routes. Kept: `deliver_mail`, `healthcheck`,
+  `extract_resume`, reminders, weekly nudges, inactivity warn/delete and audit purge.
+- **Owner decision (2026-12-11):** `/salary-trends` and `/job-roles*` were computed from scraped postings, so they are removed
+  too; FR-020, the spec and `contracts/api.md` now say so. `/roadmaps*` (the user's own roadmaps) is unchanged. The frontend
+  salary and role pages still call the removed routes until PR C.
+- **Kept on purpose for PR B:** the models for the old tables (`models/job.py`, `models/activity.py`), the old-table lines in
+  `purge_user_data`, and the old-table counts in the admin user detail, so account deletion still covers every table that
+  exists until 0013 is deployed. `app/core/pagination.py` now holds the shared page-size constants.
+- **Infra pieces needed to keep CI green:** removed the "Verify native Chromium sandbox" step and
+  `infra/scripts/test-scraper-sandbox.py` (it imported `app.scrapers`), and the restricted-scraper block in
+  `infra/scripts/test-database-security.py` (it imported `app.services.scraping`). The scraper container, role and proxy stay for PR D.
+- **Tests:** `test_no_outbound.py` no longer has a legacy exemption list (the whole tree is scanned; `app/scrapers` must not
+  return); audit event names stay at 24 (`test_audit_events.py` unchanged and passing). Edited `test_admin_phase11.py`,
+  `test_security_phase12.py`, `test_business_logic_rules_extra.py`, `test_unit_core_helpers_extra.py`,
+  `test_backend_api_contracts_extra.py` (now uses `/auth/login`) and `test_authorization.py`.
+- **Verified locally** (PostgreSQL 16 in Docker, Windows): backend suite with `--cov=app --cov-fail-under=70` reaches 88%.
+  Six tests fail identically on unmodified `origin/main` on this machine (two timezone assertions in
+  `test_application_reminders.py`, three resume-parser tests, one rate-limit test), so they are local environment issues, not regressions.
+- **Not run locally:** Bandit, Semgrep, Gitleaks, Trivy, pip-audit (not installed here); CI runs them on the pull request. Reopen T056/T057 if CI disagrees.

@@ -4,7 +4,6 @@ import pytest
 from fastapi import HTTPException
 
 from app.core.rate_limit import InMemoryRateLimiter
-from app.services.application_history import add_application_history
 from app.services.auth import is_expired
 
 
@@ -37,15 +36,3 @@ def test_unit_expiry_helper_treats_naive_datetime_as_utc() -> None:
 
     assert is_expired(expires_at, now=now) is True
 
-
-def test_unit_application_history_rejects_unknown_actions_before_persisting() -> None:
-    db = DummyDb()
-
-    with pytest.raises(ValueError, match="unsupported_application_history_action"):
-        add_application_history(
-            db,  # type: ignore[arg-type]
-            user_id=1,
-            action_type="resume_raw_text_viewed",
-        )
-
-    assert db.added == []

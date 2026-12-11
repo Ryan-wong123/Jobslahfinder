@@ -143,7 +143,7 @@ nudges off.
 
 ### User Story 6 - Learn from career guidance (Priority: P6)
 
-The user browses career roadmaps and salary trends (already available) and a Singapore job-search guide
+The user browses their own career roadmaps and a Singapore job-search guide
 covering topics such as notice periods, CPF, work passes and salary norms. The guide links to official
 sources and does not copy their text.
 
@@ -270,7 +270,8 @@ each appears as an application with its drafts and history, owned by the same us
 
 - **FR-019**: The system MUST provide a Singapore job-search guide with original summaries and links to official
   sources, without reproducing official text.
-- **FR-020**: Existing career roadmaps and salary trends MUST remain available.
+- **FR-020**: Existing career roadmaps (`/roadmaps*`) MUST remain available. Public salary trends and the job-role
+  catalogue were computed from scraped postings and are retired with them in Phase 10 (owner decision, 2026-12-11).
 - **FR-021**: Guidance MUST state it is general information and not legal or financial advice.
 - **FR-036**: Every guide topic MUST show its last-reviewed date, MUST NOT be published until the owner has reviewed
   it (a topic with no review date cannot be published), and MUST be re-reviewed at least once every 12 months
@@ -360,7 +361,7 @@ each appears as an application with its drafts and history, owned by the same us
 - **Interview Preparation**: Questions for an application plus the user's practice answers and the feedback.
 - **Weekly Goal**: A user's target number of applications for a week and its progress.
 - **Check-in**: A user's dated rating and optional note about how the search feels. Private.
-- **Guidance Item**: A roadmap, salary trend, or guide topic with an original summary and official links.
+- **Guidance Item**: A guide topic (roadmap and salary-trend kinds are reserved, unused) with an original summary and official links.
 - **Resume Profile**: The user's extracted skills, education and experience (existing).
 - **User and Audit Log**: Accounts and the record of security-relevant events (existing).
 
@@ -399,7 +400,7 @@ each appears as an application with its drafts and history, owned by the same us
   email capability.
 - Data retention: user data is kept while the account is active; it is deleted when the user deletes it, or after
   12 months of inactivity plus a 30-day warning period (FR-038).
-- Existing resume extraction, two-factor sign-in, audit logging, roadmaps and salary trends are reused, extended
+- Existing resume extraction, two-factor sign-in, audit logging and roadmaps are reused, extended
   only where FR-035 and FR-038 require (consent, last sign-in tracking and account deletion).
 - The AI provider's terms must exclude retaining or training on submitted content; the owner verifies this before AI
   features are enabled. Any future API or feed used as a job source needs written permission in its terms, recorded

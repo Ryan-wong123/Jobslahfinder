@@ -102,22 +102,6 @@ def main():
         assert sorted(results) == ["rejected","success"], results
         engine.dispose()
         print("PASS concurrent reset: exactly one request consumes the token")
-        from app.models.job import JobSource
-        from app.services.scraping import run_scraper_for_source
-        engine = create_engine(dsn, hide_parameters=True)
-        with Session(engine) as db:
-            source = JobSource(source_name="MyCareersFuture",base_url="https://www.mycareersfuture.gov.sg",is_enabled=True)
-            db.add(source);db.commit();source_id=source.id
-        engine.dispose()
-        engine = create_engine(f"postgresql+psycopg://jobapp_scraper:{password}@{address}/postgres", hide_parameters=True)
-        with Session(engine) as db:
-            source = db.get(JobSource,source_id)
-            run = run_scraper_for_source(db,source=source,fetcher=lambda source:[{
-                "title":"Test Engineer","company":"Test Company","external_job_id":"test-1",
-                "job_url":"https://www.mycareersfuture.gov.sg/job/test-1"}])
-            assert run.status == "SUCCESS", run.status
-        engine.dispose()
-        print("PASS restricted scraper: normalization, storage, and audit insertion work")
         gpg = shutil.which("gpg") or "C:/Program Files/Git/usr/bin/gpg.exe"
         (ROOT/".tmp").mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory(dir=ROOT/".tmp") as directory:

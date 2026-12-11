@@ -5,15 +5,15 @@ from app.main import app
 
 def test_backend_validation_errors_return_generic_message() -> None:
     with TestClient(app) as client:
-        response = client.get("/jobs", params={"page": 0})
+        response = client.post("/auth/login", json={})
 
     assert response.status_code == 422
     assert response.json() == {"detail": "Invalid request."}
 
 
-def test_backend_invalid_path_parameters_return_generic_message() -> None:
+def test_backend_malformed_body_types_return_generic_message() -> None:
     with TestClient(app) as client:
-        response = client.get("/jobs/0")
+        response = client.post("/auth/login", json={"email": ["a"], "password": 5})
 
     assert response.status_code == 422
     assert response.json() == {"detail": "Invalid request."}

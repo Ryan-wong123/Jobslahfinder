@@ -44,15 +44,9 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
     task_default_queue="private",
-    task_routes={
-        "app.workers.tasks.run_pending_scraping": {"queue": "scraping"},
-        "app.workers.tasks.run_weekly_scraping": {"queue": "scraping"},
-        "app.workers.tasks.run_mock_scraper": {"queue": "scraping"},
-    },
     result_expires=settings.celery_result_expires_seconds,
     broker_transport_options={"visibility_timeout": 3600},
     beat_schedule={
-        "process-queued-scraping": {"task": "app.workers.tasks.run_pending_scraping", "schedule": 30.0},
         "deliver-account-mail": {
             "task": "app.workers.tasks.deliver_mail", "schedule": 30.0,
         },
@@ -71,10 +65,6 @@ celery_app.conf.update(
         "purge-deleted-account-audit-rows": {
             "task": "app.workers.tasks.purge_deleted_account_audit_rows",
             "schedule": crontab(minute=40, hour=19),  # 03:40 Singapore time, daily
-        },
-        "weekly-approved-source-scraping": {
-            "task": "app.workers.tasks.run_weekly_scraping",
-            "schedule": crontab(minute=0, hour=18, day_of_week="sun"),
         },
     },
 )
