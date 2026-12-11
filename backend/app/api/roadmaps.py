@@ -13,7 +13,7 @@ from app.schemas.roadmaps import (
     RoadmapUpdateRequest,
 )
 from app.security.auth import require_authenticated_user
-from app.services.jobs import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
+from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from app.services.roadmaps import (
     RoadmapNotFoundError,
     create_roadmap_for_user,

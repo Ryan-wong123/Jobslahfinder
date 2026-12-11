@@ -1,82 +1,8 @@
-from datetime import date
 
 from pydantic import ValidationError
 
-from app.models.job import JobPosting
 from app.schemas.roadmaps import RoadmapCreateRequest
-from app.services.job_roles import (
-    extract_skills,
-    normalize_role_title,
-    salary_points_for_jobs,
-    typical_salary_for_jobs,
-)
 from app.services.roadmaps import build_roadmap, roadmap_focus_for_role, safe_milestones
-
-
-def test_business_logic_role_title_normalization_groups_common_variants() -> None:
-    assert normalize_role_title("Senior Backend Engineer - Payments") == "Backend Developer"
-    assert normalize_role_title("Frontend React Developer at Startup") == "Frontend Developer"
-    assert normalize_role_title("Cybersecurity SOC Analyst (Shift)") == "Security Analyst"
-
-
-def test_business_logic_salary_points_ignore_jobs_without_salary_and_bucket_by_month() -> None:
-    jobs = [
-        JobPosting(
-            title="Backend Developer",
-            company="A",
-            job_url="https://www.mycareersfuture.gov.sg/job/1",
-            content_hash="one",
-            source_id=1,
-            salary_min=4000,
-            salary_max=6000,
-            salary_period="month",
-            posting_date=date(2026, 1, 15),
-        ),
-        JobPosting(
-            title="Backend Developer",
-            company="B",
-            job_url="https://www.mycareersfuture.gov.sg/job/2",
-            content_hash="two",
-            source_id=1,
-            salary_min=6000,
-            salary_max=8000,
-            salary_period="month",
-            posting_date=date(2026, 1, 20),
-        ),
-        JobPosting(
-            title="Backend Developer",
-            company="C",
-            job_url="https://www.mycareersfuture.gov.sg/job/3",
-            content_hash="three",
-            source_id=1,
-            salary_period=None,
-            posting_date=date(2026, 2, 1),
-        ),
-    ]
-
-    assert typical_salary_for_jobs(jobs) == 6000
-    assert [point.model_dump() for point in salary_points_for_jobs(jobs)] == [
-        {"period": "2026-01", "average_salary": 6000.0, "sample_count": 2}
-    ]
-
-
-def test_business_logic_skill_extraction_counts_signals_from_titles_categories_and_descriptions() -> None:
-    jobs = [
-        JobPosting(
-            title="Python Security Engineer",
-            company="A",
-            category="Cybersecurity",
-            description="Build Python APIs, monitor Linux systems, and improve Docker deployments.",
-            job_url="https://www.mycareersfuture.gov.sg/job/1",
-            content_hash="one",
-            source_id=1,
-        )
-    ]
-
-    extracted = extract_skills(jobs)
-
-    assert extracted[0] == "Python"
-    assert {"Security", "Cybersecurity", "Docker", "Linux"}.issubset(extracted)
 
 
 def test_business_logic_roadmap_schema_deduplicates_skills_and_rejects_html() -> None:

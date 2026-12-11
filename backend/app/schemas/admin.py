@@ -60,13 +60,6 @@ class AdminUserUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class AdminJobUpdateRequest(BaseModel):
-    is_active: bool | None = None
-    is_suspicious: bool | None = None
-
-    model_config = ConfigDict(extra="forbid")
-
-
 class AdminAuditLogResponse(BaseModel):
     id: int = Field(gt=0)
     user_id: int | None = Field(default=None, gt=0)

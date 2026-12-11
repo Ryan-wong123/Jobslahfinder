@@ -1,9 +1,8 @@
 """No third-party scraping and no server fetch of user URLs (T004, research R-04, constitution II/IV, SC-005).
 
 Fails when HTTP-client, socket or browser-automation imports appear anywhere in application code outside the
-approved AI and mail client modules. Legacy aggregation code that is still present until the retirement phase is
-listed in ``LEGACY_UNTIL_RETIREMENT``; that list may only shrink, and the test fails when an entry no longer
-exists so it cannot be left behind (tasks T056 to T060).
+approved AI and mail client modules. The retired aggregation code (``app/scrapers``) is gone, so there is no
+exemption list: every module under ``app`` and ``risk_engine`` is scanned (tasks T056 to T060).
 """
 from __future__ import annotations
 
@@ -26,13 +25,9 @@ FORBIDDEN = {
 ALLOWED_CLIENT_MODULES = {
     "app/services/ai_gateway.py": {"google"},  # Companion AI provider client (only outbound AI path)
     "app/services/email.py": {"smtplib"},  # mail provider
-    # Existing AI call sites kept until their features move onto ai_gateway.
-    "app/services/activity.py": {"google"},
+    # Existing AI call site kept until its feature moves onto ai_gateway.
     "app/services/resumes.py": {"google"},
 }
-
-# Aggregation code retired in tasks T056 to T060; scrapers use Selenium and a user-agent library.
-LEGACY_UNTIL_RETIREMENT = ["app/scrapers"]
 
 DYNAMIC_IMPORTERS = {"__import__", "import_module"}
 
@@ -70,10 +65,6 @@ def find_forbidden_imports(source: str) -> set[str]:
     return found
 
 
-def _is_legacy(relative: str) -> bool:
-    return any(relative == legacy or relative.startswith(legacy + "/") for legacy in LEGACY_UNTIL_RETIREMENT)
-
-
 def _source_files():
     for root in SCAN_ROOTS:
         for path in sorted(root.rglob("*.py")):
@@ -86,8 +77,6 @@ def _source_files():
 def test_no_http_client_or_browser_automation_outside_ai_and_mail_modules() -> None:
     violations: list[str] = []
     for relative, path in _source_files():
-        if _is_legacy(relative):
-            continue
         found = find_forbidden_imports(path.read_text(encoding="utf-8"))
         unexpected = found - ALLOWED_CLIENT_MODULES.get(relative, set())
         if unexpected:
@@ -98,10 +87,7 @@ def test_no_http_client_or_browser_automation_outside_ai_and_mail_modules() -> N
 def test_allowlists_only_name_files_that_exist() -> None:
     for relative in ALLOWED_CLIENT_MODULES:
         assert (BACKEND / relative).is_file(), f"stale allowlist entry: {relative}"
-    for legacy in LEGACY_UNTIL_RETIREMENT:
-        assert (BACKEND / legacy).exists(), (
-            f"{legacy} was removed: delete it from LEGACY_UNTIL_RETIREMENT (tasks T056 to T060)"
-        )
+    assert not (BACKEND / "app" / "scrapers").exists(), "app/scrapers was retired and must not come back"
 
 
 def test_allowed_modules_import_only_what_they_are_allowed_for() -> None:
@@ -112,7 +98,7 @@ def test_allowed_modules_import_only_what_they_are_allowed_for() -> None:
 
 def test_new_companion_modules_are_not_exempt() -> None:
     """Everything added for the Companion is scanned; only the AI gateway may import the AI client."""
-    scanned = {relative for relative, _ in _source_files() if not _is_legacy(relative)}
+    scanned = {relative for relative, _ in _source_files()}
     for expected in ("app/services/links.py", "app/security/ownership.py", "app/services/ai_consent.py",
                      "app/api/ai_consent.py", "app/models/application.py", "app/security/rate_limit.py"):
         assert expected in scanned

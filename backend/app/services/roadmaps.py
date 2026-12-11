@@ -13,7 +13,7 @@ from app.schemas.roadmaps import (
 from app.security.auth import assert_owner_or_admin
 from app.security.text import sanitize_text
 from app.services.audit import create_audit_log
-from app.services.jobs import DEFAULT_PAGE_SIZE
+from app.core.pagination import DEFAULT_PAGE_SIZE
 
 
 class RoadmapNotFoundError(ValueError):
