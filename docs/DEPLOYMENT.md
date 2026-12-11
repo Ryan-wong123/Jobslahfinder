@@ -20,7 +20,7 @@ Resume files live in a Docker volume, outside any web root.
 Production runs `docker-compose.yml` + `docker-compose.prod.yml` (selected by `COMPOSE_FILE` in the server's
 `.env`). Only ports 80 and 443 are public; SSH (22) is limited to your own IP.
 
-**Time and cost.** About 2 to 3 hours the first time. Costs: one `t3.medium` EC2 instance, a small disk, an
+**Time and cost.** About 2 to 3 hours the first time. Costs: one `t3.small` (or `t3.micro`) EC2 instance, a small disk, an
 Elastic IP, and a domain (about US$10 a year). Gemini (free tier) and Brevo (free tier) cost nothing at small scale.
 
 **Sections**
@@ -108,7 +108,7 @@ Provider notes:
 1. Open https://console.aws.amazon.com/ec2 (region Singapore) -> **Launch instance**.
 2. **Name:** `jobslahfinder-prod`.
 3. **Image:** Ubuntu -> **Ubuntu Server 24.04 LTS**.
-4. **Instance type:** `t3.medium` (2 vCPU, 4 GB). `t3.small` is too tight for the worker (it bundles Chromium).
+4. **Instance type:** `t3.small` (2 vCPU, 2 GB) or `t3.micro` (2 vCPU, 1 GB). Use nothing larger. The browser and scraping worker are gone, so the stack is postgres, redis, backend, worker, beat, frontend and nginx. `t3.small` is the safer choice; use `t3.micro` only if `free -m` and `docker stats --no-stream` on the running server (task T062 in `specs/001-job-search-companion/tasks.md`) show enough headroom, and keep the container memory limits in `docker-compose.prod.yml`.
 5. **Key pair:** **Create new key pair** -> name `jobslahfinder-key` -> RSA -> `.pem` -> Create. The download happens **once**: confirm the file saved and note where. Treat it like a password: never commit it, email it or paste it into chat.
 6. **Network settings -> Edit:** create a security group `jobslahfinder-sg` with exactly these inbound rules:
 
