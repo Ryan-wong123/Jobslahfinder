@@ -155,7 +155,7 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [x] T056 Remove routers and services: `api/jobs.py`, recommendation and saved-job parts of `api/activity.py`, scraping and job admin routes in `api/admin.py`, `services/jobs.py`, `services/scraping.py`, `services/recommendations.py`, `services/application_history.py`, `backend/app/scrapers/`, and their tests
 - [x] T057 Remove scraping tasks and beat entries from `backend/app/workers/tasks.py` and `celery_app.py`
 - [x] T058 Write destructive migration `0013_companion_retire_aggregation.py` dropping retired tables and enums
-- [ ] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
+- [x] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
 - [ ] T060 Remove the `scraper` worker and `scraper-proxy` services, Selenium and Chromium from Dockerfiles, `docker-compose.yml`, `docker-compose.prod.yml`, `infra/squid/`, deploy and CI scripts, `.env.example` entries (`ALLOWED_JOB_SOURCE_DOMAINS`, proxy settings) and dependency files
 - [ ] T061 Update `infra/scripts/deploy.sh` and `test-deployment.py` for the smaller service set; keep the image prune
 - [ ] T062 Measure `docker stats` and `free -m` on the VM (Q-9); update `docs/deploymentarchitecture.md` by hand with the new numbers and services
@@ -587,3 +587,25 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   `0013_retire_aggregation`; full backend suite 88% coverage, with the same six Windows-only failures as `origin/main`.
   Not run locally: Bandit, Semgrep, Gitleaks, Trivy, pip-audit (CI runs them).
 - **Not changed:** `infra/scripts/q7-migration-check.sql` still reads the old tables; it is only for rehearsals before 0013.
+
+## Implementation notes (Phase 10, PR C: frontend removal, branch `impl/phase10-c-frontend`)
+
+- **T059 ticked.** Removed pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/`, `cover-letters/`,
+  `salary-trends/`, `roadmaps/` and `admin/scraping-runs/`, and their components (job browser and detail, saved jobs,
+  recommendations, cover letters panel and editor, application history, scraping run detail, role catalogue and detail,
+  salary trend panel and chart). `lib/api.ts` lost the job, source, scraping run, salary, role, saved job, recommendation, cover
+  letter and history types plus the four old counts on `AdminUserDetail`.
+- **Admin:** `AdminScrapingPanel` became `AdminDashboardPanel` and now shows health, users, and the audit log with filters (the
+  jobs, sources and scraping sections, and the scraping and job audit filter options, are gone). The user detail pages show
+  the resume count only.
+- **Nav and links:** `AppNav` drops Roadmaps and Salary trends; `HomeHub` cards now point to the board, add a job, ranking,
+  routine, guide and resume (the admin card says Manage); the guide list no longer links to roadmaps or salary trends; the
+  resume page lost its "Browse jobs" link. A search finds no remaining link to a removed route.
+- **Decision to confirm:** the `/roadmaps` pages were the job-role catalogue (they read `/job-roles`), so they went with it.
+  The backend `/roadmaps*` API stays (FR-020) but has no page now. Spec FR-020 and the contract say so.
+- **Tests:** `frontend-flows.test.mjs`, `tracker.test.mjs` and the Selenium route list updated to the remaining pages; the
+  admin test now also asserts no scraping or job-source calls.
+- **Verified locally:** `npm run lint` (0 warnings), `npm run typecheck`, `test:auth-pages`, `test:frontend-flows`,
+  `test:consent`, `test:tracker` all pass, `npm run build` succeeds (20 pages). Selenium smoke not run (needs a running stack);
+  CI runs it where configured.
+- **Left for PR D:** the `[scrapers]` extra name in the Selenium script's install hint.

@@ -4,7 +4,7 @@ import { AppNav } from "@/components/AppNav";
 
 export const metadata: Metadata = {
   title: "Secure Job Platform",
-  description: "Secure AI-assisted job aggregation and application support platform"
+  description: "Job search companion: track applications, prepare and stay well"
 };
 
 export default function RootLayout({

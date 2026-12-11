@@ -6,14 +6,12 @@ import { useEffect, useState } from "react";
 import { apiFetch, type User } from "@/lib/api";
 
 const workspaces = [
-  { label: "Jobs", value: "Browse", href: "/jobs" },
-  { label: "Saved jobs", value: "Review", href: "/saved-jobs" },
-  { label: "Resume", value: "Upload", href: "/resumes" },
-  { label: "Recommendations", value: "Match", href: "/recommendations" },
-  { label: "Roadmaps", value: "Plan", href: "/roadmaps" },
-  { label: "Salary trends", value: "Compare", href: "/salary-trends" },
-  { label: "Cover letters", value: "Draft", href: "/cover-letters" },
-  { label: "History", value: "Track", href: "/application-history" }
+  { label: "Board", value: "Track", href: "/board" },
+  { label: "Add a job", value: "Paste", href: "/applications/new" },
+  { label: "Ranking", value: "Compare", href: "/applications/ranking" },
+  { label: "Routine", value: "Plan", href: "/routine" },
+  { label: "Guide", value: "Learn", href: "/guide" },
+  { label: "Resume", value: "Upload", href: "/resumes" }
 ];
 
 export function HomeHub() {
@@ -79,7 +77,7 @@ export function HomeHub() {
             ICT2216 Secure Software Development
           </p>
           <h1 className="mt-3 text-4xl font-semibold leading-tight text-zinc-950">
-            Secure Job Aggregation Platform
+            Job Search Companion
           </h1>
           <p className="mt-4 text-base leading-7 text-zinc-700">
             {user
@@ -124,7 +122,7 @@ export function HomeHub() {
               href="/admin"
             >
               <p className="text-sm text-zinc-500">Admin</p>
-              <p className="mt-2 text-2xl font-semibold text-zinc-950">Scrape</p>
+              <p className="mt-2 text-2xl font-semibold text-zinc-950">Manage</p>
             </a>
           ) : null}
         </div>

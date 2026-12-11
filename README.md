@@ -26,7 +26,7 @@ every protected workflow.
 | P3 | Cover letters and short answers | Editable drafts for a tracked job; never submitted anywhere automatically |
 | P4 | Interview preparation | Likely questions, practice answers with feedback, general negotiation notes |
 | P5 | Routine and wellbeing | Weekly application goal, streak, optional check-ins, gentle nudges that can be switched off |
-| P6 | Career guidance | Singapore job-search guide (notice periods, CPF, work passes, salary norms) linking to official sources, plus roadmaps and salary trends |
+| P6 | Career guidance | Singapore job-search guide (notice periods, CPF, work passes, salary norms) linking to official sources |
 
 Carried forward unchanged: registration, login, two-factor sign-in, password change and reset, profile management,
 account deletion with re-authentication, PDF and DOCX resume upload with validation, resume extraction and the
@@ -83,7 +83,7 @@ Target pages (new pages arrive phase by phase; see `tasks.md`):
 - `/board` - application board (signed-in home); `/applications/new`; `/applications/[id]` (notes, timeline, fit
   check, drafts, interview preparation); `/applications/ranking`
 - `/routine` - weekly goal, streak, check-ins
-- `/guide`, `/roadmaps`, `/salary-trends` - career guidance
+- `/guide` - career guidance
 - `/register`, `/login`, `/forgot-password`, `/reset-password`, `/two-factor` - account access
 - `/account` - account and profile management
 - `/resumes`, `/resumes/[resumeId]`, `/resumes/[resumeId]/profile`, `/resumes/[resumeId]/profile/edit` - resumes
