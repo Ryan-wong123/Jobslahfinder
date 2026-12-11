@@ -3,8 +3,9 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select
 
-from app.models import AuditLog
-from app.services.audit_retention import purge_expired_audit_rows
+from app.models import AuditLog, User
+from app.models.enums import UserRole
+from app.services.audit_retention import purge_expired_audit_rows, purge_expired_tombstones
 from app.tests.companion_support import USER_PASSWORD, companion_client, companion_db, login, make_user  # noqa: F401
 
 
@@ -90,3 +91,55 @@ def test_purge_task_is_scheduled_daily() -> None:
 
     entry = celery_app.conf.beat_schedule["purge-deleted-account-audit-rows"]
     assert entry["task"] == "app.workers.tasks.purge_deleted_account_audit_rows"
+
+
+def _tombstone(db, name: str, *, age_days: int, now: datetime, role: str = UserRole.USER.value, active: bool = False) -> User:
+    user = make_user(db, f"{name}@example.com")
+    user.email = f"deleted-user-{user.id}@deleted.invalid"
+    user.role = role
+    user.is_active = active
+    user.updated_at = now - timedelta(days=age_days)
+    db.commit()
+    return user
+
+
+def test_placeholder_rows_go_only_after_twelve_months_and_once_their_audit_rows_are_gone(companion_db) -> None:
+    now = datetime(2026, 12, 7, tzinfo=UTC)
+    old_clean = _tombstone(companion_db, "oldclean", age_days=400, now=now)
+    old_but_audited = _tombstone(companion_db, "oldaudit", age_days=400, now=now)
+    recent = _tombstone(companion_db, "recent", age_days=100, now=now)
+    admin_like = _tombstone(companion_db, "adminlike", age_days=400, now=now, role=UserRole.ADMIN.value)
+    live = make_user(companion_db, "live@example.com")
+    live.updated_at = now - timedelta(days=900)
+    inactive_real = make_user(companion_db, "deactivated@example.com")
+    inactive_real.is_active = False
+    inactive_real.updated_at = now - timedelta(days=900)
+    companion_db.add(AuditLog(user_id=old_but_audited.id, event_type="account.deletion", outcome="SUCCESS",
+                              subject_deleted_at=now - timedelta(days=100)))
+    companion_db.commit()
+    ids = {name: u.id for name, u in {"old_clean": old_clean, "old_but_audited": old_but_audited, "recent": recent,
+                                       "admin_like": admin_like, "live": live, "inactive_real": inactive_real}.items()}
+
+    assert purge_expired_tombstones(companion_db, now=now) == 1
+    remaining = set(companion_db.scalars(select(User.id)))
+    assert ids["old_clean"] not in remaining
+    # kept: audit rows still name it, too recent, an admin, a live account, a merely deactivated real account
+    assert {ids["old_but_audited"], ids["recent"], ids["admin_like"], ids["live"], ids["inactive_real"]} <= remaining
+    assert purge_expired_tombstones(companion_db, now=now) == 0
+
+
+def test_a_deleted_account_disappears_after_its_audit_rows_expire(companion_db, companion_client) -> None:
+    user = make_user(companion_db, "fullcycle@example.com")
+    user_id = user.id
+    login(companion_client, user)
+    assert companion_client.request("DELETE", "/me", json={"password": USER_PASSWORD}).status_code == 200
+    now = datetime.now(UTC)
+    assert companion_db.get(User, user_id) is not None
+    # Right after deletion nothing is removed: the row anchors its audit trail.
+    assert purge_expired_audit_rows(companion_db, now=now) == 0 and purge_expired_tombstones(companion_db, now=now) == 0
+    later = now + timedelta(days=366)
+    assert purge_expired_audit_rows(companion_db, now=later) >= 1
+    assert purge_expired_tombstones(companion_db, now=later) == 1
+    companion_db.expire_all()
+    assert companion_db.get(User, user_id) is None
+    assert entries(companion_db, user_id) == []

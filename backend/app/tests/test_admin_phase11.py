@@ -437,6 +437,8 @@ def test_admin_can_delete_user_and_erase_their_data(client: TestClient, db_sessi
     assert db_session.scalars(select(Application).where(Application.user_id == user_id)).all() == []
     row = db_session.scalars(select(AL).where(AL.user_id == user_id, AL.event_type == "application.create")).one()
     assert row.ip_address is None and row.details_json is None
+    own = db_session.scalars(select(AL).where(AL.user_id == user_id, AL.event_type == "account.deletion")).one()
+    assert own.subject_deleted_at is not None and own.details_json is None  # anchors the 12-month retention clock
     audit = db_session.scalars(select(AL).where(AL.event_type == "admin.user.delete")).one()
     assert audit.user_id == admin.id and audit.target_id == user_id
     assert "target@example.com" not in str(audit.details_json)

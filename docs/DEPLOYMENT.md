@@ -496,7 +496,9 @@ Deleting an account erases its data from the live database at once (applications
 resume files; the user row is anonymised). **Backups are not edited**, so a deleted person's data stays in encrypted
 backups until the backup expires: **14 days** on the server (`BACKUP_RETENTION_DAYS`) and 30 days in S3 if you used the
 lifecycle rule in 12.4. The privacy notice says the same. Audit rows about a deleted account lose their IP address,
-user agent and details at deletion and are purged 12 months later.
+user agent and details at deletion and are purged 12 months later. At the same point the anonymised placeholder user row
+(`deleted-user-<id>@deleted.invalid`) is removed too, so after 12 months nothing is left; the daily retention job does both.
+Backups expire long before that (14 days, 30 in S3), so a restore can never bring a removed account back.
 
 If you ever restore a backup into production, people deleted *after* that backup was taken reappear. Re-erase them
 **before** the site is reopened:

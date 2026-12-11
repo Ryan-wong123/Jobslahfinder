@@ -715,3 +715,11 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   credentials are created once. `docker compose config` validates for base and production files.
 - **Not run here (CI/production only):** `test-database-security.py` (needs Docker), building and starting the new container,
   the live deploy. `docs/deploymentarchitecture.md` is hand-maintained and was not touched; it needs a `maintenance` row.
+
+## Remove placeholder user rows after retention (owner decision, 2026-12-11)
+
+- `purge_expired_tombstones` in `services/audit_retention.py`, run by the daily `purge_deleted_account_audit_rows` task right
+  after the audit purge; admin deletion also writes the target's `account.deletion` row. Privacy page, DEPLOYMENT 12.3a and
+  research R-17 updated. FR-029 wording ("entries permanently deleted 12 months after") is unchanged; the user row now follows.
+- Tests: placeholder kept when recent, audited, admin, live or merely deactivated; removed only when all conditions hold;
+  full cycle (delete, +366 days, audit rows and user row gone).
