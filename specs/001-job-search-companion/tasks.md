@@ -156,8 +156,8 @@ A box is ticked only after code, tests and docs are done and the tests have been
 - [x] T057 Remove scraping tasks and beat entries from `backend/app/workers/tasks.py` and `celery_app.py`
 - [ ] T058 Write destructive migration `0013_companion_retire_aggregation.py` dropping retired tables and enums
 - [ ] T059 Remove frontend pages `jobs/`, `saved-jobs/`, `recommendations/`, `application-history/` and admin job and scraping screens; clean nav
-- [ ] T060 Remove the `scraper` worker and `scraper-proxy` services, Selenium and Chromium from Dockerfiles, `docker-compose.yml`, `docker-compose.prod.yml`, `infra/squid/`, deploy and CI scripts, `.env.example` entries (`ALLOWED_JOB_SOURCE_DOMAINS`, proxy settings) and dependency files
-- [ ] T061 Update `infra/scripts/deploy.sh` and `test-deployment.py` for the smaller service set; keep the image prune
+- [x] T060 Remove the `scraper` worker and `scraper-proxy` services, Selenium and Chromium from Dockerfiles, `docker-compose.yml`, `docker-compose.prod.yml`, `infra/squid/`, deploy and CI scripts, `.env.example` entries (`ALLOWED_JOB_SOURCE_DOMAINS`, proxy settings) and dependency files
+- [x] T061 Update `infra/scripts/deploy.sh` and `test-deployment.py` for the smaller service set; keep the image prune
 - [ ] T062 Measure `docker stats` and `free -m` on the VM (Q-9); update `docs/deploymentarchitecture.md` by hand with the new numbers and services
 
 ---
@@ -557,3 +557,40 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   Six tests fail identically on unmodified `origin/main` on this machine (two timezone assertions in
   `test_application_reminders.py`, three resume-parser tests, one rate-limit test), so they are local environment issues, not regressions.
 - **Not run locally:** Bandit, Semgrep, Gitleaks, Trivy, pip-audit (not installed here); CI runs them on the pull request. Reopen T056/T057 if CI disagrees.
+
+## Implementation notes (Phase 10, PR D: infrastructure, branch `impl/phase10-d-infra`)
+
+- **T060 and T061 ticked.** Removed the `scraper` worker and `scraper-proxy` services (both compose files), the `scrape` network,
+  the `scraper` Docker stage (Chromium and chromedriver), `infra/squid/`, `infra/security/chromium-seccomp.json`,
+  `backend/requirements-scraper.lock` and the `scrapers` extra in `pyproject.toml`. `requirements-dev.lock` was recompiled with
+  `uv`: the only change is these eleven scraper packages going out (fake-useragent, numpy, outcome, pandas, pysocks, selenium, trio,
+  trio-websocket, webdriver-manager, websocket-client, wsproto); no other pin moved.
+- **Settings removed:** `ALLOWED_JOB_SOURCE_DOMAINS`, `SCRAPING_REQUEST_TIMEOUT_SECONDS`, `SCRAPING_MAX_RETRIES`,
+  `SCRAPER_DB_PASSWORD`, `SCRAPER_DATABASE_URL` from `.env.example`, compose, `config.py` (settings, validators, the `scraper` service role),
+  `configure-env.sh`, CI and the test scripts. `config.py` ignores unknown variables, so a server `.env` that still has them is harmless.
+- **Selenium stays for the frontend smoke test** but no longer comes from the scraper lock: new `frontend/requirements-selenium.in`
+  and `.lock` (hash-pinned, 15 packages, test-only). CI installs it in the Frontend job and `pip-audit` now audits it in place of the
+  scraper lock. Not done: `selenium-app-smoke.py` still names the old extra in its install hint (text only).
+- **Beat** ran with the scraper database login. It now uses `WORKER_DATABASE_URL` (the existing least-privilege `jobapp_worker` role);
+  beat does not query the database.
+- **Database role:** `provision-db-roles.sh` no longer creates or grants `jobapp_scraper`. If the role exists (production has it) the
+  script revokes all its privileges and sets NOLOGIN; the role is kept so older backups, whose grants name it, still restore
+  (`restore-test.sh` still creates it for that reason). `test-database-security.py` now creates a legacy role with a login and an
+  audit grant, runs provisioning, and asserts the role cannot sign in and holds no privilege.
+- **Redis:** the broker ACL no longer allows the `scraping*` key pattern.
+- **Deploy scripts:** `deploy.sh` (pull list, image checks, release env, prune keep-list, rollback stops, no more squid recreate),
+  `ssm-deploy.sh`, `backup-prod.sh`, `restore-prod.sh`, `monitor.sh`, `verify-deploy.sh`. The disk check, the image prune
+  (keeps this release and the one it replaces) and `--remove-orphans` stay; the orphan flag removes the old scraper containers on the
+  first deploy. `deploy.sh` also deletes the stale `SCRAPER_IMAGE` line from the server `.env` and ignores it in an older release file.
+  `test-deployment.py` covers all of this (the old env line is dropped, no scraper reference in any docker call).
+- **CI:** no scraper image build, scan or publish, no `SCRAPER_IMAGE` in the deploy step, no `ALLOWED_JOB_SOURCE_DOMAINS`.
+- **Verified locally:** `test-deployment.py` (7 decisions, in a Linux container), `test-database-security.py` and
+  `test-redis-security.py` (PostgreSQL and Redis in Docker), `bash -n` on every shell script, `docker compose config` for the dev and
+  production file sets (services: postgres, redis, worker, backend, beat, frontend, nginx), a backend image build (no selenium in it),
+  backend suite 88% coverage with the same six Windows-only failures as `origin/main`. Not run locally: Semgrep, Bandit, Trivy,
+  Gitleaks, pip-audit, and the Selenium smoke test (CI runs them).
+- **Not changed:** `docs/deploymentarchitecture.md` (hand-maintained; T062 is the owner's). `docs/DEPLOYMENT.md` still recommends a
+  `t3.medium` "because the worker bundles Chromium" and `docs/SECURITY_REMEDIATION.md` still describes the scraper; both are history
+  or sizing for the owner to revisit with the T062 measurements. `frontend/public/llms*.txt` still list removed pages.
+- **Merge note:** PR B also edits the scraper grants in `provision-db-roles.sh`; whichever merges second needs a trivial conflict
+  resolution (keep this PR's version of that block).

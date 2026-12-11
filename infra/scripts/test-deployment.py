@@ -19,9 +19,10 @@ def main():
             (scripts/"deploy.sh").write_text((ROOT/"infra/scripts/deploy.sh").read_text())
             for script in ("provision-db-roles.sh","verify-deploy.sh"):
                 (scripts/script).write_text("#!/bin/sh\nexit 0\n")
-            (root/".env").write_text("DOMAIN=review.invalid\nMIGRATION_DATABASE_URL=unused-in-command-stub\n")
+            # SCRAPER_IMAGE is a leftover from a release made before the scraper was retired; a deploy must drop it.
+            (root/".env").write_text("DOMAIN=review.invalid\nMIGRATION_DATABASE_URL=unused-in-command-stub\nSCRAPER_IMAGE="+IMAGE+"c"*64+"\n")
             if mode in {"compatible-failure","rollback-failure","prune-keeps-two"}:
-                (root/".release.env").write_text("ROLE_CONTRACT=security-v1\n"+"\n".join(f"{name}_IMAGE={IMAGE}{'b'*64}"for name in ("BACKEND","FRONTEND","SCRAPER"))+"\n")
+                (root/".release.env").write_text("ROLE_CONTRACT=security-v1\n"+"\n".join(f"{name}_IMAGE={IMAGE}{'b'*64}"for name in ("BACKEND","FRONTEND"))+"\nSCRAPER_IMAGE="+IMAGE+"c"*64+"\n")
             (root/"free_kb").write_text("100000\n" if mode.startswith("low-disk") else "10000000\n")
             binaries=root/"bin"
             binaries.mkdir()
@@ -48,7 +49,7 @@ exit 0
                 executable.chmod(0o755)
             env={**os.environ,"DEPLOY_MIN_FREE_MB":"4096","PATH":str(binaries)+os.pathsep+os.environ["PATH"],
                 "FIXTURE":str(root),"FIXTURE_MODE":mode,"DEPLOY_SHA":"a"*40,"PREVIOUS_SHA":"c"*40,
-                **{name+"_IMAGE":IMAGE+"a"*64 for name in ("BACKEND","FRONTEND","SCRAPER")}}
+                **{name+"_IMAGE":IMAGE+"a"*64 for name in ("BACKEND","FRONTEND")}}
             process=subprocess.run(["bash",str(scripts/"deploy.sh")],env=env,capture_output=True,text=True)
             events=(root/"events").read_text()
             if mode=="low-disk":
@@ -68,17 +69,19 @@ exit 0
                 assert "Low disk space" not in process.stderr or mode=="low-disk-recovers"
                 assert "ROLE_CONTRACT=security-v1"in(root/".release.env").read_text()
                 assert IMAGE+"a"*64 in(root/".env").read_text()
+                assert "SCRAPER_IMAGE" not in (root/".env").read_text()
+                assert "scraper" not in events,events
             else:
                 assert process.returncode==1
                 if mode=="legacy-failure":
                     assert "--pull never"not in events
-                    assert "stop backend worker scraper beat"in events
+                    assert "stop backend worker beat"in events
                 else:
                     assert "--no-deps --no-build --pull never"in events
                     if mode=="compatible-failure":
                         assert IMAGE+"b"*64 in(root/".env").read_text()
                     else:
-                        assert "stop backend worker scraper beat"in events
+                        assert "stop backend worker beat"in events
             print("PASS deployment decision:",mode)
 
 

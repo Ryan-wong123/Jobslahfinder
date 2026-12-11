@@ -37,13 +37,4 @@ EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
-# Browser tooling is only available to the restricted scraping worker.
-FROM runtime AS scraper
-USER root
-COPY requirements-scraper.lock ./
-RUN apt-get update && apt-get install -y --no-install-recommends chromium chromium-driver \
-    && rm -rf /var/lib/apt/lists/* \
-    && python -m pip install --no-cache-dir --require-hashes -r requirements-scraper.lock
-USER appuser
-
 FROM runtime AS final

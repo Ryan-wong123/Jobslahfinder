@@ -217,7 +217,7 @@ The backend sends only bounded structured extraction fields and bounded job fiel
 
 ## Worker Queue Safety
 
-Background work uses Celery with Redis for resume extraction and scheduled scraping. The worker has task time limits, fair scheduling, late acknowledgements, and a small concurrency setting for the coursework VM.
+Background work uses Celery with Redis for resume extraction, account mail and scheduled reminders. The worker has task time limits, fair scheduling, late acknowledgements, and a small concurrency setting for the coursework VM.
 
 Resume extraction enqueueing also checks the Celery queue length before adding new extraction tasks. Configure this limit with:
 
@@ -344,7 +344,7 @@ docker compose run --rm backend alembic current
 
 ### Worker Or Scheduled Task Change
 
-Use this for resume extraction, scraping, Celery task, or beat schedule changes.
+Use this for resume extraction, Celery task, or beat schedule changes.
 
 ```powershell
 docker compose build worker beat
@@ -617,7 +617,6 @@ npm run test:selenium
 - Store uploaded resumes outside public web roots.
 - PostgreSQL and Redis are internal Docker services and are not exposed through host ports.
 - Backend routes must enforce authentication, authorization, validation, safe errors, and audit logging when implemented.
-- Scrapers must not execute at import time.
 - Store logs and backups outside public web directories.
 - Do not commit real `.env` files, API keys, database credentials, session secrets, or certificate private keys.
 - Do not log raw AI prompts, resume contents, generated cover letters, passwords, reset tokens, session tokens, or API keys.

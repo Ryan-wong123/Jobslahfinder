@@ -416,8 +416,8 @@ Any `FAIL` is explained in [Troubleshooting](#15-troubleshooting) (the HTTPS lin
 3. Open `/admin`: the dashboard loads and the health panel shows backend, database, Redis and worker as healthy.
 4. **Risk-engine dashboard:** open `https://jobs.yourdomain.com/risk-engine/admin/dashboard` while signed in as admin. It lists recent logins with a score and a decision (`ALLOW`, `CHALLENGE`). Note: `/risk-engine/admin` and `/risk-engine/admin/login` only redirect to the normal sign-in page, and the dashboard needs a login less than 2 hours old.
 5. **Password reset email:** sign out, **Reset password**, enter the admin email. The Brevo email arrives within a minute (check spam) and its link opens a "choose a new password" page on your domain.
-6. **Scraping:** in `/admin`, trigger a scraping run, then open `/jobs`. Jobs from the approved sources appear.
-7. **Normal user path:** register a second account (for example `you+test@yourmail.com`), set up its two-factor, upload a PDF resume (extraction completes; the extracted profile shows skills), generate recommendations, and generate a cover letter.
+6. **Add a job:** open `/applications/new`, paste a job posting, and check that it appears on `/board`.
+7. **Normal user path:** register a second account (for example `you+test@yourmail.com`), set up its two-factor, upload a PDF resume (extraction completes; the extracted profile shows skills), run a fit check, and generate a cover letter draft.
 8. **Access control:** signed in as the normal user, `https://jobs.yourdomain.com/admin` must be denied or redirect away.
 9. **Error pages:** `https://jobs.yourdomain.com/api/nonexistent` returns a short `{"detail":"Not Found"}` with no stack trace or file paths.
 10. **Ports from outside:** from another machine (not the server, and use the **server's** IP, not your own), a port scanner such as https://www.yougetsignal.com/tools/open-ports/ must show 5432, 6379 and 8000 as closed or filtered. 80 and 443 are open; 22 is reachable only from your own IP.
@@ -670,7 +670,7 @@ commit with `git log -1 --oneline` on EC2 and run `bash infra/scripts/verify-dep
 - **Your IP changed** (new network, hotspot): SSH stops working. Edit the security group's SSH rule (EC2 -> instance -> Security -> the group -> Edit inbound rules) and set the source to **My IP** again.
 - **Resume extraction suddenly fails** with `parser_failed` and the worker log shows `404 Not Found` from `generativelanguage.googleapis.com`: the Gemini model was retired. Re-run the model test in 7.2 and update `GEMINI_RESUME_MODEL` and `GEMINI_COVER_LETTER_MODEL` in `.env`, then `docker compose up -d --no-build backend worker`.
 - **Never re-generate secrets** once the database exists. `configure-env.sh` already protects the database password; do not edit `POSTGRES_PASSWORD` by hand.
-- **Scheduled jobs:** weekly scraping runs Sundays 18:00 UTC (Celery beat). Check `/admin` -> scraping runs.
+- **Scheduled jobs:** account mail, reminders, weekly check-in nudges and the account clean-up run from Celery beat (see `backend/app/workers/celery_app.py`). Check `docker compose ps` for the `beat` service.
 - **Updating the risk-engine key or other secrets:** edit `.env` on the server, then `docker compose up -d`.
 
 ---

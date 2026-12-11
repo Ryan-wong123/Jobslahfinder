@@ -15,7 +15,7 @@ semgrep scan --config p/python --config p/owasp-top-ten --metrics=off --error ba
 ```powershell
 python -m pip install pip-audit
 pip-audit -r backend/requirements.lock --no-deps --disable-pip --strict
-pip-audit -r backend/requirements-scraper.lock --no-deps --disable-pip --strict
+pip-audit -r frontend/requirements-selenium.lock --no-deps --disable-pip --strict
 cd frontend
 npm audit --audit-level=high
 cd ..
@@ -32,9 +32,8 @@ gitleaks detect --source . --redact
 Build images first, then scan them:
 
 ```powershell
-docker compose build backend scraper frontend
+docker compose build backend frontend
 trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 jobslahfinder-backend:local
-trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 jobslahfinder-scraper:local
 trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 jobslahfinder-frontend:local
 trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
 ```

@@ -35,7 +35,7 @@ chmod 700 "$BACKUP_DIR" "$DEST"
 
 # Quiesce writers briefly so the database and protected files describe the same
 # point in time. Resume exactly the services that were running, even on failure.
-mapfile -t WRITERS < <($COMPOSE ps --services --status running | grep -E '^(backend|worker|scraper|beat)$' || true)
+mapfile -t WRITERS < <($COMPOSE ps --services --status running | grep -E '^(backend|worker|beat)$' || true)
 resume_writers() { if [ "${#WRITERS[@]}" -gt 0 ]; then $COMPOSE start "${WRITERS[@]}"; fi; }
 trap resume_writers EXIT
 if [ "${#WRITERS[@]}" -gt 0 ]; then $COMPOSE stop "${WRITERS[@]}"; fi

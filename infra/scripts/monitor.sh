@@ -7,7 +7,7 @@ set -a; . ./.env; set +a
 : "${DOMAIN:?DOMAIN is required}"
 failure=0
 curl -fsS --max-time 10 "https://$DOMAIN/api/ready" >/dev/null || failure=1
-for service in backend worker scraper beat frontend nginx redis postgres scraper-proxy; do
+for service in backend worker beat frontend nginx redis postgres; do
   container="$(docker compose ps -q "$service")"
   if [ -z "$container" ]; then failure=1; continue; fi
   state="$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "$container")"

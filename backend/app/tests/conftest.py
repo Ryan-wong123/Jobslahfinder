@@ -20,10 +20,6 @@ os.environ.setdefault("REDIS_URL", "redis://localhost:6379/15")
 os.environ.setdefault("SESSION_SECRET", "test_session_secret_value_at_least_32_chars")
 os.environ.setdefault("PASSWORD_RESET_SECRET", "test_reset_secret_value_at_least_32_chars")
 os.environ.setdefault("UPLOAD_DIR", "/tmp/jobapp-test-uploads")
-os.environ.setdefault(
-    "ALLOWED_JOB_SOURCE_DOMAINS",
-    "www.mycareersfuture.gov.sg,www.jobslah.com",
-)
 os.environ.setdefault("RISK_ENGINE_DATA_DIR", "risk_engine_data_test")
 
 @pytest.fixture(autouse=True)

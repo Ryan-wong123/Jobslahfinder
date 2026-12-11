@@ -5,12 +5,11 @@ umask 077
 cd "$(dirname "$0")/../.."
 : "${DEPLOY_SHA:?DEPLOY_SHA is required}"
 [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-for name in BACKEND_IMAGE FRONTEND_IMAGE SCRAPER_IMAGE; do
+for name in BACKEND_IMAGE FRONTEND_IMAGE; do
   [[ "${!name:-}" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || { echo "Scanned image digest missing: $name" >&2; exit 1; }
 done
 RELEASE_BACKEND_IMAGE="$BACKEND_IMAGE"
 RELEASE_FRONTEND_IMAGE="$FRONTEND_IMAGE"
-RELEASE_SCRAPER_IMAGE="$SCRAPER_IMAGE"
 [ -f .env ] || { echo "Missing .env" >&2; exit 1; }
 set -a; . ./.env; set +a
 : "${DOMAIN:?DOMAIN is required}"
@@ -27,19 +26,20 @@ if [ -f .release.env ] && grep -qx 'ROLE_CONTRACT=security-v1' .release.env; the
 else
   : > .releases/previous.env
 fi
-export BACKEND_IMAGE="$RELEASE_BACKEND_IMAGE" FRONTEND_IMAGE="$RELEASE_FRONTEND_IMAGE" SCRAPER_IMAGE="$RELEASE_SCRAPER_IMAGE"
+export BACKEND_IMAGE="$RELEASE_BACKEND_IMAGE" FRONTEND_IMAGE="$RELEASE_FRONTEND_IMAGE"
 
-# Image refs recorded in a release env file (BACKEND_IMAGE, FRONTEND_IMAGE, SCRAPER_IMAGE), one per line.
+# Image refs recorded in a release env file (BACKEND_IMAGE, FRONTEND_IMAGE), one per line. A release recorded before the
+# scraper was retired may also list SCRAPER_IMAGE; it is ignored, so that image is no longer kept.
 release_refs() {
   [ -s "$1" ] || return 0
-  sed -n -E 's/^(BACKEND|FRONTEND|SCRAPER)_IMAGE=(.+)$/\2/p' "$1"
+  sed -n -E 's/^(BACKEND|FRONTEND)_IMAGE=(.+)$/\2/p' "$1"
 }
 
 # Keep only the release being deployed and the one it replaces (the rollback target); remove every other image that no
 # container uses. `docker rmi` without -f refuses images that a container still uses, so a running service is never hurt.
 prune_old_releases() {
   local keep_ids="" ref id
-  for ref in "$RELEASE_BACKEND_IMAGE" "$RELEASE_FRONTEND_IMAGE" "$RELEASE_SCRAPER_IMAGE" $(release_refs .releases/previous.env); do
+  for ref in "$RELEASE_BACKEND_IMAGE" "$RELEASE_FRONTEND_IMAGE" $(release_refs .releases/previous.env); do
     id="$(docker image inspect --format '{{.Id}}' "$ref" 2>/dev/null || true)"
     [ -z "$id" ] || keep_ids="$keep_ids $id"
   done
@@ -84,7 +84,7 @@ if disk_short; then
 fi
 
 # Registry read credentials, if needed, are provisioned on the host separately.
-$COMPOSE pull backend frontend scraper postgres redis nginx scraper-proxy
+$COMPOSE pull backend frontend postgres redis nginx
 PREDEPLOY_BACKUP_TAKEN=0
 if $COMPOSE ps --status running postgres 2>/dev/null | grep -q postgres; then
   sudo -n bash infra/scripts/backup-prod.sh "$BACKEND_IMAGE"
@@ -108,11 +108,6 @@ deploy_release() {
   DATABASE_URL="$MIGRATION_DATABASE_URL" $COMPOSE run --rm -T --no-deps -e DATABASE_URL backend alembic upgrade head || return 1
   bash infra/scripts/provision-db-roles.sh || return 1
   $COMPOSE up -d --no-build --wait --wait-timeout 240 --remove-orphans || return 1
-  # squid.conf is bind-mounted as a single file. A deploy replaces that file,
-  # and compose sees no config change, so the running proxy would keep serving
-  # the old allowlist. Recreate it so the deployed allowlist is the live one.
-  # A failure here fails closed (scrapes cannot reach the web), so it is not fatal.
-  $COMPOSE up -d --no-deps --force-recreate scraper-proxy || echo "Warning: scraper-proxy recreate failed" >&2
   if [ "$PREDEPLOY_BACKUP_TAKEN" = 0 ]; then
     sudo -n bash infra/scripts/backup-prod.sh "$BACKEND_IMAGE" || return 1
   fi
@@ -120,18 +115,20 @@ deploy_release() {
 }
 
 persist_image_refs() {
-  for key in BACKEND_IMAGE FRONTEND_IMAGE SCRAPER_IMAGE; do
+  for key in BACKEND_IMAGE FRONTEND_IMAGE; do
     if grep -q "^$key=" .env; then
       sed -i "s|^$key=.*|$key=${!key}|" .env
     else
       printf '%s=%s\n' "$key" "${!key}" >> .env
     fi
   done
+  # The scraper image is retired; drop its stale reference.
+  sed -i '/^SCRAPER_IMAGE=/d' .env
   chmod 600 .env
 }
 
 if deploy_release; then
-  printf 'ROLE_CONTRACT=security-v1\nBACKEND_IMAGE=%s\nFRONTEND_IMAGE=%s\nSCRAPER_IMAGE=%s\n' "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$SCRAPER_IMAGE" > .release.env
+  printf 'ROLE_CONTRACT=security-v1\nBACKEND_IMAGE=%s\nFRONTEND_IMAGE=%s\n' "$BACKEND_IMAGE" "$FRONTEND_IMAGE" > .release.env
   cp .release.env ".releases/$DEPLOY_SHA.env"
   persist_image_refs
   # Reclaim disk: keep only this release and the one it replaced, and never an image a container uses.
@@ -143,15 +140,15 @@ fi
 echo "Deployment failed. Additive migrations and current infrastructure configuration are retained." >&2
 if [ -s .releases/previous.env ]; then
   set -a; . .releases/previous.env; set +a
-  if $COMPOSE up -d --no-deps --no-build --pull never --wait --wait-timeout 240 backend worker scraper beat frontend; then
+  if $COMPOSE up -d --no-deps --no-build --pull never --wait --wait-timeout 240 backend worker beat frontend; then
     cp .releases/previous.env .release.env
     persist_image_refs
   else
-    $COMPOSE stop backend worker scraper beat || true
+    $COMPOSE stop backend worker beat || true
     echo "Compatible-image rollback failed; application writers stopped for recovery." >&2
   fi
 else
-  $COMPOSE stop backend worker scraper beat || true
+  $COMPOSE stop backend worker beat || true
   echo "No compatible security-v1 release exists. Application writers stopped; restore the protected pre-upgrade backup/configuration or roll forward." >&2
 fi
 exit 1
