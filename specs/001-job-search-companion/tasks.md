@@ -737,3 +737,8 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   research R-17 updated. FR-029 wording ("entries permanently deleted 12 months after") is unchanged; the user row now follows.
 - Tests: placeholder kept when recent, audited, admin, live or merely deactivated; removed only when all conditions hold;
   full cycle (delete, +366 days, audit rows and user row gone).
+
+- **Follow-up (2026-12-11):** the PR #126 deploy succeeded but still reported `maintenance` unhealthy, so memory was not the
+  whole cause. `deploy.sh` now prints the container's state (exit code, OOM flag, restarts), its last health-check results
+  and its last 40 log lines (connection strings masked) whenever maintenance is not healthy, so the cause is visible in the
+  deploy output. Open until that output is read and the real cause is fixed.

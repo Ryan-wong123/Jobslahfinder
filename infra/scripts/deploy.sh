@@ -118,6 +118,21 @@ smoke_test() {
   return 1
 }
 
+# Why is the maintenance container unhealthy? Print its state and last log lines (never fatal). Secrets in connection
+# strings are masked, and the Docker health log shows only what the health check printed.
+maintenance_diagnostics() {
+  local id
+  echo "----- maintenance diagnostics -----"
+  id="$($COMPOSE ps -aq maintenance 2>/dev/null | head -n1)" || true
+  if [ -z "$id" ]; then echo "container not found"; echo "----- end maintenance diagnostics -----"; return 0; fi
+  docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} oomkilled={{.State.OOMKilled}} restarts={{.RestartCount}} health={{if .State.Health}}{{.State.Health.Status}}{{end}} mem_limit={{.HostConfig.Memory}}' "$id" 2>&1 | head -n 3 || true
+  echo "-- last health check results"
+  docker inspect --format '{{if .State.Health}}{{range .State.Health.Log}}{{.ExitCode}}: {{.Output}}{{end}}{{end}}' "$id" 2>&1 | tail -n 12 | cut -c1-300 || true
+  echo "-- last log lines"
+  docker logs --tail 40 "$id" 2>&1 | sed -E 's#://[^@/ ]*@#://***@#g' | cut -c1-300 || true
+  echo "----- end maintenance diagnostics -----"
+}
+
 deploy_release() {
   $COMPOSE up -d postgres redis || return 1
   # Only this disposable migration process receives administrator credentials.
@@ -126,8 +141,10 @@ deploy_release() {
   # The user-facing services decide whether a release stands. The maintenance service (scheduled data jobs only) is
   # started afterwards and only warned about, so a fault there can never take the site down or force a rollback.
   $COMPOSE up -d --no-build --wait --wait-timeout 240 --remove-orphans postgres redis backend worker beat frontend nginx || return 1
-  $COMPOSE up -d --no-build --no-deps --wait --wait-timeout 180 maintenance \
-    || echo "WARNING: the maintenance service is not healthy; scheduled reminders, nudges and retention are paused." >&2
+  if ! $COMPOSE up -d --no-build --no-deps --wait --wait-timeout 180 maintenance; then
+    echo "WARNING: the maintenance service is not healthy; scheduled reminders, nudges and retention are paused." >&2
+    maintenance_diagnostics >&2
+  fi
   if [ "$PREDEPLOY_BACKUP_TAKEN" = 0 ]; then
     sudo -n bash infra/scripts/backup-prod.sh "$BACKEND_IMAGE" || return 1
   fi
