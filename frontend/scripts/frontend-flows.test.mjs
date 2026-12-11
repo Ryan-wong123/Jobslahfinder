@@ -160,3 +160,11 @@ test("frontend security guardrails avoid unsafe HTML rendering and browser token
   assert.match(readProjectFile("src", "lib", "api.ts"), /credentials: "include"/);
   assert.match(readProjectFile("src", "lib", "api.ts"), /cache: "no-store"/);
 });
+
+test("main navigation shows admin links only for the ADMIN role", () => {
+  const nav = readComponent("AppNav");
+  assert.match(nav, /user\.role === "ADMIN"/);
+  assert.match(nav, /href: "\/admin"/);
+  assert.match(nav, /href: "\/admin\/guidance"/);
+  assert.match(nav, /isAdmin \? \[\.\.\.links, \.\.\.adminLinks\] : links/);
+});
