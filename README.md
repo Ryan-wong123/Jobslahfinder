@@ -2,11 +2,6 @@
 
 > **Security upgrade (10 November 2026):** follow [the remediation and upgrade runbook](docs/SECURITY_REMEDIATION.md) before using older build/migration examples below. Production deploys scanned image digests, uses restricted database/Redis roles and requires encrypted backups. Administrator credentials belong only in one-shot migration processes.
 
-> **Pivot in progress:** the site is being rebuilt from a job aggregator into a non-scraping Job Search Companion.
-> The specification lives in `specs/001-job-search-companion/` (Spec Kit) and the governing principles in
-> `.specify/memory/constitution.md`. Sections below that mention scraping, job sources or the scraper service
-> describe the legacy system that is removed in the final phase (see `specs/001-job-search-companion/tasks.md`).
-
 Job Search Companion helps people in Singapore manage, prepare for and cope with a job search. It does **not**
 scrape or crawl any website: users bring their own jobs by pasting a posting, keeping a link as a plain reference or
 typing the details. It uses a Next.js frontend, FastAPI backend, PostgreSQL, Redis, Celery workers and an Nginx
@@ -17,7 +12,7 @@ reverse proxy, deployed with Docker Compose on one small AWS VM.
 The backend enforces authentication, ownership checks, admin RBAC, validation, safe errors and audit logging for
 every protected workflow.
 
-### Job Seeker Features (target)
+### Job Seeker Features
 
 | Priority | Feature | What it does |
 |----------|---------|--------------|
@@ -89,8 +84,9 @@ Target pages (new pages arrive phase by phase; see `tasks.md`):
 - `/resumes`, `/resumes/[resumeId]`, `/resumes/[resumeId]/profile`, `/resumes/[resumeId]/profile/edit` - resumes
 - `/admin`, `/admin/users/[userId]`, `/risk-engine/admin` - administration
 
-Legacy pages removed in the final phase: `/jobs`, `/jobs/[jobId]`, `/saved-jobs`, `/recommendations`,
-`/cover-letters`, `/application-history` and the admin scraping pages.
+The earlier job-aggregator pages (`/jobs`, `/saved-jobs`, `/recommendations`, `/cover-letters`, `/application-history`,
+`/salary-trends`, `/roadmaps` and the admin scraping pages) were removed in Phase 10. Nothing in the product fetches jobs
+from other websites.
 
 ### Documentation Map
 
@@ -201,19 +197,23 @@ GEMINI_RESUME_MODEL=gemini-3.5-flash-lite
 GEMINI_API_KEY=replace-with-your-google-ai-api-key
 ```
 
-For offline development or tests, set `RESUME_EXTRACTION_PROVIDER=local` to use the built-in deterministic parser only. The user can still review and edit extracted fields before recommendations or cover-letter generation use them.
+For offline development or tests, set `RESUME_EXTRACTION_PROVIDER=local` to use the built-in deterministic parser only. The user can still review and edit extracted fields before fit checks or drafts use them.
 
-## Cover Letter Generation
+## AI Features (fit check, drafts, interview prep)
 
-Cover letter drafts use Gemini by default when `GEMINI_API_KEY` is configured:
+Fit-check suggestions, cover letters and short answers, and interview preparation go through one gateway
+(`backend/app/services/ai_gateway.py`). Each request needs the user's recorded AI consent, is rate limited, and sends only
+bounded, delimited fields. Output is a labelled, editable suggestion that is never submitted anywhere.
 
 ```text
-COVER_LETTER_GENERATION_PROVIDER=gemini
-GEMINI_COVER_LETTER_MODEL=gemini-3.5-flash-lite
-GEMINI_COVER_LETTER_MAX_OUTPUT_TOKENS=2048
+AI_PROVIDER=gemini            # or local for offline development and tests
+GEMINI_AI_MODEL=gemini-3.5-flash-lite
+GEMINI_API_KEY=replace-with-your-google-ai-api-key
 ```
 
-The backend sends only bounded structured extraction fields and bounded job fields to Gemini. It does not send full raw resume text, log prompts, log generated drafts, or submit anything externally. If Gemini is unavailable, the backend safely falls back to the deterministic draft generator.
+The tuning limits (`AI_MAX_OUTPUT_TOKENS`, `AI_TIMEOUT_SECONDS`, `AI_MAX_POSTING_CHARS`, `AI_RATE_LIMIT_PER_HOUR` and the
+rest) are listed with placeholders in `.env.example`. Prompts and generated text are never logged. If the provider fails,
+nothing is stored and the user is asked to try again; the fit check still returns its deterministic result.
 
 ## Worker Queue Safety
 
@@ -465,9 +465,9 @@ Test restore on a non-production database before relying on a backup for product
 
 The backend uses response schemas, strict query/path validation, ORM-based queries, generic error handling, metadata-only audit logs, and log redaction for sensitive values. Audit/runtime logs must not include passwords, session tokens, reset tokens, API keys, full AI prompts, raw resume contents, generated cover letter text, edited cover letter text, or environment variables.
 
-Job descriptions and scraped job fields are treated as untrusted data. The backend strips HTML before returning job display data, and the frontend should continue rendering untrusted content as text.
+Pasted job text, notes, resume text, profile fields and AI output are treated as untrusted data. They are stored and returned as plain text, and the frontend renders them as text, never as HTML. Links are checked by syntax only (https), kept as inert text, and never fetched by the server.
 
-Public job browsing must not expose suspicious or inactive postings through public query flags; those moderation views belong behind admin-only `/admin/jobs` routes. Password reset tokens, resource IDs, external job URLs, AI-generated structured responses, and uploaded files all require backend allowlist validation.
+Password reset tokens, resource IDs, external job URLs, AI-generated structured responses, and uploaded files all require backend allowlist validation.
 
 Resume upload validation should compare the declared MIME type with content-derived validation and enforce DOCX archive limits to reduce forged MIME and archive-bomb risk. Do not print raw extracted resume text during local Gemini extraction debugging.
 
@@ -620,30 +620,6 @@ npm run test:selenium
 - Store logs and backups outside public web directories.
 - Do not commit real `.env` files, API keys, database credentials, session secrets, or certificate private keys.
 - Do not log raw AI prompts, resume contents, generated cover letters, passwords, reset tokens, session tokens, or API keys.
-- Keep public job browsing limited to active, non-suspicious jobs; use admin routes for moderation filters.
+- Never fetch a user-supplied URL and never add a crawler or scraper (constitution II; `test_no_outbound.py` enforces it).
 - Validate resume content type from file content/signature and protect DOCX parsing from archive bombs.
 - Validate structured AI output with response schemas before returning it to the frontend.
-
-
-# current prompt
-You are implementing the Job Search Companion on branch `main` of Ryan-wong123/Jobslahfinder using GitHub Spec Kit.
-
-SCOPE: tasks T001-T014 and T069-T071 in specs/001-job-search-companion/tasks.md (Phase 1 Setup and Phase 2 Foundations, including AI consent). Do not start any later task. Stop after this scope, open a pull request and report.
-
-READ FIRST, in order:
-1. AGENTS.md (workflow, git authorship policy section 10.1, project addendum A1-A6)
-2. .specify/memory/constitution.md (outranks everything)
-3. specs/001-job-search-companion/spec.md, plan.md, research.md, data-model.md, contracts/api.md, quickstart.md, tasks.md
-4. specs/001-job-search-companion/checklists/security-privacy.md
-Then inspect the existing backend (models, services, security helpers, rate limiter, ai/cover letter provider path, alembic versions 0001-0011) before writing code. Reuse existing patterns; add no new dependencies.
-
-RULES:
-- Spec Kit scripts are bash: .specify/scripts/bash/*.sh. Use the speckit-implement skill if available; otherwise follow tasks.md in order, writing tests first where the task says so.
-- Create a branch `impl/phase-1-foundations` from main. Commit in small focused commits as the repository owner identity (use git author name and email from the environment). Do NOT add Co-Authored-By trailers or any AI attribution to commit messages or the PR description (AGENTS.md 10.1).
-- Constitution principles are binding: no scraping, no server fetch of user URLs, ownership checks via require_owned, generic errors, audit events without content, tests for every endpoint, AI only through ai_gateway and only with consent.
-- Migration 0012 must be additive only and idempotent (data-model.md). The latest existing migration is 0011; check heads before numbering. Do NOT write migration 0013 and do NOT remove any existing route, table, scraper or service.
-- Do not touch docs/deploymentarchitecture.md. Do not modify .env files or secrets; use placeholders in .env.example only.
-- A task checkbox in tasks.md is ticked [x] only after its code AND tests were written and actually run and pass. If tests cannot run in this environment (no PostgreSQL, Redis or Docker), do not tick the task: mark it [~], say exactly which tests were not run and why.
-- If the spec, plan and tasks conflict, or something consequential is ambiguous, stop and ask rather than guess.
-
-DONE WHEN: T001-T014 and T069-T071 are implemented; every test you could run passes; tasks.md reflects the true status; the PR description lists tasks completed, tests run (with commands and results), tests not run, and any deviations. Do not merge the PR.
