@@ -147,6 +147,10 @@ export async function apiFetch<TResponse>(
     throw new Error(message);
   }
 
+  if (response.status === 204) {
+    return undefined as TResponse;
+  }
+
   return (await response.json()) as TResponse;
 }
 

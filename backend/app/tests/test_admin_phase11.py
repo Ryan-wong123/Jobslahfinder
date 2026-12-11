@@ -412,3 +412,55 @@ def test_admin_list_endpoint_pagination_and_filters_are_validated(
 
     assert response.status_code == 422
     assert_no_sensitive_fields(response.json())
+
+
+def test_admin_can_delete_user_and_erase_their_data(client: TestClient, db_session: Session) -> None:
+    from app.models.application import Application
+    from app.models.audit import AuditLog as AL
+    from app.services.accounts import is_deleted_account
+
+    admin = create_user(db_session, email="admin@example.com", role=UserRole.ADMIN)
+    user = create_user(db_session, email="target@example.com")
+    user_id = user.id
+    db_session.add(Application(user_id=user_id, company="Acme", title="Dev", status="SAVED", dedupe_key="a" * 64))
+    db_session.add(AL(user_id=user_id, event_type="application.create", outcome=AuditOutcome.SUCCESS,
+                      ip_address="1.2.3.4", details_json={"x": 1}))
+    db_session.commit()
+    login(client, email=admin.email, password=ADMIN_PASSWORD)
+
+    response = client.delete(f"/admin/users/{user_id}")
+
+    assert response.status_code == 204
+    db_session.expire_all()
+    erased = db_session.get(User, user_id)
+    assert is_deleted_account(erased) and erased.is_active is False
+    assert db_session.scalars(select(Application).where(Application.user_id == user_id)).all() == []
+    row = db_session.scalars(select(AL).where(AL.user_id == user_id, AL.event_type == "application.create")).one()
+    assert row.ip_address is None and row.details_json is None
+    audit = db_session.scalars(select(AL).where(AL.event_type == "admin.user.delete")).one()
+    assert audit.user_id == admin.id and audit.target_id == user_id
+    assert "target@example.com" not in str(audit.details_json)
+    # Erased accounts look like missing ones.
+    assert client.delete(f"/admin/users/{user_id}").status_code == 404
+
+
+def test_admin_cannot_delete_self_other_admin_or_unknown_and_user_cannot_delete(
+    client: TestClient, db_session: Session
+) -> None:
+    admin = create_user(db_session, email="admin@example.com", role=UserRole.ADMIN)
+    other_admin = create_user(db_session, email="admin2@example.com", role=UserRole.ADMIN)
+    user = create_user(db_session, email="target@example.com")
+    login(client, email=admin.email, password=ADMIN_PASSWORD)
+
+    assert client.delete(f"/admin/users/{admin.id}").status_code == 400
+    assert client.delete(f"/admin/users/{other_admin.id}").status_code == 400
+    assert client.delete("/admin/users/999999").status_code == 404
+    assert client.delete("/admin/users/0").status_code == 422
+
+    client.post("/auth/logout")
+    login(client, email=user.email, password=USER_PASSWORD)
+    assert client.delete(f"/admin/users/{other_admin.id}").status_code == 403
+
+
+def test_unauthenticated_admin_delete_is_rejected(client: TestClient) -> None:
+    assert client.delete("/admin/users/1").status_code in {401, 403}
