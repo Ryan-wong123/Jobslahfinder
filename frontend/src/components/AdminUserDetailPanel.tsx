@@ -68,7 +68,7 @@ export function AdminUserDetailPanel() {
         </div>
         <div className="rounded border border-zinc-200 p-4">
           <dt className="text-xs uppercase text-zinc-500">Status</dt>
-          <dd className="mt-2 text-zinc-950">{user.is_active ? "Active" : "Inactive"}</dd>
+          <dd className="mt-2 text-zinc-950">{user.email.endsWith("@deleted.invalid") ? "Deleted" : user.is_active ? "Active" : "Inactive"}</dd>
         </div>
         <div className="rounded border border-zinc-200 p-4">
           <dt className="text-xs uppercase text-zinc-500">Last login</dt>

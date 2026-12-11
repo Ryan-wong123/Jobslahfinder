@@ -466,3 +466,18 @@ def test_admin_cannot_delete_self_other_admin_or_unknown_and_user_cannot_delete(
 
 def test_unauthenticated_admin_delete_is_rejected(client: TestClient) -> None:
     assert client.delete("/admin/users/1").status_code in {401, 403}
+
+
+def test_admin_cannot_reactivate_or_change_an_erased_account(client: TestClient, db_session: Session) -> None:
+    from app.services.accounts import is_deleted_account
+
+    admin = create_user(db_session, email="admin@example.com", role=UserRole.ADMIN)
+    user = create_user(db_session, email="target@example.com")
+    login(client, email=admin.email, password=ADMIN_PASSWORD)
+    assert client.delete(f"/admin/users/{user.id}").status_code == 204
+
+    for payload in ({"is_active": True}, {"is_active": False}):
+        assert client.patch(f"/admin/users/{user.id}", json=payload).status_code == 404
+    db_session.expire_all()
+    erased = db_session.get(User, user.id)
+    assert is_deleted_account(erased) and erased.is_active is False  # still removable by the retention job

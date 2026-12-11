@@ -756,3 +756,10 @@ Evidence: CI/CD run 47830005469 on `main` (merge of PR #106, commit 2c0cad9), al
   `infra/scripts/mask-logs.sh`. It reuses the deploy role's existing `ssm:SendCommand` and `GetCommandInvocation`
   permissions, so no IAM change is needed. `test-ssm-logs.py` (run in CI) checks the input allowlist, the fixed remote command
   and the masking. Not yet run against the live server; the first run needs the workflow to exist on `main`.
+
+## Fix: erased accounts offered Activate (2026-12-11)
+
+- An erased account (anonymised placeholder) showed Activate in the admin list and `PATCH /admin/users/{id}` accepted it.
+  Re-activating one would also stop the retention job from ever removing it (it only removes inactive placeholders).
+  `PATCH` now answers 404 for erased accounts; the admin list shows a "Deleted" badge and no action buttons, and the user detail
+  page says "Deleted". Tests: `test_admin_cannot_reactivate_or_change_an_erased_account`, frontend flow assertion.

@@ -125,6 +125,7 @@ test("admin dashboard flows call admin-only endpoints and include user managemen
   assert.match(adminPanel, /Show latest only/);
   assert.match(adminPanel, /Delete account/);
   assert.match(adminPanel, /Confirm delete/);
+  assert.match(adminPanel, /Erased, no actions/);
   assert.match(adminPanel, /method: "DELETE"/);
   assert.doesNotMatch(adminPanel, /loadUserDetail|selectedUser/);
   assert.match(adminPanel, /href=\{`\/admin\/users\/\$\{item\.id\}`\}\s*>\s*Details/);
