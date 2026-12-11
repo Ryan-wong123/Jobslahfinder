@@ -816,3 +816,11 @@ Browsers will warn about the certificate. Do not use this for a public site.
 
 `TASK.md` (checklist for finishing and verifying the deployment, for a local assistant session),
 `docs/security-hardening.md`, `specs/001-job-search-companion/plan.md`, `specs/001-job-search-companion/tasks.md`, `README.md`.
+
+### Reading production logs without SSH
+
+GitHub -> **Actions** -> **Show Service Logs** -> **Run workflow** (on `main`). Pick a service, how many recent lines (25 to
+400) and optionally "errors only". It prints `docker compose ps` and the last lines of that service's log. It is read-only,
+uses the same OIDC deploy role and Systems Manager command as a deploy (no extra AWS permission), accepts only fixed
+choices, and masks connection-string passwords, e-mail addresses, authorization and cookie values and long hex secrets on the
+server before anything is printed (`infra/scripts/mask-logs.sh`). Output is cut at about 24,000 characters by Systems Manager.
