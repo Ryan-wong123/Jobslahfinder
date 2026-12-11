@@ -462,7 +462,7 @@ FastJobs and JobStreet) was retired in Phase 10 and its code, tables and service
 
 - Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS 4.
 - Backend: FastAPI, Python 3.11+, SQLAlchemy, Alembic, Pydantic.
-- Data: PostgreSQL 16, Redis 7. Background work: Celery worker and beat.
+- Data: PostgreSQL 16, Redis 7. Background work: Celery worker, maintenance worker and beat.
 - Deployment: Docker Compose and Nginx on one AWS EC2 t3.small, deployed from `main` by GitHub Actions through
   OIDC and SSM (`infra/scripts/deploy.sh`). Do not add services without justification in the plan's Complexity
   Tracking table.

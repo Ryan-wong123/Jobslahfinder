@@ -8,6 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
       WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is required}
+      MAINTENANCE_DB_PASSWORD: ${MAINTENANCE_DB_PASSWORD:?MAINTENANCE_DB_PASSWORD is required}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -73,6 +74,27 @@ services:
     env_file:
       - .env
     command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "private", "--loglevel=INFO", "--concurrency=2", "-Ofair"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - resume_storage:/var/lib/jobapp/uploads
+    networks:
+      - internal
+
+  maintenance:
+    image: ${BACKEND_IMAGE:-jobslahfinder-backend:local}
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SERVICE_ROLE: maintenance
+      DATABASE_URL: ${MAINTENANCE_DATABASE_URL:-${DATABASE_URL:-}}
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "maintenance", "--loglevel=INFO", "--concurrency=1", "-Ofair", "-n", "maintenance@%h"]
     depends_on:
       postgres:
         condition: service_healthy

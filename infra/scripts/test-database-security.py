@@ -26,11 +26,11 @@ def command(args, **kwargs):
 def main():
     name = "database-security-" + uuid.uuid4().hex[:12]
     password = secrets.token_hex(24)
-    env = {**os.environ, "POSTGRES_PASSWORD": password, "APP_DB_PASSWORD": password,"WORKER_DB_PASSWORD":password}
+    env = {**os.environ, "POSTGRES_PASSWORD": password, "APP_DB_PASSWORD": password,"WORKER_DB_PASSWORD":password,"MAINTENANCE_DB_PASSWORD":password}
     image = "postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139"
     try:
         command(["docker", "run", "-d", "--name", name, "-p", "127.0.0.1::5432", "-e", "POSTGRES_PASSWORD",
-            "-e", "APP_DB_PASSWORD", "-e", "WORKER_DB_PASSWORD", "-e", "POSTGRES_USER=postgres", image], env=env)
+            "-e", "APP_DB_PASSWORD", "-e", "WORKER_DB_PASSWORD", "-e", "MAINTENANCE_DB_PASSWORD", "-e", "POSTGRES_USER=postgres", image], env=env)
         address = command(["docker", "port", name, "5432/tcp"]).splitlines()[0]
         host, port = address.split(":")
         for attempt in range(60):
@@ -82,6 +82,20 @@ def main():
                 try:worker.execute(f"SELECT * FROM {table}")
                 except psycopg.errors.InsufficientPrivilege:pass
                 else:raise AssertionError("Private worker accessed authentication data")
+        with psycopg.connect(host=host,port=port,user="jobapp_maintenance",password=password,dbname="postgres",autocommit=True) as maintenance:
+            assert maintenance.execute("SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname=current_user").fetchone() == (False,)
+            # It reads and erases user data and applies audit retention, but cannot change history or the schema.
+            maintenance.execute("SELECT count(*) FROM users")
+            maintenance.execute("INSERT INTO audit_logs (user_id, event_type, outcome) VALUES (987655, 'probe.retention', 'SUCCESS')")
+            maintenance.execute("DELETE FROM audit_logs WHERE user_id=987655")
+            for sql_attempt in ("CREATE TABLE forbidden(id int)", "UPDATE audit_logs SET event_type='tampered'",
+                                "UPDATE audit_logs SET outcome='FAILURE'", "SELECT * FROM alembic_version"):
+                try:
+                    maintenance.execute(sql_attempt)
+                except psycopg.errors.InsufficientPrivilege:
+                    pass
+                else:
+                    raise AssertionError("Maintenance privilege exceeded")
         print("PASS restricted roles: no DDL, no audit tampering, retired scraper role cannot sign in")
 
         os.environ.update(test_env)

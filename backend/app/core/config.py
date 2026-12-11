@@ -39,7 +39,7 @@ def validate_hostname(value: str, *, field_name: str) -> str:
 
 
 class Settings(BaseSettings):
-    service_role: Literal["api", "worker", "beat"] = Field(default="api", validation_alias="SERVICE_ROLE")
+    service_role: Literal["api", "worker", "beat", "maintenance"] = Field(default="api", validation_alias="SERVICE_ROLE")
     app_name: str = "Secure Job Platform API"
     app_env: Literal["development", "test", "production"] = Field(default="development", validation_alias="APP_ENV")
     debug: bool = Field(default=False, validation_alias="DEBUG")
@@ -130,7 +130,7 @@ class Settings(BaseSettings):
     @model_validator(mode="before")
     @classmethod
     def isolated_service_credentials(cls, values):
-        if isinstance(values, dict) and values.get("SERVICE_ROLE", values.get("service_role")) in {"worker", "beat"}:
+        if isinstance(values, dict) and values.get("SERVICE_ROLE", values.get("service_role")) in {"worker", "beat", "maintenance"}:
             # These processes cannot authenticate users or decrypt account mail.
             # Bootstrap imports still construct Settings; give them independent,
             # ephemeral keys rather than the API's signing/encryption material.

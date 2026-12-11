@@ -22,6 +22,9 @@ def configure_worker_logging(**kwargs):
     from app.core.logging import configure_logging
     configure_logging(settings.app_env)
 
+# Tasks that read or erase user data run in their own service under their own database role, never in the resume worker.
+MAINTENANCE_QUEUE = {"queue": "maintenance"}
+
 celery_app = Celery(
     "secure_job_platform",
     broker=settings.redis_url,
@@ -51,19 +54,19 @@ celery_app.conf.update(
             "task": "app.workers.tasks.deliver_mail", "schedule": 30.0,
         },
         "send-due-reminders": {
-            "task": "app.workers.tasks.send_due_reminders",
+            "task": "app.workers.tasks.send_due_reminders", "options": MAINTENANCE_QUEUE,
             "schedule": settings.reminder_interval_minutes * 60.0,
         },
         "weekly-wellbeing-nudges": {
-            "task": "app.workers.tasks.weekly_nudges",
+            "task": "app.workers.tasks.weekly_nudges", "options": MAINTENANCE_QUEUE,
             "schedule": crontab(minute=0, hour=1, day_of_week="mon"),  # 09:00 Singapore time (UTC+8)
         },
         "warn-and-delete-inactive-accounts": {
-            "task": "app.workers.tasks.warn_and_delete_inactive_accounts",
+            "task": "app.workers.tasks.warn_and_delete_inactive_accounts", "options": MAINTENANCE_QUEUE,
             "schedule": crontab(minute=20, hour=19),  # 03:20 Singapore time, daily
         },
         "purge-deleted-account-audit-rows": {
-            "task": "app.workers.tasks.purge_deleted_account_audit_rows",
+            "task": "app.workers.tasks.purge_deleted_account_audit_rows", "options": MAINTENANCE_QUEUE,
             "schedule": crontab(minute=40, hour=19),  # 03:40 Singapore time, daily
         },
     },

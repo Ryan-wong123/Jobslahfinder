@@ -6,6 +6,7 @@ set -Eeuo pipefail
 docker compose exec -T postgres sh -c 'psql -X -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
 \getenv app_password APP_DB_PASSWORD
 \getenv worker_password WORKER_DB_PASSWORD
+\getenv maintenance_password MAINTENANCE_DB_PASSWORD
 \getenv owner POSTGRES_USER
 SET log_statement = 'none';
 SET log_min_error_statement = 'panic';
@@ -13,12 +14,16 @@ SELECT 'CREATE ROLE jobapp_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOR
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jobapp_runtime') \gexec
 SELECT 'CREATE ROLE jobapp_worker LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jobapp_worker') \gexec
+SELECT 'CREATE ROLE jobapp_maintenance LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jobapp_maintenance') \gexec
 SELECT format('ALTER ROLE jobapp_runtime PASSWORD %L', :'app_password') \gexec
 SELECT format('ALTER ROLE jobapp_worker PASSWORD %L', :'worker_password') \gexec
+SELECT format('ALTER ROLE jobapp_maintenance PASSWORD %L', :'maintenance_password') \gexec
 ALTER ROLE jobapp_runtime NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 ALTER ROLE jobapp_worker NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+ALTER ROLE jobapp_maintenance NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE ON SCHEMA public TO jobapp_runtime, jobapp_worker;
+GRANT USAGE ON SCHEMA public TO jobapp_runtime, jobapp_worker, jobapp_maintenance;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO jobapp_runtime;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO jobapp_runtime;
 REVOKE ALL ON audit_logs FROM jobapp_runtime;
@@ -35,6 +40,15 @@ GRANT SELECT, UPDATE ON email_deliveries TO jobapp_worker;
 GRANT INSERT ON audit_logs TO jobapp_worker;
 GRANT SELECT (id, created_at) ON audit_logs TO jobapp_worker;
 GRANT USAGE ON SEQUENCE resume_extractions_id_seq, audit_logs_id_seq TO jobapp_worker;
+-- The maintenance service runs the scheduled jobs that read or erase user data (due reminders, weekly nudges, inactivity
+-- deletion, audit retention). It never parses uploads or talks to the internet. It may delete audit rows only because
+-- retention requires it; it cannot change who did what (only the four erasure columns are updatable).
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO jobapp_maintenance;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO jobapp_maintenance;
+REVOKE ALL ON audit_logs FROM jobapp_maintenance;
+GRANT SELECT, INSERT, DELETE ON audit_logs TO jobapp_maintenance;
+GRANT UPDATE (ip_address, user_agent, details_json, subject_deleted_at) ON audit_logs TO jobapp_maintenance;
+REVOKE ALL ON alembic_version FROM jobapp_maintenance;
 -- The scraper role is retired. A database that still has it (production does) loses its login and every privilege;
 -- the role itself is kept so that older backups, which mention it in their grants, still restore.
 DO $retire$

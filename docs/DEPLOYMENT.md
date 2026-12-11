@@ -658,7 +658,7 @@ commit with `git log -1 --oneline` on EC2 and run `bash infra/scripts/verify-dep
 | Task | Command (server, in `/opt/jobslahfinder`) |
 | --- | --- |
 | Status of all services | `docker compose ps` |
-| Logs | `docker compose logs --tail=80 backend` (also `worker`, `nginx`, `frontend`, `beat`) |
+| Logs | `docker compose logs --tail=80 backend` (also `worker`, `maintenance`, `nginx`, `frontend`, `beat`) |
 | Restart backend and worker | `docker compose up -d --no-build backend worker` |
 | Deploy current `main` on demand | GitHub Actions → **CI/CD** → **Run workflow** → `main` |
 | Take a backup now | `sudo bash infra/scripts/backup-prod.sh` |

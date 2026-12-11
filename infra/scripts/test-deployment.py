@@ -20,7 +20,7 @@ def main():
             for script in ("provision-db-roles.sh","verify-deploy.sh"):
                 (scripts/script).write_text("#!/bin/sh\nexit 0\n")
             # SCRAPER_IMAGE is a leftover from a release made before the scraper was retired; a deploy must drop it.
-            (root/".env").write_text("DOMAIN=review.invalid\nMIGRATION_DATABASE_URL=unused-in-command-stub\nSCRAPER_IMAGE="+IMAGE+"c"*64+"\n")
+            (root/".env").write_text("DOMAIN=review.invalid\nPOSTGRES_DB=jobapp\nMIGRATION_DATABASE_URL=unused-in-command-stub\nSCRAPER_IMAGE="+IMAGE+"c"*64+"\n")
             if mode in {"compatible-failure","rollback-failure","prune-keeps-two"}:
                 (root/".release.env").write_text("ROLE_CONTRACT=security-v1\n"+"\n".join(f"{name}_IMAGE={IMAGE}{'b'*64}"for name in ("BACKEND","FRONTEND"))+"\nSCRAPER_IMAGE="+IMAGE+"c"*64+"\n")
             (root/"free_kb").write_text("100000\n" if mode.startswith("low-disk") else "10000000\n")
@@ -70,18 +70,23 @@ exit 0
                 assert "ROLE_CONTRACT=security-v1"in(root/".release.env").read_text()
                 assert IMAGE+"a"*64 in(root/".env").read_text()
                 assert "SCRAPER_IMAGE" not in (root/".env").read_text()
+                env_text=(root/".env").read_text()
+                # An existing .env gets maintenance credentials exactly once, and they match each other.
+                assert env_text.count("MAINTENANCE_DB_PASSWORD=")==1 and env_text.count("MAINTENANCE_DATABASE_URL=")==1
+                password=env_text.split("MAINTENANCE_DB_PASSWORD=")[1].splitlines()[0]
+                assert len(password)==64 and f"jobapp_maintenance:{password}@postgres:5432/jobapp" in env_text
                 assert "scraper" not in events,events
             else:
                 assert process.returncode==1
                 if mode=="legacy-failure":
                     assert "--pull never"not in events
-                    assert "stop backend worker beat"in events
+                    assert "stop backend worker maintenance beat"in events
                 else:
                     assert "--no-deps --no-build --pull never"in events
                     if mode=="compatible-failure":
                         assert IMAGE+"b"*64 in(root/".env").read_text()
                     else:
-                        assert "stop backend worker beat"in events
+                        assert "stop backend worker maintenance beat"in events
             print("PASS deployment decision:",mode)
 
 
