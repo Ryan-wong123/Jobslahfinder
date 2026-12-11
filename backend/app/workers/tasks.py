@@ -74,10 +74,13 @@ def warn_and_delete_inactive_accounts() -> dict[str, int]:
 
 @celery_app.task(name="app.workers.tasks.purge_deleted_account_audit_rows", ignore_result=True)
 def purge_deleted_account_audit_rows() -> int:
-    """Daily: remove audit rows about accounts deleted more than 12 months ago (FR-029)."""
+    """Daily: remove audit rows about accounts deleted more than 12 months ago, then the placeholder user rows (FR-029)."""
     if get_settings().service_role not in MAINTENANCE_ROLES:
         raise PermissionError("Task not permitted for this service")
-    from app.services.audit_retention import purge_expired_audit_rows
+    from app.services.audit_retention import purge_expired_audit_rows, purge_expired_tombstones
 
     with SessionLocal() as db:
-        return purge_expired_audit_rows(db)
+        rows = purge_expired_audit_rows(db)
+        users = purge_expired_tombstones(db)
+        logger.info("Retention purge", extra={"audit_rows": rows, "erased_user_rows": users})
+        return rows

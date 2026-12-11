@@ -35,7 +35,7 @@ const sections: { title: string; body: string[] }[] = [
       "Your data stays until you delete your account.",
       "If you do not sign in for 12 months we email you a warning. If you still do not sign in during the next 30 days, we delete your account and its data.",
       "Deleting your account removes your data from the live system straight away. Backups are encrypted and are not edited, and they are removed after 14 days. Everything in the database at the time of a backup, including your wellbeing check-ins and their notes, can therefore remain in a backup for up to 14 days after you delete your account. Backups are not used for anything except recovering the service.",
-      "Security log entries about a deleted account lose their IP address, browser and details at deletion and are removed 12 months later.",
+      "Security log entries about a deleted account lose their IP address, browser and details at deletion. They, and the empty placeholder record of the account, are removed 12 months later.",
     ],
   },
   {

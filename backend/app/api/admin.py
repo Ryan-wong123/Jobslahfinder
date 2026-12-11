@@ -248,6 +248,16 @@ def delete_admin_user(
     erase_account(db, target)
     create_audit_log(
         db,
+        event_type="account.deletion",
+        outcome=AuditOutcome.SUCCESS,
+        request=request,
+        user_id=target.id,
+        target_type="user",
+        target_id=target.id,
+        details={"strategy": "admin_delete"},
+    )
+    create_audit_log(
+        db,
         event_type="admin.user.delete",
         outcome=AuditOutcome.SUCCESS,
         request=request,
