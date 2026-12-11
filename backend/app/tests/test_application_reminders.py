@@ -187,7 +187,7 @@ def test_reminder_task_is_scheduled_on_the_configured_interval_and_runs_the_serv
     entry = celery_app.conf.beat_schedule["send-due-reminders"]
     assert entry["task"] == "app.workers.tasks.send_due_reminders"
     assert entry["schedule"] == get_settings().reminder_interval_minutes * 60.0 == 900.0
-    assert entry["options"] == {"queue": "maintenance"}
+    assert entry["options"] == {"queue": "private-maintenance"}
     assert "app.workers.tasks.send_due_reminders" in celery_app.tasks
 
     calls = []

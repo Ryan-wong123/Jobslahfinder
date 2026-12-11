@@ -94,7 +94,7 @@ services:
     environment:
       SERVICE_ROLE: maintenance
       DATABASE_URL: ${MAINTENANCE_DATABASE_URL:-${DATABASE_URL:-}}
-    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "maintenance", "--loglevel=INFO", "--pool=solo", "-n", "maintenance@%h"]
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "private-maintenance", "--loglevel=INFO", "--pool=solo", "-n", "maintenance@%h"]
     depends_on:
       postgres:
         condition: service_healthy
