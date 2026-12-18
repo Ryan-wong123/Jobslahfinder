@@ -44,17 +44,17 @@ fit, drafts, interview, routine, guide) remain valid for the delivered baseline 
 
 1. Submit each of six prepared profiles at `/support`; compare verdicts with `docs/support-cases.md`.
 2. Mark a scheme rule expired in the test database: expect "check the official page", no verdict.
-3. Log three activities, edit one, delete one; confirm the monthly counts; confirm no points are shown until a verified points rule exists.
+3. Log three activities, edit one, delete one; confirm the monthly counts; confirm points and the official monthly caps come from the verified points table, and that the one inconsistency in the official list (coaching: 4 points but a maximum of 1) is flagged rather than hidden.
 
 ## Q-5 Salary, offer, runway (US5, SC-107)
 
-1. Search an occupation, enter a salary: expect the percentile position, p25, median, p75, dataset, period and coverage note.
-2. Enter previous pay and an offer: expect percentage change and estimated take-home; with CPF rules unverified, expect "not available".
+1. Search an occupation, enter a salary: expect the percentile band, the p25, median and p75 figures, dataset year, refresh time and coverage note (the occupation list is empty with a 503 until the pipeline has run).
+2. Enter previous pay and an offer: expect percentage change and estimated take-home; for a Permanent Resident or work-pass holder, or when no verified CPF table covers the date, expect "not available" with the reason.
 3. Enter savings, expenses and expected support: expect runway months and the listed assumptions; nothing persisted.
 
 ## Q-6 Personal insights and admin metrics (US6, SC-108)
 
-1. Load the seeded user with the known history: compare funnel, reply time, no-reply share with `docs/insight-cases.md`.
+1. Load the seeded user with the known history: compare funnel, reply time, no-reply share with the hand calculation in `docs/insight-cases.md` (the same as `test_insights.py`).
 2. With 3 applications: expect counts and "too few to judge" instead of percentages.
 3. Sign in as another user: sees none of it. As admin: product metrics show counts, groups under 10 suppressed, no content.
 
