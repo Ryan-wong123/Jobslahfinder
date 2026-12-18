@@ -9,6 +9,8 @@ const links = [
   { href: "/applications/new", label: "Add a job" },
   { href: "/applications/ranking", label: "Ranking" },
   { href: "/rights", label: "Rights check" },
+  { href: "/support", label: "Support" },
+  { href: "/benchmarks", label: "Offer check" },
   { href: "/insights", label: "Market insights" },
   { href: "/routine", label: "Routine" },
   { href: "/guide", label: "Guide" },

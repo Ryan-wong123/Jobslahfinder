@@ -116,13 +116,13 @@ baseline tests** because backend dependencies are not installed here; T103 re-es
 
 ## Phase 6: US4 Support Navigator and US5 Salary, offer, runway (P4, P5)
 
-- [ ] T170 [P] [US4] Tests first `test_support_navigator.py`: six hand-prepared profiles, unverified rule gives no verdict, failing condition named (SC-106)
-- [ ] T171 [US4] `services/support_navigator.py` rule trees from `rule_records`; `api/support.py` eligibility route
-- [ ] T172 [P] [US4] Activity log CRUD with ownership tests, monthly summary, points only when a verified points rule exists (FR-049 to FR-051)
-- [ ] T173 [US4] Frontend `/support`: questionnaire, scheme cards with sources, activity log and monthly view
-- [ ] T174 [P] [US5] Tests first `test_benchmarks.py`: ten hand-computed cases for percentile position, CPF, take-home, runway, unknown occupation (SC-107)
-- [ ] T175 [US5] `services/benchmarks.py`, `cpf.py`, `runway.py` and `api/benchmarks.py`; occupation search over the official names
-- [ ] T176 [US5] Frontend `/benchmarks`: salary position, offer comparison, runway, with coverage and limits notice (FR-086: no AI)
+- [x] T170 [P] [US4] Tests first `test_support_navigator.py`: six hand-prepared profiles, unverified rule gives no verdict, failing condition named (SC-106)
+- [x] T171 [US4] `services/support_navigator.py` rule trees from `rule_records`; `api/support.py` eligibility route
+- [x] T172 [P] [US4] Activity log CRUD with ownership tests, monthly summary, points only when a verified points rule exists (FR-049 to FR-051)
+- [x] T173 [US4] Frontend `/support`: questionnaire, scheme cards with sources, activity log and monthly view
+- [x] T174 [P] [US5] Tests first `test_benchmarks.py`: ten hand-computed cases for percentile position, CPF, take-home, runway, unknown occupation (SC-107)
+- [x] T175 [US5] `services/benchmarks.py`, `cpf.py`, `runway.py` and `api/benchmarks.py`; occupation search over the official names
+- [x] T176 [US5] Frontend `/benchmarks`: salary position, offer comparison, runway, with coverage and limits notice (FR-086: no AI)
 
 ---
 
