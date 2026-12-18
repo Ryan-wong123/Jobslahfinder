@@ -1,0 +1,54 @@
+# Source registry and download allowlist (spec FR-052, FR-053; constitution 1.1.0 Egress; task T106).
+# STATUS: DRAFT, nothing here is enabled. A source is downloadable only when status is "verified" and the owner has recorded
+# licence, exact host and path, cadence and verified_on. allowed_hosts is empty on purpose: a host is added only after its
+# source is verified. No pipeline code exists yet (tasks T130 onward).
+schema_version: 1
+allowed_hosts: []        # exact hostnames, https only, e.g. "stats.mom.gov.sg" once verified; never wildcards
+fetch:
+  max_bytes: 20971520    # 20 MiB
+  timeout_seconds: 30
+  follow_redirects_only_within_allowlist: true
+  user_agent: "reentry-companion-pipeline"   # generic, no contact details
+  send_credentials: false
+
+sources:
+  - key: mom_occupational_wages_2025
+    status: partly_read          # page read 2026-12-18; file links, licence and data.gov.sg id NOT verified
+    publisher: Ministry of Manpower (Manpower Research and Statistics Department)
+    landing_page: https://stats.mom.gov.sg/Pages/Occupational-Wages-Tables2025.aspx
+    read_on: 2026-12-18
+    released_on: 2026-06-30
+    cadence_days: 365
+    format: xlsx                 # the landing page offers XLSX; a data.gov.sg CSV version exists per a search result, id unverified
+    files_listed_on_page:
+      - "List of Occupations and Industries for which Wage Data are Published (XLSX, 48 KB)"
+      - "Median, 25th and 75th Percentiles of Monthly Basic and Gross Wages of Common Occupations by Industry, June 2025 (XLSX, 508 KB)"
+      - "Median Monthly Basic and Gross Wages of Selected Occupations within Each Major Occupational Groups by Industry, June 2025 (XLSX, 36 KB)"
+      - "Median Monthly Basic and Gross Wages of Common Occupations by Sex in All Industries, June 2025 (XLSX, 162 KB)"
+      - "Median Monthly Basic and Gross Wages of Common Occupations by Establishment Size in All Industries, June 2025 (XLSX, 64 KB)"
+      - "Median Monthly Basic and Gross Wages of Common Occupations by Age and Establishment Size in All Industries, June 2025 (XLSX, 679 KB)"
+      - "Coverage and Methodology of Occupational Wage Survey, 2025 (PDF, 226 KB)"
+    coverage_note: "Search result summary: full-time resident employees of private-sector establishments with at least 25 employees; excludes bonuses. Confirm in the Coverage and Methodology PDF."
+    licence: null                # TO VERIFY (stats.mom.gov.sg terms; Singapore Open Data Licence if mirrored on data.gov.sg)
+    file_urls: null              # TO VERIFY: the page links were not extracted
+    data_gov_sg_dataset_id: null # TO VERIFY: three ids appeared in search results but their pages could not be read, so none is recorded
+    verified_on: null
+
+  - key: mom_retrenchment_and_reentry
+    status: candidate
+    publisher: Ministry of Manpower
+    note: "Quarterly labour market report tables (retrenchments, re-entry rates by age and sector). Not yet located as downloadable data."
+    licence: null
+    verified_on: null
+
+  - key: mom_vacancies_unemployment
+    status: candidate
+    publisher: Ministry of Manpower
+    note: "Job vacancies per unemployed person and unemployment rates (quarterly). Not yet located as downloadable data."
+    licence: null
+    verified_on: null
+
+# Open questions for the owner (T106)
+# 1. Open each landing page in a browser, copy the XLSX link addresses, the licence or terms text and the page's update date.
+# 2. Decide whether to ingest XLSX directly (adds an XLSX reader to the batch image only) or use a data.gov.sg CSV mirror.
+# 3. Only then add the exact host(s) to allowed_hosts and set status: verified, verified_on.

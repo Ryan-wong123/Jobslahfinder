@@ -82,9 +82,12 @@ below norm) and confirm figures, dates, wording and source links match the verif
    advisory norm" with neutral wording and suggested next steps, and does not state that the employer broke the law.
 3. **Given** a last day of employment, **When** the result is shown, **Then** the TADM filing deadline (last day plus 6
    months) is displayed, and the user can optionally save it and get a reminder.
-4. **Given** less than 2 years of service, **When** the result is shown, **Then** the explanation states how the
-   service threshold affects entitlement, per the verified rule, and that a contract may give more.
-5. **Given** any inputs, **When** the check runs, **Then** the figures come from a rules record that has an official
+4. **Given** less than 2 years of service, **When** the result is shown, **Then** the explanation states that, per MOM,
+   the retrenchment benefit is expected from 2 years of service and a shorter-serving employee may be offered an
+   ex-gratia payment, and that a contract may give more.
+5. **Given** a salary cut shortly before the retrenchment, **When** the user says so, **Then** the pre-cut salary is the
+   basis and the result says that, and it says that no CPF is payable on the benefit.
+6. **Given** any inputs, **When** the check runs, **Then** the figures come from a rules record that has an official
    source and a verified date; if a needed rule is unverified or expired, the check says it cannot compute that part.
 
 ---
@@ -315,10 +318,16 @@ part of this rewrite except where a new requirement touches them.
 ### Retrenchment Rights Check
 
 - **FR-040** The system MUST compute and display the advisory retrenchment-benefit range (2 weeks to 1 month of pay per
-  year of service, partial years pro-rated by month, stated as an estimate) from a versioned rules record, with the
-  contract or union override shown when the user supplies a benefit clause.
+  year of service, stated as an estimate; 1 month per year where a collective agreement states the amount) from a
+  versioned rules record, with the contract or union override shown when the user supplies a benefit clause. MOM does not
+  say how partial years are treated: the estimate pro-rates by month and says so (owner may change this, T107). The
+  benefit is expected from 2 years of service, is based on pre-cut salary when a cut came shortly before, and attracts no
+  CPF.
 - **FR-041** The check MUST show employer notification duties (MOM, within 5 working days for firms with 10 or more
-  employees, per the verified rule) and the TADM claim deadline (6 months from last day of employment), each from a rules record.
+  employees, per the verified rule) and the TADM claim deadline (6 months from last day of employment), each from a rules
+  record. The TADM statement MUST say it applies to benefit provided for in the contract, memorandum of understanding or
+  collective agreement; where none is provided the benefit is negotiated, and the check MUST NOT imply a TADM claim for the
+  advisory norm alone.
 - **FR-042** Every figure and statement MUST display its rule's official source and verified date, and the whole result
   MUST carry "general information, not legal advice".
 - **FR-043** Inputs MUST be validated (service 0 to 60 years, salary 0 to 100,000, dates in a plausible range). The
@@ -497,8 +506,11 @@ Targets are stated before measurement and reported as measured, whatever the res
 - Rule values (norm, thresholds, rates, point values) in this spec are examples; only values verified by the owner against
   official pages are published (Principle VII). Where verification is not complete, the feature degrades per FR-047.
 - The AI provider terms exclude retention or training on submitted content; the owner verifies before enabling AI paths.
-- Retrenchment benefit norm is advisory; contract or collective agreements can differ (MOM guidance, verified 2026-12-18 by
-  search, to be rechecked in T107).
+- Retrenchment benefit norm is advisory; contract or collective agreements can differ. The MOM pages were read on
+  2026-12-18 (see `docs/DECISIONS.md` and `backend/app/data/rules/retrenchment.yml`); the owner's confirmation (T107) is what
+  makes a rule publishable.
+- CPF rates for the above-55 age bands change on 2027-01-01; CPF-dependent features show "not available" from that date
+  unless the 2027 rates are verified first (T108).
 - Heavy jobs (pipeline refresh, model training) run as batch jobs outside the web path.
 - Mobile layout is supported; a native app is out of scope.
 

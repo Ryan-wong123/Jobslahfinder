@@ -19,13 +19,16 @@ remain in force and are in Git history; they are summarised in "Carried-forward 
 
 Consequence: the product leads with rights, support, benchmarks and status clarity. US survey numbers are never shown to users.
 
-## R-02 Retrenchment rules (verify)
+## R-02 Retrenchment rules (read from MOM pages 2026-12-18; owner confirmation pending, T107)
 
 Advisory norm of about 2 weeks to 1 month of salary per year of service, not a statutory minimum; unionised agreements
 often pay 1 month per year; MOM notification within 5 working days for firms with 10 or more employees (all retrenchments
 since 1 Nov 2021); TADM claim within 6 months of last day of employment for amounts owed under the contract or agreement;
-service under 2 years may not be entitled by default (verify). Sources: MOM responsible-retrenchment and mandatory
-notification pages, TAL/TAFEP guidance. Decision: encode each as a Rule Record (R-09) with source URL and verified
+benefit expected from 2 years of service, with ex-gratia possible below that; pre-cut salary is the basis after a recent
+cut; no CPF on the benefit; the TADM window covers benefit provided for in the contract or collective agreement and does not
+cover the advisory norm alone. Partial-year treatment is **not** stated by MOM (assumption, labelled). Sources: MOM
+responsible-retrenchment page (published 2026-07-14), mandatory retrenchment notification page, MOM FAQ on unpaid retrenchment
+benefit. Quotes are in `backend/app/data/rules/retrenchment.yml`. Decision: encode each as a Rule Record (R-09) with source URL and verified
 date; the calculator reads only records, never constants in code.
 
 ## R-03 Where official data comes from, and how it is fetched

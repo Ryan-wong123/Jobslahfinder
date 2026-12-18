@@ -1,0 +1,79 @@
+# Support scheme rules (spec FR-046 to FR-051, research R-10, task T108).
+# STATUS: DRAFT. read_on is when the agent read the official page; a rule is loadable only after the owner fills verified_by
+# and verified_on. Unverified or missing rules make the Support Navigator return "check the official page" (FR-047).
+schema_version: 1
+rules:
+  - rule_key: jobseeker_support.eligibility
+    kind: scheme
+    value:
+      residency: [citizen, pr]            # PRs from early 2026 per togetherforbetter.gov.sg and CNA; the SWDA page lists both
+      min_age: 21
+      max_avg_gross_monthly_income_sgd: 5000   # past 12 months, excluding employer CPF; includes bonuses, overtime, commissions
+      min_months_employed_in_past_12: 6
+      involuntary_reasons: [retrenchment, cessation_of_business, dismissal, termination_due_to_illness_injury_or_accident]
+      max_property_annual_value_sgd: 31000
+      min_years_since_last_payout: 3
+    source_url: https://www.swda.gov.sg/home/individuals/funding-training-allowance/jobseeker-support
+    read_on: 2026-12-18
+    verified_by: null
+    verified_on: null
+
+  - rule_key: jobseeker_support.payout
+    kind: scheme
+    value: {max_total_sgd: 6000, over_months: 6, mechanism: "points from supported job-search activities; payout when the minimum points for each month are met"}
+    source_url: https://www.swda.gov.sg/home/individuals/funding-training-allowance/jobseeker-support
+    read_on: 2026-12-18
+    verified_by: null
+    verified_on: null
+
+  - rule_key: jobseeker_support.points_table
+    kind: scheme
+    value: null          # NOT FOUND. The official activity and points list is behind go.gov.sg/jobseekersupport, which my fetch
+                         # returned only as a redirect page. Owner: copy the verified table here. Until then FR-050 applies
+                         # (counts only, no points or payout estimate).
+    source_url: https://www.swda.gov.sg/home/individuals/funding-training-allowance/jobseeker-support
+    read_on: 2026-12-18
+    verified_by: null
+    verified_on: null
+
+  - rule_key: jobseeker_support.activity_types_seen
+    kind: scheme
+    value: [job_application, career_coaching, career_fair_interview, workshop_or_seminar, training_course, resume_update, career_resources]
+    # Seen on the e2i page (2025-12-17 edition) and togetherforbetter.gov.sg. Names are indicative; the official list governs.
+    source_url: https://www.e2i.com.sg/individuals/skillsfuture-jobseeker-support-scheme/
+    read_on: 2026-12-18
+    verified_by: null
+    verified_on: null
+
+  - rule_key: skillsfuture_level_up.mid_career
+    kind: scheme
+    value: {min_age: 40, residency: [citizen], credit_mid_career_sgd: 4000, course_subsidy_up_to_pct: 90, training_allowance: "selected full-time long-form courses: up to 3,000 per month for up to 24 months (50% of average income of the last 12 months); selected part-time programmes from 2026: 300 per month for up to 24 months"}
+    source_url: https://www.togetherforbetter.gov.sg/tsvy-midcareerworkers/   # not an approved host; confirm on skillsfuture.gov.sg
+    page_last_updated: 2025-06-30
+    read_on: 2026-12-18
+    verified_by: null
+    verified_on: null
+
+  - rule_key: mid_career_pathways_programme
+    kind: scheme
+    value: {min_age: 40, residency: [citizen], attachment_months: "4 to 6", training_allowance_up_to_sgd_per_month: 3800}
+    source_url: https://www.togetherforbetter.gov.sg/tsvy-midcareerworkers/   # not an approved host; confirm on the SWDA page
+    page_last_updated: 2025-06-30
+    read_on: 2026-12-18
+    verified_by: null
+    verified_on: null
+
+  - rule_key: career_conversion_programmes
+    kind: scheme
+    value: {sectors_approx: 30, modes: [place_and_train, attach_and_train, job_redesign_reskilling], eligibility: "varies by programme; confirm with the agency"}
+    source_url: https://www.togetherforbetter.gov.sg/tsvy-midcareerworkers/   # not an approved host; confirm on the SWDA page
+    page_last_updated: 2025-06-30
+    read_on: 2026-12-18
+    verified_by: null
+    verified_on: null
+
+  # NOT YET READ from an official page: GRIT (fresh graduates) eligibility and Career Health SG coaching. Add after the owner
+  # opens the SWDA and Career Health SG pages. The Navigator returns confirm_with_agency for both until then.
+unread:
+  - grit_graduate_industry_traineeships
+  - career_health_sg_coaching
