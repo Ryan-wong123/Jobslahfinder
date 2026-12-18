@@ -61,6 +61,17 @@ def send_rights_check_reminders() -> int:
         return run(db, get_settings())
 
 
+@celery_app.task(name="app.workers.tasks.purge_stale_email_suggestions", ignore_result=True)
+def purge_stale_email_suggestions() -> int:
+    """Daily: delete email suggestions still pending after 30 days (data minimisation, data-model.md); idempotent."""
+    if get_settings().service_role not in MAINTENANCE_ROLES:
+        raise PermissionError("Task not permitted for this service")
+    from app.services.email_analysis import purge_stale_suggestions
+
+    with SessionLocal() as db:
+        return purge_stale_suggestions(db)
+
+
 @celery_app.task(name="app.workers.tasks.weekly_nudges", ignore_result=True)
 def weekly_nudges() -> int:
     """Monday 09:00 Singapore time: one supportive summary for users with nudges on (FR-017, FR-018); idempotent."""

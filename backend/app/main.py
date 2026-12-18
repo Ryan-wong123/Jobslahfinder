@@ -10,6 +10,7 @@ from app.api.ai_consent import router as ai_consent_router
 from app.api.applications import router as applications_router
 from app.api.data_export import router as data_export_router
 from app.api.drafts import router as drafts_router
+from app.api.email_suggestions import router as email_suggestions_router
 from app.api.fit_checks import router as fit_checks_router
 from app.api.interview_prep import router as interview_prep_router
 from app.api.rights_check import router as rights_check_router
@@ -52,6 +53,7 @@ app.include_router(routine_router)
 app.include_router(guidance_router)
 app.include_router(rights_check_router)
 app.include_router(insights_router)
+app.include_router(email_suggestions_router)
 app.include_router(data_export_router)
 app.mount("/risk-engine", risk_engine_app)
 

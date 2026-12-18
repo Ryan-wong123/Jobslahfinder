@@ -13,6 +13,8 @@ MAINTENANCE_TASKS = {
     "app.workers.tasks.weekly_nudges",
     "app.workers.tasks.warn_and_delete_inactive_accounts",
     "app.workers.tasks.purge_deleted_account_audit_rows",
+    "app.workers.tasks.send_rights_check_reminders",  # re-entry: saved TADM-deadline reminders read user data
+    "app.workers.tasks.purge_stale_email_suggestions",  # re-entry: deletes user-owned rows
 }
 
 
