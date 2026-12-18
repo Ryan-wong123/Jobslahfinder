@@ -1,156 +1,167 @@
-# Implementation Plan: Job Search Companion
+# Implementation Plan: Singapore Re-entry Companion and Labour-Market Data Platform
 
-**Branch**: `001-job-search-companion` (spec directory; carried on git branch `pivot-spec-kit`) | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
+**Spec**: [spec.md](spec.md) | **Constitution**: v1.1.0 | **Date**: 2026-12-18
 
-**Input**: Feature specification from `/specs/001-job-search-companion/spec.md`
+**Input**: Feature specification fully rewritten on 2026-12-18. The earlier plan's delivered work (tracker, fit check,
+drafts, interview prep, routine, guidance, consent, export, lifecycle, retirement of aggregation) is the baseline and is
+not re-planned.
 
 ## Summary
 
-Turn the aggregation site into a non-scraping Job Search Companion. A new user-owned `applications`
-table replaces the global `job_postings` as the primary job record. Fit checks, short-answer drafts,
-interview preparation, weekly goals, check-ins and guidance items are added as small user-owned
-tables behind new FastAPI routers. Existing `saved_jobs`, `cover_letters` and `application_history`
-are migrated into applications by an additive migration first and a destructive migration last, so
-production data is never at risk mid-way. AI calls reuse the existing provider/worker path with
-untrusted text delimited and size-capped. Reminders use Celery beat and the existing mail outbox.
-The scraper service, Squid scraper-proxy, Selenium/Chromium, `job_sources`, `scraping_runs` and
-public `/jobs` browsing are removed in the final phase, which frees most of the memory the 2 GB host
-needs (SC-008).
+Add five capabilities on top of the delivered Companion: (1) rule-driven Retrenchment Rights Check and Support
+Navigator, (2) an offline, allowlisted, validated labour-market data pipeline in three schemas with public insights and
+an admin quality page, (3) append-only status history with personal insights, (4) an email-to-status classifier trained
+offline and scored in pure Python at runtime, with a labelled dataset and evaluation report, (5) salary, offer and runway
+tools backed by official wage percentiles and versioned CPF rates. A stretch red-flag check follows. Nothing new runs
+always-on; heavy work is a batch container.
 
 ## Technical Context
 
-**Language/Version**: Python 3.11+ (backend), TypeScript 5 on Node 20+ (frontend)
+**Language/Version**: Python 3.11+ (backend, pipeline, ML), TypeScript 5 on Node 20+ (frontend)
 
-**Primary Dependencies**: FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, Celery 5, Redis client; Next.js 16,
-React 19, Tailwind CSS 4. No new runtime dependencies are planned (see research R-01..R-03).
+**Primary Dependencies (runtime, unchanged)**: FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, Celery, Redis client; Next.js 16,
+React 19, Tailwind 4. **New runtime dependency**: one HTTP client, only in `pipelines/` (batch image), not in the web or
+worker images. **New offline tooling (not in runtime images)**: dbt-core with the Postgres adapter (batch image), PyYAML
+(contracts and rules; check existing lock), pandas and scikit-learn (ML environment only), pytest for all.
 
-**Storage**: PostgreSQL 16 (all new entities), Redis 7 (queue, rate limits), protected volume for resume files
-(unchanged)
+**Storage**: PostgreSQL 16 (new schemas `lake_raw`, `lake_staging`, `analytics`; new user-owned tables in `public`),
+Redis 7 (unchanged), committed model artefact JSON.
 
-**Testing**: pytest (backend, including ownership, validation, SSRF-absence and migration tests); frontend lint,
-type-check and build; Semgrep, Bandit, Gitleaks, Trivy and dependency scans in CI (unchanged)
+**Testing**: pytest (ownership, validation, hostile text, golden rules, pipeline fixtures with no network, model parity,
+migration count tests); frontend lint, type-check, build; CI adds `pipelines` tests and an ML-report regeneration job on
+a fixture; Semgrep, Bandit, Gitleaks, Trivy, dependency scan unchanged.
 
-**Target Platform**: Linux containers via Docker Compose on one AWS EC2 t3.small (2 GB RAM, 30 GB disk), Nginx in
-front
+**Target Platform**: Docker Compose on one AWS EC2 t3.small, Nginx; on-demand `pipeline` profile container.
 
-**Project Type**: Web application (frontend + backend + worker)
+**Performance Goals**: Rights Check and navigator under 300 ms p95; insights endpoints under 500 ms p95 on 10k events per
+user; pipeline full run under 10 minutes; email analysis under 2 s for 20,000 characters.
 
-**Performance Goals**: Board and list endpoints p95 under 300 ms at 10k applications total; fit check or draft
-visible within 20 s (SC-002); add-a-job flow under 30 s (SC-001)
+**Constraints**: At least 1 GB host memory free (SC-111); no HTTP client in web, worker or maintenance code; no user content
+used for ML; all rules verified before publish.
 
-**Constraints**: At least 1 GB RAM free in normal use (SC-008); no server request to a user-supplied address
-(SC-005); AI input capped (posting text 20,000 chars, profile summary 4,000 chars); no new always-on service
+**Scale/Scope**: Student scale; about 6 new endpoint groups, about 10 new user-owned or system tables, 3 data schemas, 1
+model, about 8 new frontend pages.
 
-**Scale/Scope**: Student-scale: hundreds of users, up to a few thousand applications each at the extreme; about
-7 new endpoint groups (applications, fit checks, drafts, interview prep, routine, guidance, AI consent, data export), 10 new
-tables, about 9 new frontend pages
+## Constitution Check (v1.1.0)
 
-## Constitution Check
-
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
-
-| Principle | Gate | Pre-research | Post-design |
-|-----------|------|--------------|-------------|
-| I Security and Privacy First | Ownership check on every new resource; schemas with enums and length limits; audit events; generic errors; PDPA deletion | PASS (planned) | PASS: `require_owned()` helper, cascade FKs from `users`, event list in contracts |
-| II No Third-Party Scraping | No crawler, no fetch of user URLs, no scraping dependencies | PASS | PASS: scraper, proxy and Selenium removed in phase 6; links stored as inert text (R-04) |
-| III Drafts and Suggestions Only | AI output labelled, editable, never submitted | PASS | PASS: every AI response carries `is_suggestion: true`; no outbound submit endpoint |
-| IV Untrusted Content | Delimited prompts, caps, plain-text rendering, no server-side fetch | PASS | PASS: R-05 prompt envelope; React text rendering only; URL validated by syntax only |
-| V Test-Backed Changes | Tests per endpoint for validation, auth, ownership | PASS | PASS: per-router test files listed in Project Structure |
-| VI Simplicity and Reuse | No new service; remove more than is added | PASS | PASS: net services drop from 9 to 7; zero new dependencies |
-
-Result: all gates pass; Complexity Tracking is empty.
-
-## Project Structure
-
-### Documentation (this feature)
-
-```text
-specs/001-job-search-companion/
-├── plan.md              # This file
-├── research.md          # Phase 0 decisions
-├── data-model.md        # Phase 1 entities, constraints, migration sequence
-├── quickstart.md        # Phase 1 validation scenarios
-├── contracts/
-│   └── api.md           # Phase 1 HTTP contract (routes, schemas, errors, audit events)
-└── tasks.md             # Phase 2 (/speckit-tasks)
-```
-
-### Source Code (repository root)
-
-```text
-backend/
-├── alembic/versions/
-│   ├── 0012_companion_additive.py        # new tables + backfill from saved_jobs/cover_letters/history
-│   └── 0013_companion_retire_aggregation.py  # destructive: drop old tables (last phase)
-└── app/
-    ├── api/
-    │   ├── applications.py     # CRUD, notes/events, duplicate check, board
-    │   ├── fit_checks.py       # run + list + rank
-    │   ├── drafts.py           # cover letters + short answers (replaces cover-letter routes)
-    │   ├── interview_prep.py   # questions, practice answers, negotiation notes
-    │   ├── routine.py          # weekly goal, streak, check-ins, nudge preference
-    │   ├── guidance.py         # guide topics (public read)
-    │   ├── ai_consent.py       # GET/PUT /me/ai-consent (grant, withdraw, status)
-    │   ├── data_export.py      # POST /me/export (PDPA access right, streamed ZIP)
-    │   ├── admin.py            # users, audit logs, health, guidance management (jobs/scraping removed)
-    │   └── (jobs.py, activity.py recommendation parts removed in phase 6)
-    ├── models/
-    │   ├── application.py      # Application, ApplicationEvent, FitCheck, Draft, InterviewPrep
-    │   ├── routine.py          # WeeklyGoal, CheckIn
-    │   └── guidance.py         # GuidanceItem
-    ├── schemas/                # Pydantic request/response models per router
-    ├── services/
-    │   ├── applications.py     # duplicate detection, status transitions, reminder scheduling
-    │   ├── fit.py              # profile vs posting comparison, prompt envelope
-    │   ├── drafts.py
-    │   ├── interview_prep.py
-    │   ├── routine.py          # streak and progress maths
-    │   └── ai_gateway.py       # single place that builds delimited, capped prompts
-    ├── workers/tasks.py        # + send_due_reminders, weekly_nudges, warn_and_delete_inactive_accounts (beat); − scraping tasks
-    └── tests/                  # one file per router + test_migration_0012.py + test_no_outbound.py
-
-frontend/src/app/
-├── board/                      # tracker board (new home page for signed-in users)
-├── applications/[id]/          # detail: notes, timeline, fit, drafts, interview prep
-├── applications/new/
-├── routine/                    # goal, streak, check-in
-├── guide/                      # Singapore job-search guide
-├── resumes/ account/ login/ register/ reset-password/ two-factor/   # unchanged
-├── admin/                      # users, audit, health, guidance (jobs/scraping pages removed)
-└── (jobs/, saved-jobs/, recommendations/, application-history/ removed in phase 6)
-
-infra/  # scraper-proxy (Squid) and scraper worker removed from compose files in phase 6
-```
-
-**Structure Decision**: Keep the existing `backend/` + `frontend/` + `infra/` layout and add new modules beside
-the current ones. Nothing new is created at the top level; this honours Principle VI.
-
-## Approved Guide Link Hosts
-
-Guide topics (`guidance_items.official_url`) may link only to these exact hosts (https): `mom.gov.sg`,
-`www.mom.gov.sg`, `stats.mom.gov.sg`, `cpf.gov.sg`, `www.cpf.gov.sg`, `iras.gov.sg`, `www.iras.gov.sg`,
-`swda.gov.sg`, `www.swda.gov.sg`, `workforcesingapore.gov.sg`, `www.wsg.gov.sg`, `skillsfuture.gov.sg`,
-`www.skillsfuture.gov.sg`, `singstat.gov.sg`, `www.singstat.gov.sg`, `tal.sg`, `www.tal.sg`. Added by owner decision:
-`swda.gov.sg` (Workforce Singapore now redirects there) and `tal.sg` (TAFEP, not a `.gov.sg` host). Any other host
-needs a plan amendment.
-
-## Delivery Phases
-
-1. **Foundations**: models, migration 0012 (additive, with backfill), `require_owned`, `ai_gateway`, audit events.
-2. **US1 Tracker (P1)** and **US7 Migration check**: applications API and board UI, duplicate warning, reminders.
-3. **US2 Fit check (P2)** and **US3 Drafts (P3)**.
-4. **US4 Interview prep (P4)** and **US5 Routine (P5)**.
-5. **US6 Guidance (P6)** and admin guidance management.
-6. **Retirement**: remove jobs, scraping, recommendations, proxy and Selenium; migration 0013; compose, CI and
-   Squid cleanup; documentation rewrite.
-
-Phases 2 to 5 each ship independently behind the existing deploy pipeline. Phase 6 only runs after the user
-has confirmed that migration 0012 left no stranded data (SC-006).
+| Principle | Gate | Result |
+|-----------|------|--------|
+| I Security and Privacy | Ownership on new user-owned tables; pipeline role has no access to user tables; admin metrics never touch content; email bodies not stored | PASS (planned): `require_owned`, `jobapp_pipeline` role, R-16 test |
+| II No Third-Party Scraping | Downloads only from the allowlisted official open-data hosts, by the offline pipeline, per registry, never from requests or user URLs | PASS: allowlist in `sources.yml`, refusal tests, constitution 1.1.0 |
+| III Suggestions only | Email stage, red flags, insights are labelled suggestions; no auto status change | PASS: FR-071, FR-010 |
+| IV Untrusted content | Emails and postings delimited, capped, inert | PASS: reuse `ai_gateway` envelope; 20 hostile samples |
+| V Test-backed | Tests per endpoint, per rule, per pipeline step | PASS (planned) |
+| VI Simplicity and reuse | No new always-on service; heavy libs only in batch/ML environments; justify additions | PASS with Complexity Tracking below |
+| VII Data integrity and ML | Source registry, contracts, quarantine, reproducibility, model cards, baselines, no user-content training, verified rules | PASS (planned): FR-052 to FR-061, FR-090 to FR-097 |
 
 ## Complexity Tracking
 
-No constitution violations. One addition beyond the original stack needs justifying (AGENTS.md A2):
-
 | Addition | Why it is needed | Simpler alternative rejected |
 |----------|------------------|------------------------------|
-| `maintenance` Celery service (same image, one process, 256 MiB cap) with database role `jobapp_maintenance` | Four scheduled jobs (due reminders, weekly nudges, inactivity deletion, audit retention) read or erase user data. The resume worker's role cannot (and should not) reach those tables, so on production they failed with permission errors. | Widening `jobapp_worker` would let the container that parses untrusted uploads and holds the AI and mail keys read and delete all user data. Running the jobs in the API container ties scheduled work to the web process and still needs an audit-retention grant. |
+| `pipeline` batch container (compose profile, bounded 768 MiB, not always-on) with HTTP client and dbt-core | Demonstrates and delivers reproducible ingestion, validation and transformation of official data | Running ETL in the web or worker image would add an HTTP client and numerics to the attack surface and memory budget |
+| Database role `jobapp_pipeline` | Least privilege: writes only `lake_raw`, `lake_staging`, `analytics`; no read of user tables | Reusing the maintenance role would let a download-handling process read user data |
+| New schemas in the existing database | Layering and lineage without a second database | A separate warehouse doubles backup, security and cost |
+| Scheduled GitHub Actions workflow calling SSM to run the batch container | Monthly refresh with no inbound port and no new always-on service; reuses OIDC and SSM | Celery beat would put the fetch client in an always-on process |
+| Offline ML environment (`ml/`, own lockfile) | Training with scikit-learn and pandas without touching production images | Shipping scikit-learn to production (R-07) |
+| Pure-Python model scorer plus JSON artefact | Auditable, tiny, no heavy runtime libraries | Hosted ML endpoint (cost, data egress) |
+| `rule_records` table or validated YAML | Entitlements and rates as verified, dated data (Principle VII) | Constants in code cannot show source or verified date |
+
+Not added: Airflow, Dagster, Kafka, a feature store, MLflow server, a search engine, an LLM-only classifier.
+
+## Decision Gates
+
+| Gate | Question | Pass condition | Default if not passed |
+|------|----------|----------------|-----------------------|
+| D-01 | Which official datasets, hosts and licences? | T106 verifies each dataset id, licence, cadence and host and records it in `sources.yml` | Feature uses fewer datasets; hosts stay off the allowlist |
+| D-02 | Per-user email forwarding address? | Region support verified, security review, cost approved, Complexity entry | Paste and upload only (shipped) |
+| D-03 | Which rules are verified and published? | Owner verifies each rule against the official page (T107, T108) | Feature shows "check the official page" |
+| D-04 | Is a real-data pilot possible? | At least 10 consenting people and a signed consent text | No pilot figures claimed (SC-112 unmet, documented) |
+
+## Project Structure
+
+### Documentation
+
+```text
+specs/001-job-search-companion/
+├── spec.md  plan.md  research.md  data-model.md  quickstart.md  tasks.md
+├── contracts/api.md
+├── checklists/requirements.md  checklists/security-privacy.md
+└── content/guide-drafts.md     # carried-forward guide content (unchanged)
+```
+
+### Source code (new and changed)
+
+```text
+pipelines/                          # batch image only
+├── sources.yml                     # source registry and host allowlist (FR-052)
+├── contracts/*.yml                 # one data contract per dataset (FR-055)
+├── pipelines/                      # python package
+│   ├── cli.py  fetch.py  land.py  validate.py  stage.py  publish.py
+│   └── tests/  fixtures/           # no-network tests on committed fixtures
+├── dbt/                            # models (staging, marts), tests, docs
+└── Dockerfile  requirements.lock
+ml/                                 # offline environment, never imported by the app
+├── data/{synthetic,labelled}/ + DATASHEET.md + LABELLING_GUIDE.md
+├── train_email_classifier.py  evaluate.py  export_model.py
+├── reports/  model_cards/  requirements.lock
+backend/
+├── alembic/versions/0014_reentry_additive.py   # status events, rights, activity, email suggestions, rule_records,
+│                                               # pipeline metadata tables, schemas, roles/grants
+├── app/api/       rights_check.py  support.py  insights.py  email_suggestions.py  benchmarks.py  admin_data.py
+├── app/models/    status_event.py  rights.py  support.py  email_suggestion.py  rules.py  pipeline.py
+├── app/schemas/   (one per router)
+├── app/services/  rights_check.py  support_navigator.py  rules.py  insights.py  email_classifier.py
+│                  email_analysis.py  benchmarks.py  cpf.py  runway.py  redflags.py
+├── app/data/      rules/*.yml (reviewed, versioned)  models/email_classifier.v1.json
+└── app/tests/     test_rights_check.py test_support_navigator.py test_rules.py test_insights.py
+                   test_email_suggestions.py test_email_classifier_parity.py test_benchmarks.py
+                   test_status_events_migration.py test_admin_data.py test_no_outbound.py (amended)
+frontend/src/app/  rights/  support/  insights/  benchmarks/  board/ (email paste, no-reply badge)  admin/data/
+infra/             compose profile `pipeline`, role grants, scheduled workflow .github/workflows/data-refresh.yml
+docs/              DATA_PLATFORM.md  ML.md (hand-written; not generated)
+```
+
+**Structure Decision**: keep `backend/`, `frontend/`, `infra/`; add top-level `pipelines/` and `ml/` because they have
+different dependencies, images and lifecycles from the web app. Neither is imported by the backend.
+
+## Approved Guide Link Hosts (carried forward)
+
+`mom.gov.sg`, `www.mom.gov.sg`, `stats.mom.gov.sg`, `cpf.gov.sg`, `www.cpf.gov.sg`, `iras.gov.sg`, `www.iras.gov.sg`,
+`swda.gov.sg`, `www.swda.gov.sg`, `workforcesingapore.gov.sg`, `www.wsg.gov.sg`, `skillsfuture.gov.sg`,
+`www.skillsfuture.gov.sg`, `singstat.gov.sg`, `www.singstat.gov.sg`, `tal.sg`, `www.tal.sg`. Rule records and guide topics
+may link only to these (plus `e2i.com.sg` and `go.gov.sg` if the owner approves; both are needed for Jobseeker Support and
+are not on the list today, so that addition is task T108).
+
+## Pipeline download allowlist (separate from guide links)
+
+Defined only in `pipelines/sources.yml` after D-01. Expected, unverified: `data.gov.sg`, the data.gov.sg open API host,
+`stats.mom.gov.sg`, `tablebuilder.singstat.gov.sg`. Not part of the web, worker or maintenance configuration.
+
+## Delivery Phases
+
+1. **Governance and baseline (blocks all)**: amend `test_no_outbound.py` for the pipeline module; verify datasets, hosts,
+   licences and rules (D-01, D-03); keep the baseline test suite green.
+2. **Foundations**: migration 0014 (additive): status events with backfill, rule records, user-owned tables, schemas and
+   the `jobapp_pipeline` role; `rules` loader and validator.
+3. **US1 Rights Check (MVP)**: rules, calculator, UI, golden tests.
+4. **US2 Data platform**: fetch, land, validate, stage, marts, dbt, CLI, fixtures, insights API and page, admin quality page,
+   scheduled workflow, synthetic scale benchmark.
+5. **US3 Email classifier**: labelling guide and dataset, baseline rules, training and evaluation, model card, pure-Python
+   scorer with parity test, endpoints, UI, hostile tests. Decision gate D-02 considered after.
+6. **US4 Support Navigator and activity tracker**; **US5 Salary, offer, runway**.
+7. **US6 Personal insights** and admin product metrics.
+8. **Pilot and documentation**: pilot if D-04 passes; README, docs, results, polish; **US7 red-flag stretch** if time allows.
+
+Each phase ships independently through the existing deploy pipeline. Phase 5 and 6 need phase 2; phases 4 and 6 (US5)
+need phase 4.
+
+## Risks
+
+| Risk | Mitigation |
+|------|------------|
+| Dataset moves or schema changes | Contracts fail loudly; raw batches immutable; last good data stays live |
+| A published rule is wrong | Verified-date gate, expiry, golden tests, neutral wording, owner review in PR |
+| Model underperforms the target | Report honestly; ship suggestion-only; keep baseline; SC-104 fallback |
+| Synthetic data flatters results | Separate synthetic and real metrics; datasheet states limits |
+| Memory pressure on t3.small | Batch profile, 768 MiB cap, free-memory preflight, no new always-on service |
+| Scope too large | Priority order; P6 and P7 can slip without breaking the story told in the README |

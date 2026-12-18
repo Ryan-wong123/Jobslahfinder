@@ -7,6 +7,18 @@ scrape or crawl any website: users bring their own jobs by pasting a posting, ke
 typing the details. It uses a Next.js frontend, FastAPI backend, PostgreSQL, Redis, Celery workers and an Nginx
 reverse proxy, deployed with Docker Compose on one small AWS VM.
 
+## Direction (specified 2026-12-18, not yet built)
+
+The product is being refocused on a real Singapore problem: slow re-employment after retrenchment, silence from
+employers and hard-to-navigate support. The full specification is in
+[`specs/001-job-search-companion/`](specs/001-job-search-companion/spec.md) and replaces the earlier one. Planned, in
+priority order: a **Retrenchment Rights Check**, a **labour-market data platform** (offline pipeline from official
+Singapore open data with validation, lineage and public insights), **email-to-status suggestions** from a small
+model with a documented labelled dataset and evaluation, a **Support Navigator** with a Jobseeker Support activity log,
+**salary, offer and runway** tools, and **personal search insights**. Nothing in this section is delivered until its
+tasks in [`tasks.md`](specs/001-job-search-companion/tasks.md) are ticked. Rules shown to users will carry an official
+source and a verified date; no user content will be used to train models; the website still does not scrape or crawl.
+
 ## What The Website Can Do
 
 The backend enforces authentication, ownership checks, admin RBAC, validation, safe errors and audit logging for

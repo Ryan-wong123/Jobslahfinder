@@ -450,13 +450,17 @@ constitution (`.specify/memory/constitution.md`), the constitution wins. Active 
 
 ## A1. Product summary
 
-Job Search Companion helps people in Singapore manage, prepare for and cope with a job search. It does **not**
-scrape or crawl any website. Users bring their own jobs (pasted text, a link kept as a plain reference, or manual
-entry). Features: application tracker board, resume-to-job fit check, tailored cover letters and short answers,
-interview preparation, search routine and wellbeing check-ins, and a Singapore job-search guide.
-Accounts, two-factor sign-in, resume upload and extraction, audit logging and
-admin user management are carried forward. The earlier product (aggregation from MyCareersFuture, JobsLah,
-FastJobs and JobStreet) was retired in Phase 10 and its code, tables and services have been removed.
+Singapore Re-entry Companion helps people in Singapore who have lost, or fear losing, a job to know their rights,
+claim the support they qualify for, understand the market they are re-entering, and know where each application
+stands. It does **not** scrape or crawl any website. Users bring their own jobs (pasted text, a link kept as a plain
+reference, or manual entry) and may paste recruiter emails. It is also an openly documented data platform: an offline
+pipeline downloads official Singapore open data from an exact-host allowlist into raw, staging and analytics schemas,
+and a small model (trained offline, scored in pure Python) suggests application status from emails. Features:
+Retrenchment Rights Check, Support Navigator and Jobseeker Support activity log, labour-market insights, salary and
+offer benchmarks, email-to-status suggestions, personal search insights, plus the delivered tracker board, fit check,
+drafts, interview preparation, routine and guide. Accounts, two-factor sign-in, resume upload and extraction, audit
+logging and admin user management are carried forward. The earlier aggregation product was retired in Phase 10.
+Active spec: `specs/001-job-search-companion/` (fully rewritten 2026-12-18; constitution 1.1.0).
 
 ## A2. Stack and deployment
 
@@ -475,19 +479,25 @@ FastJobs and JobStreet) was retired in Phase 10 and its code, tables and service
    errors, single-use time-limited hashed reset tokens, rate limits and lockout on auth routes.
 2. **Authorization**: enforce in the backend. Every user-owned resource is fetched by `(id, current user)` through
    the ownership helper; foreign or missing ids return the same 404 and an `authz.denied` audit entry. Admin routes
-   require `ADMIN`. Admins never see application text, notes, drafts, resume text or check-ins.
+   require `ADMIN`. Admins never see application text, notes, drafts, resume text, check-ins, email text or rights-check inputs.
 3. **Validation**: Pydantic schemas with enum allowlists, length limits and pagination limits on every body, query
    and path parameter and every AI input.
 4. **No scraping, no SSRF**: never fetch a user-supplied URL; never add a crawler, Selenium or an HTTP client for
-   third-party sites. Links are validated by syntax (https only) and stored as inert text. A test enforces this.
+   third-party sites. Links are validated by syntax (https only) and stored as inert text. The only exception is the
+   offline data pipeline (`pipelines/pipelines/fetch.py`), which may download from the exact-host allowlist of
+   official Singapore open-data hosts in `pipelines/sources.yml` (constitution 1.1.0); no HTTP client may exist in
+   the web, worker or maintenance code. A test enforces this.
 5. **Untrusted content**: pasted job text, resume text, profile fields and AI output are untrusted. Render as text,
    never as raw HTML. Prompts keep trusted instructions separate from delimited, size-capped untrusted blocks and
    send only the minimum data.
-6. **AI output** is labelled as a suggestion, editable, never auto-submitted, never a guarantee, rate limited.
+6. **AI output** is labelled as a suggestion, editable, never auto-submitted, never a guarantee, rate limited. Model
+   output (email stage, red flags) is a suggestion too: it never changes an application without user confirmation.
+   User content is never used to train, tune or evaluate a model; rules about public schemes are data with an
+   official source and a verified date (constitution VII).
 7. **Database**: ORM or parameterised queries only; foreign keys with intentional `ON DELETE`; account deletion
    cascades through every user-owned table; least-privilege credentials; transactions for multi-step writes.
 8. **Logging**: audit every security-relevant event (see contracts) with timestamp, user, event, target, outcome and
-   safe details. Never log passwords, tokens, secrets, full resume text, posting text, notes or prompts.
+   safe details. Never log passwords, tokens, secrets, full resume text, posting text, email bodies, notes or prompts.
 9. **Errors**: generic user-facing messages; no stack traces, SQL, paths or config values.
 10. **Secrets and config**: environment variables only; `.env.example` holds placeholders; debug off in production;
     HTTPS only; encrypted backups with periodic restore tests.
@@ -507,11 +517,12 @@ code, tests and documentation are done and the tests were actually run.
 |------|---------|
 | `README.md` | Overview, run and operate instructions |
 | `.specify/memory/constitution.md` | Governing principles; outranks every other document |
-| `specs/001-job-search-companion/spec.md` | Product requirements, user stories, success criteria |
+| `specs/001-job-search-companion/spec.md` | Product requirements, user stories, success criteria (rewritten 2026-12-18) |
 | `specs/001-job-search-companion/plan.md`, `research.md`, `data-model.md`, `contracts/` | Architecture, decisions, data model, API contract |
 | `specs/001-job-search-companion/tasks.md` | Implementation checklist (the only task list) |
 | `specs/001-job-search-companion/checklists/` | Requirement-quality checklists reviewed by the owner |
 | `docs/CODING_GUIDELINES.md` | Coding, security, testing and deployment rules |
+| `docs/DATA_PLATFORM.md`, `docs/ML.md` | Hand-written pipeline, lineage and model documentation (created by the tasks) |
 | `docs/deploymentarchitecture.md` | Hand-maintained AWS deployment and cost record |
 | `.agent/policies/`, `.agent/prompts/` | Scoped policies and reusable prompts from the Spec-template layer |
 

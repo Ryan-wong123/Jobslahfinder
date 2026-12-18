@@ -1,5 +1,21 @@
 # Changelog
 
+## Specification rewrite and constitution 1.1.0 (2026-12-18, documentation only)
+
+### Changed
+- `specs/001-job-search-companion/` fully rewritten: the product is refocused on Singapore job loss and re-entry
+  (Retrenchment Rights Check, Support Navigator, labour-market data platform, email-to-status suggestions, salary and
+  offer tools, personal insights). Earlier requirement IDs that still apply are preserved; new ones start at FR-040 and
+  new tasks at T100. The earlier task history (84 ticked tasks) is in Git history at commit `a117881`.
+- Constitution amended to 1.1.0: downloads from an exact-host allowlist of official Singapore open-data hosts are
+  allowed for the offline pipeline only; new Principle VII (data integrity and responsible ML); batch-job rule added to
+  Principle VI. `AGENTS.md` and `README.md` updated to match.
+- Removed the stale `specs/001-job-search-companion/quickstart-results.md`.
+
+### Not changed
+- No application code, migration, infrastructure or test was changed. `backend/app/tests/test_no_outbound.py` still
+  forbids every HTTP client; task T104 amends it before any pipeline code is added.
+
 ## Retirement of the aggregator (Phase 10, deployed 2026-12)
 
 ### Removed
