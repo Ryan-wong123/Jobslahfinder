@@ -84,7 +84,7 @@ baseline tests** because backend dependencies are not installed here; T103 re-es
 - [x] T139 [US2] Run once against the live allowlisted hosts; record batches, counts, duration and peak memory as evidence in `docs/DATA_PLATFORM.md`. Done 2026-12-18: two live runs against the real hosts, evidence in `docs/DATA_PLATFORM.md` (133.7 s, 63.8 MiB, 81 of 81 checks passed; the second run all `unchanged`)
 - [x] T140 [P] [US2] `api/insights.py` public labour-market routes and tests (source, period and refresh time in every response; rate limit; no user data) (FR-060). Done 2026-12-18: `api/insights.py`, `services/labour_market.py`, `test_labour_market_api.py` (22 tests)
 - [x] T141 [P] [US2] Frontend `/insights` page: charts with source, period, refresh and "method and limits". Done 2026-12-18: `/insights` page with dependency-free SVG charts, data tables, method notes and attribution; `npm run test:insights` (9 tests); lint, typecheck and build pass
-- [ ] T142 [US2] `api/admin_data.py` runs and quality routes; admin page; admin-only and two-factor tests; stale-source flag (FR-059). Partly done 2026-12-18: `api/admin_data.py` runs and quality routes with `test_admin_data.py` (16 tests incl. admin-only, stale sources, audit by name); web role granted read on pipeline metadata. **Open: the administrator page in the frontend**
+- [x] T142 [US2] `api/admin_data.py` runs and quality routes; admin page; admin-only and two-factor tests; stale-source flag (FR-059). Partly done 2026-12-18: `api/admin_data.py` runs and quality routes with `test_admin_data.py` (16 tests incl. admin-only, stale sources, audit by name); web role granted read on pipeline metadata. Administrator page `/admin/data` added 2026-12-18 (quality, runs, product counts; node test `personal-insights.test.mjs`)
 - [x] T143 [US2] Scheduled workflow `.github/workflows/data-refresh.yml` using OIDC and SSM, compose profile, free-memory preflight, memory cap (FR-062, SC-111). Done 2026-12-18: `.github/workflows/data-refresh.yml`, `infra/scripts/ssm-pipeline.sh` and `run-pipeline.sh` (memory floor 1 GB, container capped at 768 MiB); `infra/scripts/test-ssm-pipeline.py` passes 17 checks in dry run. **Not executed against AWS**
 - [x] T144 [P] [US2] `bench` command: synthetic 10 million row load through the same layers; clearly labelled report with throughput and memory. Done 2026-12-18: `python -m pipelines bench`; 10,000,000 synthetic rows in 91.7 s on a development machine (not the production host); results in `docs/DATA_PLATFORM.md`
 - [x] T145 [US2] Reproducible analysis `docs/ANALYSIS.md` (and notebook) answering: where is re-entry slowest, how do vacancies track retrenchments; a test regenerates each published figure from the marts (SC-103). Done 2026-12-18: `docs/ANALYSIS.md` is generated, and `test_analysis.py` (7 tests) regenerates it exactly and cross-checks every headline number against the raw files and the Ministry's reported figures
@@ -128,21 +128,21 @@ baseline tests** because backend dependencies are not installed here; T103 re-es
 
 ## Phase 7: US6 Personal insights and admin metrics (P6)
 
-- [ ] T180 [P] [US6] Tests first `test_insights.py`: seeded user with known history, every metric equals the hand calculation, small-sample rule, another user sees nothing (SC-108)
-- [ ] T181 [US6] `services/insights.py` per-user SQL aggregates and `GET /insights/me`, settings route
-- [ ] T182 [US6] Frontend `/insights/me` panel: funnel, reply time, no-reply share, weekly activity, fit versus outcome, descriptive wording only
-- [ ] T183 [US6] Admin product metrics with small-cell suppression and a test that scans the queries for content columns (FR-068, FR-031)
+- [x] T180 [P] [US6] Tests first `test_insights.py`: seeded user with known history, every metric equals the hand calculation, small-sample rule, another user sees nothing (SC-108)
+- [x] T181 [US6] `services/insights.py` per-user SQL aggregates and `GET /insights/me`, settings route
+- [x] T182 [US6] Frontend `/insights/me` panel: funnel, reply time, no-reply share, weekly activity, fit versus outcome, descriptive wording only
+- [x] T183 [US6] Admin product metrics with small-cell suppression and a test that scans the queries for content columns (FR-068, FR-031)
 
 ---
 
 ## Phase 8: Pilot, documentation and acceptance
 
-- [ ] T190 [US3] **Owner action** (if D-04 passes): pilot plan, consent text, onboarding and measurement sheet (acceptance rate, corrections, time to update board, usefulness)
+- [ ] T190 [US3] **Owner action** (if D-04 passes): pilot plan, consent text, onboarding and measurement sheet (acceptance rate, corrections, time to update board, usefulness). Drafted 2026-12-18 in `docs/PILOT.md` (plan, consent text, measurement sheet); needs the owner to approve and recruit
 - [ ] T191 [US3] Run the pilot for 2 weeks and report results whatever they are in `docs/PILOT.md`; if not run, state "no pilot" (SC-112)
-- [ ] T192 [P] Rewrite `README.md`: problem and evidence, architecture diagram, data sources, pipeline, models and results table, limits, how to reproduce, demo link (SC-113)
-- [ ] T193 [P] `docs/PRODUCT_RESEARCH.md`: metrics tree, user interview notes, hypothesis log (hypothesis, experiment, result, decision), ADR list
-- [ ] T194 CI: pipeline tests, ML report regeneration on a fixture, dbt tests, plus existing Semgrep, Bandit, Gitleaks, Trivy and dependency scan (constitution pipeline rule)
-- [ ] T195 Security pass: threat review of fetch module, email parsing and rules loading; update `checklists/security-privacy.md`
+- [ ] T192 [P] Rewrite `README.md`: problem and evidence, architecture diagram, data sources, pipeline, models and results table, limits, how to reproduce, demo link (SC-113). Done 2026-12-18 in part: Direction table and results updated; `docs/ML.md` written; the full README rewrite (architecture diagram, reproduce steps, demo link) is still open
+- [ ] T193 [P] `docs/PRODUCT_RESEARCH.md`: metrics tree, user interview notes, hypothesis log (hypothesis, experiment, result, decision), ADR list. Drafted 2026-12-18 as `docs/PRODUCT_RESEARCH.md`; no user interviews exist and the file says so; stays open until research or the pilot adds real notes
+- [ ] T194 CI: pipeline tests, ML report regeneration on a fixture, dbt tests, plus existing Semgrep, Bandit, Gitleaks, Trivy and dependency scan (constitution pipeline rule). Workflow edited 2026-12-18 (new `data-and-ml` job, feature library tests, Bandit over pipelines; YAML parses; not yet run on GitHub; dbt tests N/A); stays open until a CI run is green
+- [ ] T195 Security pass: threat review of fetch module, email parsing and rules loading; update `checklists/security-privacy.md`. Agent self-review written to `docs/THREAT_REVIEW.md` 2026-12-18; the checklist stays unticked for the owner; open until owner review
 - [ ] T196 Run `speckit-analyze` and `speckit-converge`; reconcile spec, plan, tasks and code; reopen any task that fails
 - [ ] T197 Full acceptance run per quickstart.md; record results; confirm at least 1 GB host memory free in normal use (SC-111)
 - [ ] T198 [US7] Stretch: red-flag rules and optional classifier, Singapore-style labelled test set, domain-shift report, route and UI (FR-087 to FR-089)

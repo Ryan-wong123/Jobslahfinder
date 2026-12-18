@@ -12,6 +12,7 @@ const links = [
   { href: "/support", label: "Support" },
   { href: "/benchmarks", label: "Offer check" },
   { href: "/insights", label: "Market insights" },
+  { href: "/insights/me", label: "My search" },
   { href: "/routine", label: "Routine" },
   { href: "/guide", label: "Guide" },
   { href: "/resumes", label: "Resume" },

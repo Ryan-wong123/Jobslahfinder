@@ -152,6 +152,49 @@ jobs:
           COVER_LETTER_GENERATION_PROVIDER: local
         run: alembic current
 
+  data-and-ml:
+    name: Pipeline And ML Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+
+      - name: Install pipeline dependencies
+        run: python -m pip install --upgrade pip && python -m pip install --require-hashes -r pipelines/requirements-dev.lock
+
+      - name: Run pipeline tests (fixtures only, no network)
+        env:
+          PIPELINE_TEST_ADMIN_URL: postgresql+psycopg://test_user:test_password@localhost:5432/test_db
+        working-directory: pipelines
+        run: python -m pytest -q
+
+      - name: Install ML dependencies
+        run: python -m pip install --require-hashes -r ml/requirements.lock
+
+      - name: Run ML tests (scorer parity, reproducibility, report regeneration on committed fixtures)
+        run: python -m pytest -q ml/tests
+
   frontend:
     name: Frontend Checks
     runs-on: ubuntu-latest
@@ -193,6 +236,9 @@ jobs:
 
       - name: Run frontend flow tests
         run: npm run test:frontend-flows
+
+      - name: Run feature library tests
+        run: npm run test:consent && npm run test:tracker && npm run test:rights && npm run test:insights && npm run test:email-suggestions && npm run test:support && npm run test:benchmarks && npm run test:personal-insights
 
       - name: Build frontend
         run: npm run build
@@ -255,7 +301,7 @@ jobs:
         run: python -m pip install --upgrade pip && python -m pip install --require-hashes -r infra/ci/requirements-scanners.lock
 
       - name: Run Bandit
-        run: bandit -r backend/app backend/risk_engine -x backend/app/tests,backend/risk_engine/test --severity-level high
+        run: bandit -r backend/app backend/risk_engine pipelines/pipelines -x backend/app/tests,backend/risk_engine/test --severity-level high
 
       - name: Run Semgrep
         env:
@@ -446,6 +492,7 @@ jobs:
       - migrations
       - frontend
       - security
+      - data-and-ml
       - docker
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     environment: production

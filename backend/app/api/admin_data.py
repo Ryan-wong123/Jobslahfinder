@@ -10,6 +10,7 @@ from app.models.account import User
 from app.models.enums import AuditOutcome
 from app.security.auth import require_admin
 from app.services import admin_data as service
+from app.services import product_metrics as product_metrics_service
 from app.services.audit import AuditEvent, create_audit_log
 
 router = APIRouter(prefix="/admin/data", tags=["admin-data"])
@@ -47,4 +48,15 @@ def quality(request: Request, admin: User = Depends(require_admin), db: Session 
         data = {"available": False, "latest_run": None, "checks": {"total": 0, "failed": 0}, "failed_checks": [],
                 "quarantined_batches": 0, "sources": [], "stale_sources": []}
     _audit(db, request, admin, "quality")
+    return data
+
+
+@router.get("/product-metrics")
+def product_metrics(request: Request, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    data = product_metrics_service.product_metrics(db)
+    create_audit_log(
+        db, event_type=AuditEvent.ADMIN_PRODUCT_METRICS_VIEW, outcome=AuditOutcome.SUCCESS, request=request, user_id=admin.id,
+        target_type="product_metrics", target_id=None, details=None,
+    )
+    db.commit()
     return data

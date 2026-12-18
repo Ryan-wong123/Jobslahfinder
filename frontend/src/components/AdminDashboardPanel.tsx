@@ -379,6 +379,9 @@ export function AdminDashboardPanel() {
             <p className="mt-1 text-sm text-zinc-600">Manage users and review audit metadata.</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link className="rounded border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100" href="/admin/data">
+              Data platform
+            </Link>
             <Link className="rounded border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-100" href="/admin/guidance">
               Guide topics
             </Link>

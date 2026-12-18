@@ -50,9 +50,9 @@ specified here.
 
 | Route | Purpose | Notes |
 |-------|---------|-------|
-| `GET /benchmarks/occupations?q=` | Search official occupation names | `q` 2..60 chars; returns at most 20 `{code, name}`; auth not required. |
-| `POST /benchmarks/salary` | Percentile position | Body: `occupation_code`, `gross_monthly_cents`. Returns `position`, `p25`, `median`, `p75`, `dataset`, `period`, `coverage_note`. Unknown occupation: `404`. |
-| `POST /benchmarks/offer` | Compare offer and previous pay | Body: `previous_gross_monthly_cents?`, `offer_gross_monthly_cents`, `age`, `residency`. Returns change %, estimated employee CPF and take-home from verified rates, else `{"cpf": {"available": false}}`. No AI. |
+| `GET /benchmarks/occupations?q=` | Search official occupation names | `q` 2..60 chars; returns `{items: [name], limit: 20}` (official occupation names, current year, prefix matches first); auth not required; 60 per minute per IP; `503` until the pipeline has loaded the wage mart. |
+| `POST /benchmarks/salary` | Percentile position | Body: `occupation` (official name), `gross_monthly_cents`. Returns `position` (below_p25, p25_to_median, median_to_p75, above_p75), `versus_median_pct`, `p25_cents`, `median_cents`, `p75_cents`, `dataset_year`, `refreshed_at`, `coverage_note`, `notice`, `explanation`. Unknown occupation: `404`. Authenticated, 120 per hour. |
+| `POST /benchmarks/offer` | Compare offer and previous pay | Body: `offer_gross_monthly_cents`, `previous_gross_monthly_cents?`, `age`, `residency` (citizen, pr, other), `occupation?`. Returns change, `cpf` and `previous_cpf` (employee, employer, total, take-home before tax, cited rules; or `{"available": false, "reason", "message"}` for PR, work pass, wages of S$750 or less, or an unverified rate table), and `benchmark` when an occupation is given. No AI. |
 | `POST /benchmarks/runway` | Runway months | Body: `liquid_savings_cents`, `monthly_expenses_cents`, `expected_monthly_support_cents?`, `include_cpf_cents?`. Persists nothing. |
 
 ## Email suggestions (`api/email_suggestions.py`)
@@ -73,7 +73,7 @@ No route changes status without `confirm`.
 |-------|---------|-------|
 | `GET /admin/data/runs` | Pipeline run history | Paginated; counts and outcomes only. |
 | `GET /admin/data/quality` | Latest check results and source freshness | No user data. Flags stale sources. |
-| `GET /admin/data/product-metrics` | Aggregate product counts | Group sizes under 10 returned as `null` with `suppressed: true`; never reads content columns. Audit `admin.product_metrics_view`. |
+| `GET /admin/data/product-metrics` | Aggregate product counts | Returns `users_by_role`, `applications_by_status`, `email_suggestions_by_state`, `totals`, each cell `{count, suppressed}`; groups under 10 are `count: null`, and when exactly one group would be hidden the smallest other group is hidden too; never reads content columns. Audit `admin.product_metrics_view`. |
 
 ## Amended carried-forward behaviour
 

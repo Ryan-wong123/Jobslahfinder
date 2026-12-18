@@ -14,15 +14,16 @@ employers and hard-to-navigate support. The full specification is in
 [`specs/001-job-search-companion/`](specs/001-job-search-companion/spec.md) and replaces the earlier one. Progress is the
 checklist in [`tasks.md`](specs/001-job-search-companion/tasks.md); only ticked tasks are delivered.
 
-| Capability | State |
-|------------|-------|
-| **Retrenchment Rights Check** (`/rights`): advisory benefit range, MOM notification, TADM deadline, from verified official rules, with optional saved checks and deadline reminders | Delivered (tests and frontend), 2026-12-18 |
-| Append-only application status history and a derived "no reply yet" flag | Delivered in the API |
-| Labour-market data platform from official open data, public insights | Specified; schemas and sources registered, pipeline not built |
-| Email-to-status suggestions with a small model and a documented labelled dataset | Specified |
-| Support Navigator and Jobseeker Support activity log | Specified; rules verified |
-| Salary, offer and runway tools | Specified |
-| Personal search insights | Specified |
+| Capability | State (2026-12-18) |
+|------------|--------------------|
+| **Retrenchment Rights Check** (`/rights`): advisory benefit range, MOM notification, TADM deadline, from verified official rules, with optional saved checks and deadline reminders | Delivered (backend, tests, frontend) |
+| Append-only application status history and a derived "no reply yet" flag | Delivered |
+| **Labour-market data platform**: allowlisted download of official open data, raw/staging/analytics layers, data contracts, quarantine, idempotent runs, marts, public insights (`/insights`), admin quality view (`/admin/data`) | Delivered; live run against the real sources passed 81/81 checks ([`docs/DATA_PLATFORM.md`](docs/DATA_PLATFORM.md)); image build and dbt not verified |
+| **Email-to-status suggestions** with a small model trained offline and scored in pure Python, and a documented labelled dataset | Delivered; synthetic and hand-authored data only, real-world accuracy unknown ([`docs/ML.md`](docs/ML.md)) |
+| **Support Navigator** and Jobseeker Support activity log (`/support`) | Delivered; six hand-prepared profiles ([`docs/support-cases.md`](docs/support-cases.md)) |
+| **Offer, salary and runway tools** (`/benchmarks`): percentile position from official MOM wages, CPF and take-home estimate, runway | Delivered; no AI |
+| **Personal search insights** (`/insights/me`) with small-sample rules | Delivered |
+| 2-week pilot with real users | Chosen (D-04), not yet run; no pilot results exist |
 
 Rules shown to users carry an official source and a verified date (see [`docs/DATA_PLATFORM.md`](docs/DATA_PLATFORM.md)); no user
 content will be used to train models; the website still does not scrape or crawl.
