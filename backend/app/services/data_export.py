@@ -16,8 +16,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (
-    Application, ApplicationEvent, CheckIn, Draft, FitCheck, InterviewPrep, JobRoleRoadmap, PracticeAnswer, Resume,
-    ResumeExtraction, User, UserAiConsent, UserProfile, WeeklyGoal,
+    ActivityLogEntry, Application, ApplicationEvent, ApplicationStatusEvent, CheckIn, Draft, EmailSuggestion, FitCheck,
+    InsightSettings, InterviewPrep, JobRoleRoadmap, PracticeAnswer, Resume, ResumeExtraction, RightsCheck, User,
+    UserAiConsent, UserProfile, WeeklyGoal,
 )
 
 CHUNK = 64 * 1024
@@ -41,6 +42,16 @@ COLUMNS: dict[type, tuple[str, ...]] = {
     CheckIn: ("id", "rating", "note", "created_at"),
     UserAiConsent: ("notice_version", "consented_at", "withdrawn_at"),
     JobRoleRoadmap: ("id", "target_role", "target_level", "timeline_months", "roadmap_json", "notes", "created_at"),
+    # Re-entry companion (FR-039 amended). Email suggestions export the stored excerpt only: raw email text is never kept.
+    ApplicationStatusEvent: ("id", "application_id", "from_status", "to_status", "occurred_at", "source"),
+    RightsCheck: ("id", "years_of_service_months", "monthly_salary_cents", "pre_cut_monthly_salary_cents",
+                  "offered_benefit_cents", "contract_benefit_clause",
+                  "contract_benefit_cents", "company_size_band", "last_day_of_employment", "tadm_deadline", "rules_version",
+                  "remind_enabled", "created_at"),
+    ActivityLogEntry: ("id", "activity_type", "occurred_on", "note", "application_id", "created_at"),
+    EmailSuggestion: ("id", "sender_domain", "received_on", "predicted_stage", "confidence", "model_version", "excerpt",
+                      "candidates", "state", "confirmed_application_id", "dismiss_reason", "created_at", "decided_at"),
+    InsightSettings: ("no_reply_days",),
 }
 
 
@@ -83,6 +94,11 @@ def collect_user_data(db: Session, user: User) -> dict[str, Any]:
         "check_ins": _rows(db, CheckIn, CheckIn.user_id == uid),
         "ai_consent": next(iter(_rows(db, UserAiConsent, UserAiConsent.user_id == uid)), None),
         "roadmaps": _rows(db, JobRoleRoadmap, JobRoleRoadmap.user_id == uid),
+        "application_status_events": _rows(db, ApplicationStatusEvent, ApplicationStatusEvent.user_id == uid),
+        "rights_checks": _rows(db, RightsCheck, RightsCheck.user_id == uid),
+        "activity_log_entries": _rows(db, ActivityLogEntry, ActivityLogEntry.user_id == uid),
+        "email_suggestions": _rows(db, EmailSuggestion, EmailSuggestion.user_id == uid),
+        "insight_settings": next(iter(_rows(db, InsightSettings, InsightSettings.user_id == uid)), None),
     }
 
 

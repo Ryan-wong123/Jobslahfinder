@@ -1,13 +1,12 @@
 # Datasheet: email status classifier and red-flag check (draft; spec FR-075, FR-094; task T109)
 
-Status: DRAFT. No data has been collected or generated yet (tasks T150 to T153). This file records licence findings now so the
-data decisions are made before any training.
+Status: licence decisions made 2026-12-18 (task T109). No training data has been collected or generated yet (tasks T150 to T153).
 
 ## Public datasets considered
 
 | Dataset | Use | Licence finding (2026-12-18) | Decision |
 |---------|-----|------------------------------|----------|
-| EMSCAD (University of the Aegean) and its Kaggle copy "Real / Fake Job Posting Prediction": 17,880 postings, 866 fraudulent, 2012 to 2014, from one US-centric job board | Red-flag classifier training (US7 stretch) | **Not verified.** A search found no licence text; the Kaggle licence field and the EMSCAD site terms must be read by the owner. | Do not download until the owner records the licence here. US7 stays gated. |
+| EMSCAD (University of the Aegean) and its Kaggle copy "Real / Fake Job Posting Prediction": 17,880 postings, 866 fraudulent, 2012 to 2014, from one US-centric job board | Red-flag classifier training (US7 stretch) | Kaggle page (read 2026-12-18) states **CC0: Public Domain** for the copy (about 18k postings, about 800 fake, file `fake_job_postings.csv`, last updated about 7 years ago) and acknowledges the University of the Aegean EMSCAD project. The original EMSCAD site (emscad.samos.aegean.gr) returned only a hosting stub, so its own terms could not be read. | Usable for the stretch US7 classifier from the Kaggle copy, with the EMSCAD source cited in the model card (Vidros et al., 2017, *Future Internet* 9(1), 6). Keep the distribution out of the repo (50 MB); fetch by documented command. Postings are mostly US and 2012 to 2014, so evaluate on a Singapore-style set (domain shift). |
 | Enron email corpus (CMU) | "Other" negatives for the email classifier | **No formal licence found.** CMU describes it as public and asks users to respect privacy; some messages were redacted on request. Derived sets have their own terms. | Do **not** use. Business email about energy trading is also a poor stand-in for recruiter mail. Use synthetic "Other" emails instead. |
 
 ## Data to be created

@@ -9,6 +9,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
       WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is required}
       MAINTENANCE_DB_PASSWORD: ${MAINTENANCE_DB_PASSWORD:?MAINTENANCE_DB_PASSWORD is required}
+      PIPELINE_DB_PASSWORD: ${PIPELINE_DB_PASSWORD:-}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -104,6 +105,35 @@ services:
       - resume_storage:/var/lib/jobapp/uploads
     networks:
       - internal
+
+  # Offline data pipeline (spec FR-062): an on-demand batch job, not a service. It starts only with
+  # `docker compose --profile pipeline run --rm pipeline run` (see infra/scripts/run-pipeline.sh, which checks free memory first),
+  # uses its own database role that can write only the three data schemas, and is the only container allowed to reach the
+  # official open-data hosts listed in pipelines/sources.yml.
+  pipeline:
+    profiles: ["pipeline"]
+    image: ${PIPELINE_IMAGE:-jobslahfinder-pipeline:local}
+    build:
+      context: ./pipelines
+    restart: "no"
+    environment:
+      # Not `:?` required: compose validates every service even when its profile is off, and only this batch job needs the value
+      # (the pipeline exits with a clear configuration error when it is empty).
+      PIPELINE_DATABASE_URL: ${PIPELINE_DATABASE_URL:-}
+      GIT_SHA: ${GIT_SHA:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - internal
+    mem_limit: 768m
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
   beat:
     image: ${BACKEND_IMAGE:-jobslahfinder-backend:local}

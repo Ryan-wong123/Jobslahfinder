@@ -50,6 +50,17 @@ def send_due_reminders() -> int:
         return run(db, get_settings())
 
 
+@celery_app.task(name="app.workers.tasks.send_rights_check_reminders", ignore_result=True)
+def send_rights_check_reminders() -> int:
+    """Daily: mark saved TADM-deadline reminders due within 14 days as sent and email opted-in users (FR-044); idempotent."""
+    if get_settings().service_role not in MAINTENANCE_ROLES:
+        raise PermissionError("Task not permitted for this service")
+    from app.services.rights_check import send_deadline_reminders as run
+
+    with SessionLocal() as db:
+        return run(db, get_settings())
+
+
 @celery_app.task(name="app.workers.tasks.weekly_nudges", ignore_result=True)
 def weekly_nudges() -> int:
     """Monday 09:00 Singapore time: one supportive summary for users with nudges on (FR-017, FR-018); idempotent."""

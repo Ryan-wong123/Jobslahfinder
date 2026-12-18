@@ -1,0 +1,14 @@
+# Data contract (spec FR-055), checked against the real file downloaded 2026-12-18.
+source: mom_job_vacancy_to_unemployed_ratio_quarterly
+staging_table: vacancy_ratio
+min_rows: 80
+columns:
+  - {name: quarter, type: quarter, nullable: false}
+  - {name: jv_to_ue, type: number, nullable: false, min: 0, max: 10}
+unique: [[quarter]]
+series:
+  period_column: quarter
+  group_by: []
+  contiguous: true
+derived:
+  - {name: period_start, from: quarter, kind: quarter_start}

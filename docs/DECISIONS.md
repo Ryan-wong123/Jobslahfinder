@@ -3,38 +3,44 @@
 Short records of decisions that shape the specification in `specs/001-job-search-companion/`. Newest first. "Proposed" means
 the agent recorded a default and the owner has not yet confirmed it.
 
-## D-04 Real-data pilot (2026-12-18) - OPEN, owner decision needed
+## D-04 Real-data pilot (2026-12-18) - DECIDED: yes
 
-**Question**: will you run a 2-week pilot with at least 10 consenting people to measure the email suggestions (SC-112)?
-**Default if not decided**: no pilot is run and no pilot figures are claimed anywhere. **Needs from the owner**: yes or no, a
-rough list of who could take part, and agreement to a written consent text (drafted under T190 when the answer is yes).
+**Decision (owner, 2026-12-18)**: run a 2-week pilot with at least 10 consenting people to measure the email suggestions
+(SC-112). **Still needed from the owner**: who will take part, and agreement to the written consent text drafted under T190. If
+fewer than 10 consent, report the real number and claim nothing beyond it.
 
-## D-02 Per-user email forwarding address (2026-12-18) - PROPOSED default
+## D-02 Per-user email forwarding address (2026-12-18) - DECIDED by the owner
 
-**Decision (proposed)**: ship paste and `.eml` upload only. Do not build a forwarding address unless the gate passes.
+**Decision (owner confirmed 2026-12-18)**: ship paste and `.eml` upload only. Do not build a forwarding address unless the gate passes.
 **Gate**: AWS SES inbound receiving must be confirmed for a region acceptable under the PDPA (not verified; `ap-southeast-1`
 support was not checked), plus cost, a security review and a Complexity Tracking entry. **Rejected**: mailbox OAuth (Gmail or
 Outlook), because of restricted scopes and the privacy burden. Revisit after the pilot or if users ask.
 
 ## D-01 and D-03 Source and rule verification (2026-12-18) - IN PROGRESS
 
-Official pages were read on 2026-12-18 and written to draft files; nothing is verified until the owner confirms it.
+Official pages were read on 2026-12-18. Owner decisions the same day: retrenchment rules confirmed as written (partial years
+pro-rated by month, labelled an estimate); the agent verifies schemes, CPF and dataset sources on the owner's instruction;
+`e2i.com.sg` and `togetherforbetter.gov.sg` approved as link hosts; ingest both the MOM XLSX and the data.gov.sg CSV copy.
 
 | Item | State | Where |
 |------|-------|-------|
-| Retrenchment rules (MOM, TADM) | Read from official pages; all nine rules quoted; partial-year handling is NOT in the source | `backend/app/data/rules/retrenchment.yml` |
-| Jobseeker Support eligibility and payout | Read from the SWDA page; **points table not found** (behind `go.gov.sg`) | `backend/app/data/rules/schemes.yml` |
-| Level-Up, Mid-Career Pathways, Career Conversion | Read from `togetherforbetter.gov.sg` (not an approved host); confirm on official pages | `schemes.yml` |
-| GRIT, Career Health SG | Not read yet | `schemes.yml` (`unread`) |
-| CPF rates 2026 | Read from the CPF Board page (published 2026-05-21); table expires 2026-12-31 | `backend/app/data/rules/cpf.yml` |
-| CPF rates 2027 and the wage ceiling | **Not read from an official page**; secondary sources only | `cpf.yml` |
-| MOM occupational wage tables | Landing page read; file links, licence and data.gov.sg id not verified | `pipelines/sources.yml` |
+| Retrenchment rules (MOM, TADM) | **Verified** (owner confirmed) | `backend/app/data/rules/retrenchment.yml` |
+| Jobseeker Support eligibility, payout schedule, documents | **Verified** (SWDA, MyCareersFuture scheme site, MOM Annex A) | `schemes.yml` |
+| Jobseeker Support points table | **Verified** from the official List of Activities PDF; one inconsistency flagged (coaching: 4 points but "max 1 point") and two caps not shown | `schemes.yml` |
+| GRIT eligibility | **Verified** (SWDA page published 2026-11-17) | `schemes.yml` |
+| Level-Up, Mid-Career Pathways, Career Conversion | **Verified from `togetherforbetter.gov.sg`**, page last updated 2025-06-30 (may be stale) | `schemes.yml` |
+| Career Health SG | No dedicated eligibility page found; pointer only (`confirm_with_agency`) | `schemes.yml` |
+| CPF rates 2026 and 2027, Ordinary Wage ceiling | **Verified** from CPF Board pages (2027 table starts 2027-01-01) | `backend/app/data/rules/cpf.yml` |
+| Open Data Licence and data.gov.sg API | **Verified** (licence page, developer guide) | `pipelines/sources.yml` |
+| Dataset ids, file links, storage host | **Pending**: the environment blocks data.gov.sg and stats.mom.gov.sg | `pipelines/sources.yml` |
+| Retrenchment, re-entry and vacancy datasets | Not located yet | `pipelines/sources.yml` |
 | Public ML datasets | Licences not verified; Enron rejected | `ml/data/DATASHEET.md` |
 
 **Link hosts** (plan, "Approved Guide Link Hosts"): `swda.gov.sg` and `mom.gov.sg` are already approved and carry most of the
-above. Proposed additions for the owner to approve: `e2i.com.sg` (e2i activity guidance), and consider
-`togetherforbetter.gov.sg` (government mid-career support summary). Proposed **not** to add `go.gov.sg` (a link shortener that
-only redirects; link to the SWDA page instead).
+above. Added by the owner on 2026-12-18: `e2i.com.sg` and `togetherforbetter.gov.sg`. Also added because the official scheme pages are
+there: `jobseekersupport.mycareersfuture.gov.sg` and `static.mycareersfuture.gov.sg` (flagged for the owner to confirm, since
+only the first two were explicitly approved). **Not added**: `go.gov.sg` (a link shortener that only redirects; link to the
+SWDA page instead).
 
 ## Spec corrections found while reading the official pages (2026-12-18)
 
@@ -43,5 +49,5 @@ only redirects; link to the SWDA page instead).
 - No CPF is payable on retrenchment benefit.
 - The TADM six-month window applies to benefit provided for in the contract or collective agreement; where nothing is provided,
   the benefit is a matter of negotiation, so the Rights Check must not imply a TADM claim for the advisory norm alone.
-- CPF contribution rates for the above-55 bands change on 2027-01-01, which is 14 days after this record: CPF-dependent features
-  must degrade to "not available" on that date unless the 2027 rows are verified first.
+- CPF contribution rates for the above-55 bands change on 2027-01-01; both tables are now verified and selected by date, so the
+  estimator keeps working across the change.

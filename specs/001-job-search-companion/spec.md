@@ -345,10 +345,13 @@ part of this rewrite except where a new requirement touches them.
   optional valid-until date; an unverified or expired rule MUST NOT produce a verdict.
 - **FR-048** The initial rule set covers SkillsFuture Jobseeker Support, SkillsFuture Level-Up (mid-career credit), Career
   Conversion Programmes, GRIT (fresh graduates) and Career Health SG coaching, and is extendable by data only.
-- **FR-049** Users MUST be able to log job-search activities (type from an allowlist, date, optional note up to 200
-  characters), list, edit and delete them, and see monthly counts per type.
-- **FR-050** Points and payout estimates MUST be shown only when verified point values exist in the rules; otherwise the
-  tracker shows counts and a notice.
+- **FR-049** Users MUST be able to log job-search activities (type from an allowlist that mirrors the official Jobseeker
+  Support activity list, date, optional note up to 200 characters), list, edit and delete them, and see monthly counts per
+  type and, from the verified points table, points against the month's target with the per-activity caps applied.
+- **FR-050** Points and payout estimates MUST be shown only from the verified points table and payout schedule in the rules
+  (month targets 10, 10, 10, 5, 5, 5 points; maximum payouts 1,500, 1,250, 1,000 and 750 a month, capped by past income);
+  an unverified, expired or inconsistent entry (for example the coaching cap) shows counts and a notice instead. The tracker
+  is an organiser: the scheme's own system decides points and payouts.
 - **FR-051** Activity entries MUST be owner-only, minimal, and included in export and deletion. Linking an activity to an
   application is optional.
 
@@ -356,9 +359,10 @@ part of this rewrite except where a new requirement touches them.
 
 - **FR-052** A source registry (`pipelines/sources.yml`) MUST list each dataset: publisher, licence or terms, exact
   host and path, format, expected schema, update cadence and last-verified date.
-- **FR-053** The pipeline MUST download only from registry hosts over https with size and time limits, follow no redirect
-  outside the allowlist, send no credentials and a generic client name, and MUST run only from the pipeline command,
-  never from a web request.
+- **FR-053** The pipeline MUST download only from registry hosts (and, where the entry gives one, only under its path
+  prefix) over https with size and time limits, follow no redirect outside the allowlist, send no credentials and a generic
+  client name, pace itself to the publisher's quota, and MUST run only from the pipeline command, never from a web request.
+  A file URL returned by an allowlisted API MUST itself be checked against the allowlist before it is fetched.
 - **FR-054** The pipeline MUST keep layers: raw (immutable batches with address, time, SHA-256, row count), staging
   (typed, validated) and analytics (marts), in separate database schemas.
 - **FR-055** Each dataset MUST have a written data contract (columns, types, nullability, ranges, uniqueness, percentile
@@ -367,12 +371,14 @@ part of this rewrite except where a new requirement touches them.
   remain live.
 - **FR-057** Runs MUST be idempotent (the same input twice yields the same rows), incremental by batch checksum, and
   recorded in `pipeline_runs` with start, end, outcome, per-layer row counts and per-check results.
-- **FR-058** Marts MUST include at least: wage percentiles by occupation, retrenchment counts and rates over time,
-  re-entry rates by age or sector where published, and vacancies per unemployed person.
+- **FR-058** Marts MUST include at least: wage percentiles by occupation, re-entry rates after retrenchment over time (6 and
+  12 months), re-entry rates by age band and by occupation group where published, and vacancies per unemployed person.
+  (Retrenchment counts were not found as an open dataset on 2026-12-18, so the marts use rates; see `pipelines/sources.yml`.)
 - **FR-059** A data-quality and freshness page MUST be available to administrators, showing run history and failed checks
   with no user data; stale sources (past 1.5 times their cadence) MUST be flagged.
 - **FR-060** A public read-only insights API and page MUST serve the marts, rate limited, with source, period and refresh
-  time in every response, and no user data in any mart.
+  time in every response, and no user data in any mart. The page MUST show the Singapore Open Data Licence attribution
+  notice for the datasets used and MUST NOT suggest official status or endorsement.
 - **FR-061** Pipeline code MUST have unit tests for parsers and contracts, and an end-to-end test on committed fixtures
   that makes no network call; a separate documented command runs against live hosts.
 - **FR-062** Scheduled refresh MUST use an on-demand batch container (no always-on service) and MUST leave at least 1 GB

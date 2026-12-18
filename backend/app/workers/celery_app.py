@@ -57,6 +57,10 @@ celery_app.conf.update(
             "task": "app.workers.tasks.send_due_reminders", "options": MAINTENANCE_QUEUE,
             "schedule": settings.reminder_interval_minutes * 60.0,
         },
+        "send-rights-check-reminders": {
+            "task": "app.workers.tasks.send_rights_check_reminders", "options": MAINTENANCE_QUEUE,
+            "schedule": crontab(minute=10, hour=1),  # 09:10 Singapore time, daily
+        },
         "weekly-wellbeing-nudges": {
             "task": "app.workers.tasks.weekly_nudges", "options": MAINTENANCE_QUEUE,
             "schedule": crontab(minute=0, hour=1, day_of_week="mon"),  # 09:00 Singapore time (UTC+8)

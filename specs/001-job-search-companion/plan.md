@@ -58,7 +58,7 @@ model, about 8 new frontend pages.
 
 | Addition | Why it is needed | Simpler alternative rejected |
 |----------|------------------|------------------------------|
-| `pipeline` batch container (compose profile, bounded 768 MiB, not always-on) with HTTP client and dbt-core | Demonstrates and delivers reproducible ingestion, validation and transformation of official data | Running ETL in the web or worker image would add an HTTP client and numerics to the attack surface and memory budget |
+| `pipeline` batch container (compose profile, bounded 768 MiB, not always-on) with an HTTP client; marts are plain SQL files run by the pipeline (dbt-core was planned and **not adopted**: it could not be verified against a database in the development environment, so it is deferred) | Demonstrates and delivers reproducible ingestion, validation and transformation of official data | Running ETL in the web or worker image would add an HTTP client and numerics to the attack surface and memory budget |
 | Database role `jobapp_pipeline` | Least privilege: writes only `lake_raw`, `lake_staging`, `analytics`; no read of user tables | Reusing the maintenance role would let a download-handling process read user data |
 | New schemas in the existing database | Layering and lineage without a second database | A separate warehouse doubles backup, security and cost |
 | Scheduled GitHub Actions workflow calling SSM to run the batch container | Monthly refresh with no inbound port and no new always-on service; reuses OIDC and SSM | Celery beat would put the fetch client in an always-on process |
@@ -128,14 +128,19 @@ different dependencies, images and lifecycles from the web app. Neither is impor
 
 `mom.gov.sg`, `www.mom.gov.sg`, `stats.mom.gov.sg`, `cpf.gov.sg`, `www.cpf.gov.sg`, `iras.gov.sg`, `www.iras.gov.sg`,
 `swda.gov.sg`, `www.swda.gov.sg`, `workforcesingapore.gov.sg`, `www.wsg.gov.sg`, `skillsfuture.gov.sg`,
-`www.skillsfuture.gov.sg`, `singstat.gov.sg`, `www.singstat.gov.sg`, `tal.sg`, `www.tal.sg`. Rule records and guide topics
-may link only to these (plus `e2i.com.sg` and `go.gov.sg` if the owner approves; both are needed for Jobseeker Support and
-are not on the list today, so that addition is task T108).
+`www.skillsfuture.gov.sg`, `singstat.gov.sg`, `www.singstat.gov.sg`, `tal.sg`, `www.tal.sg`, and, added by owner decision on
+2026-12-18, `e2i.com.sg`, `www.e2i.com.sg`, `togetherforbetter.gov.sg`, `www.togetherforbetter.gov.sg`, plus (pending owner
+confirmation, because the official Jobseeker Support pages live there) `jobseekersupport.mycareersfuture.gov.sg` and
+`static.mycareersfuture.gov.sg`. `go.gov.sg` is not approved (redirect shortener). Rule records and guide topics may link only
+to these. Adding the hosts to the guide-link allowlist in code is task T108a.
 
 ## Pipeline download allowlist (separate from guide links)
 
-Defined only in `pipelines/sources.yml` after D-01. Expected, unverified: `data.gov.sg`, the data.gov.sg open API host,
-`stats.mom.gov.sg`, `tablebuilder.singstat.gov.sg`. Not part of the web, worker or maintenance configuration.
+Defined only in `pipelines/sources.yml`. Verified 2026-12-18: `api-open.data.gov.sg` (dataset download API, paths under
+`/v1/public/api/datasets/`) and `s3.ap-southeast-1.amazonaws.com` (the signed file URL returned by poll-download, allowed only
+under the path prefix `/table-downloads-ingest.data.gov.sg/`). The MOM XLSX hosts are deliberately not listed (MOM terms of use;
+no open licence found), so entries carry an optional path prefix and the fetch module checks it. Not part of the web, worker or
+maintenance configuration.
 
 ## Delivery Phases
 

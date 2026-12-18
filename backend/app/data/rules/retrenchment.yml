@@ -1,7 +1,7 @@
 # Retrenchment rules (spec FR-040 to FR-045, research R-02, task T107).
-# STATUS: DRAFT. Text below was read from the official MOM pages on 2026-12-18 (read_on). A rule becomes loadable only when
-# the owner confirms it against the page and fills verified_by and verified_on (constitution VII, FR-097). Until then the
-# Rights Check must show "check the official page" for that part.
+# STATUS: VERIFIED 2026-12-18. Text was read from the official MOM pages on 2026-12-18 (read_on) and the owner (ryan wong)
+# confirmed every rule in chat the same day (constitution VII, FR-097). The partial-year assumption was confirmed as
+# "pro-rate by month, labelled an estimate". Re-read the pages before each release; valid_until is open on purpose.
 schema_version: 1
 rules:
   - rule_key: retrench.benefit.min_service_years
@@ -11,8 +11,8 @@ rules:
     page_published: 2026-07-14
     read_on: 2026-12-18
     quote: "Employees who have served the company for at least 2 years are eligible for retrenchment benefit. Those with less than 2 years' service could be granted an ex-gratia payment out of goodwill."
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: retrench.benefit.norm_per_year_of_service
     kind: retrenchment
@@ -21,8 +21,8 @@ rules:
     page_published: 2026-07-14
     read_on: 2026-12-18
     quote: "The prevailing norm is to pay a retrenchment benefit of between 2 weeks to 1 month salary per year of service"
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: retrench.benefit.norm_unionised
     kind: retrenchment
@@ -31,8 +31,8 @@ rules:
     page_published: 2026-07-14
     read_on: 2026-12-18
     quote: "In unionised companies where the amount of retrenchment benefit is stated in the collective agreement, the norm is 1 month's salary for each year of service."
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: retrench.benefit.contract_governs
     kind: retrenchment
@@ -40,8 +40,8 @@ rules:
     source_url: https://www.mom.gov.sg/faq/retrenchment/what-should-i-do-if-i-did-not-receive-retrenchment-benefit-from-my-company
     read_on: 2026-12-18
     quote: "While retrenchment benefit is not mandated by law, MOM strongly encourages employers to adhere to the Tripartite Advisory"
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: retrench.benefit.salary_basis
     kind: retrenchment
@@ -50,8 +50,8 @@ rules:
     page_published: 2026-07-14
     read_on: 2026-12-18
     quote: "If the retrenchment comes shortly after a salary cut, the salary before the cut should be used to determine the amount of compensation."
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: retrench.benefit.cpf
     kind: retrenchment
@@ -60,8 +60,8 @@ rules:
     page_published: 2026-07-14
     read_on: 2026-12-18
     quote: "Both employee and employer do not have to pay CPF contributions for retrenchment benefit."
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: retrench.notify.mom
     kind: retrenchment
@@ -70,8 +70,8 @@ rules:
     page_published: 2026-07-14
     read_on: 2026-12-18
     quote: "You must notify MOM of retrenchments within 5 working days after notifying your employee of their retrenchment."
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: retrench.final_pay
     kind: retrenchment
@@ -80,8 +80,8 @@ rules:
     page_published: 2026-07-14
     read_on: 2026-12-18
     quote: "must pay all salaries, including unused annual leave, notice pay, etc., to your employees on their last day of work."
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
   - rule_key: tadm.claim.window
     kind: retrenchment
@@ -89,12 +89,14 @@ rules:
     source_url: https://www.mom.gov.sg/faq/retrenchment/what-should-i-do-if-i-did-not-receive-retrenchment-benefit-from-my-company
     read_on: 2026-12-18
     quote: "If you are not paid retrenchment benefit according to your employment contract or collective agreement (for unionised companies), you may file a claim at TADM within 6 months from the last date of employment."
-    verified_by: null
-    verified_on: null
+    verified_by: "ryan wong (owner), confirmed in chat"
+    verified_on: 2026-12-18
 
-# NOT stated by MOM and therefore not a rule: how partial years of service are treated. The calculator pro-rates by month and
-# labels the result an estimate (spec FR-040). The owner should confirm this assumption or choose whole years only.
+# NOT stated by MOM, so an owner decision rather than a sourced rule: partial years of service are pro-rated by month and the
+# result is labelled an estimate (spec FR-040). Confirmed by the owner 2026-12-18.
 assumptions:
   - key: retrench.benefit.partial_years
     value: pro_rate_by_month
-    status: assumption_not_in_source
+    status: owner_decision
+    decided_by: "ryan wong (owner)"
+    decided_on: 2026-12-18

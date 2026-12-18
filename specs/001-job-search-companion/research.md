@@ -33,11 +33,14 @@ date; the calculator reads only records, never constants in code.
 
 ## R-03 Where official data comes from, and how it is fetched
 
-Candidates (all official, published for reuse): MOM Occupational Wage tables (resident, percentiles 25/50/75, 500+
-occupations, June 2025 edition on data.gov.sg and stats.mom.gov.sg), MOM labour market and retrenchment series,
-vacancies and unemployment series, SingStat tables. Dataset identifiers, licence text and update cadence are NOT recorded
-here: task T106 verifies each one and writes it to `pipelines/sources.yml`. Hosts expected on the allowlist (to be
-confirmed in T106): `data.gov.sg`, the data.gov.sg open API host, `stats.mom.gov.sg`, `tablebuilder.singstat.gov.sg`.
+Verified 2026-12-18 (T106, details and ids in `pipelines/sources.yml`): the data.gov.sg copies of MOM's Resident Occupational
+Wages June 2025 (523 occupations, gross and basic wage at the 25th, 50th and 75th percentiles), the quarterly re-entry rates after
+retrenchment (6 and 12 months; overall, by age, by occupation; 2000-Q1 to 2026-Q2) and the quarterly job-vacancy-to-unemployed
+ratio (1998-Q1 to 2026-Q2). All are under the Singapore Open Data Licence v1.0, which allows reuse with an attribution notice.
+Retrenchment counts and the unemployment rate were not found as open datasets, so the marts use rates and the ratio. The MOM
+XLSX tables on `stats.mom.gov.sg` (hosted on `isomer-user-content.by.gov.sg`) are NOT used: MOM's terms of use bar caching and
+commercial reuse without permission and no open licence was found; the same tables exist on data.gov.sg. Real files were
+downloaded and their columns, row counts and checksums recorded; the download API allows 5 requests a minute without a key.
 
 Decision: **download allowlist** (owner choice, constitution 1.1.0). Controls: exact hosts, https only, redirect only
 within the allowlist, 20 MB size cap, 30 s timeout, generic client name, no credentials, content-type check, retry with
@@ -54,7 +57,9 @@ Layers as separate PostgreSQL schemas in the existing database: `lake_raw` (immu
 with explicit steps (fetch, land, validate, stage, build marts, publish). SQL transformations for marts live as versioned
 `.sql` files; **dbt-core** is used for the SQL models and tests in the batch image because it gives lineage docs and tests
 a reviewer recognises. dbt runs only in a separate `pipeline` image started on demand (compose profile `pipeline`), never
-in the web image.
+in the web image. **Outcome (2026-12-18): not adopted yet.** The marts are `.sql` files executed by the pipeline runner with the same
+"requires" ordering, because dbt could not be verified here; lineage is documented in `docs/DATA_PLATFORM.md` and recorded in
+`analytics.mart_refresh.source_batches`. Adding dbt later does not change the contracts or the marts' SQL.
 
 Rejected: Airflow or Dagster service (always-on memory cost, unjustified at this scale); pandas in the web image
 (R-07); Spark (no large data); a separate warehouse (cost, a second database to secure).

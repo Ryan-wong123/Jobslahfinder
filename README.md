@@ -7,17 +7,25 @@ scrape or crawl any website: users bring their own jobs by pasting a posting, ke
 typing the details. It uses a Next.js frontend, FastAPI backend, PostgreSQL, Redis, Celery workers and an Nginx
 reverse proxy, deployed with Docker Compose on one small AWS VM.
 
-## Direction (specified 2026-12-18, not yet built)
+## Direction (specified 2026-12-18)
 
 The product is being refocused on a real Singapore problem: slow re-employment after retrenchment, silence from
 employers and hard-to-navigate support. The full specification is in
-[`specs/001-job-search-companion/`](specs/001-job-search-companion/spec.md) and replaces the earlier one. Planned, in
-priority order: a **Retrenchment Rights Check**, a **labour-market data platform** (offline pipeline from official
-Singapore open data with validation, lineage and public insights), **email-to-status suggestions** from a small
-model with a documented labelled dataset and evaluation, a **Support Navigator** with a Jobseeker Support activity log,
-**salary, offer and runway** tools, and **personal search insights**. Nothing in this section is delivered until its
-tasks in [`tasks.md`](specs/001-job-search-companion/tasks.md) are ticked. Rules shown to users will carry an official
-source and a verified date; no user content will be used to train models; the website still does not scrape or crawl.
+[`specs/001-job-search-companion/`](specs/001-job-search-companion/spec.md) and replaces the earlier one. Progress is the
+checklist in [`tasks.md`](specs/001-job-search-companion/tasks.md); only ticked tasks are delivered.
+
+| Capability | State |
+|------------|-------|
+| **Retrenchment Rights Check** (`/rights`): advisory benefit range, MOM notification, TADM deadline, from verified official rules, with optional saved checks and deadline reminders | Delivered (tests and frontend), 2026-12-18 |
+| Append-only application status history and a derived "no reply yet" flag | Delivered in the API |
+| Labour-market data platform from official open data, public insights | Specified; schemas and sources registered, pipeline not built |
+| Email-to-status suggestions with a small model and a documented labelled dataset | Specified |
+| Support Navigator and Jobseeker Support activity log | Specified; rules verified |
+| Salary, offer and runway tools | Specified |
+| Personal search insights | Specified |
+
+Rules shown to users carry an official source and a verified date (see [`docs/DATA_PLATFORM.md`](docs/DATA_PLATFORM.md)); no user
+content will be used to train models; the website still does not scrape or crawl.
 
 ## What The Website Can Do
 

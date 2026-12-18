@@ -26,7 +26,7 @@ delivered migrations 0012 to 0013 and the Git history of this file.
 | source | enum status_event_source NOT NULL | `manual`, `email`, `migration` |
 | email_suggestion_id | int NULL FK email_suggestions ON DELETE SET NULL | |
 
-Append-only: no UPDATE or DELETE grant to the application role except by cascade. Index `(user_id, occurred_at)` and
+Append-only: the application and maintenance roles have no UPDATE grant (tested on PostgreSQL). DELETE stays granted only so that account erasure (which keeps an anonymised user row, so the foreign-key cascade does not fire) and application deletion can remove the user's own history; no application code path edits or deletes an event otherwise. Index `(user_id, occurred_at)` and
 `(application_id, occurred_at)`. Backfill: one row per existing application with `source='migration'`, `occurred_at =
 applications.updated_at`, `to_status = applications.status` (documented as approximate).
 
@@ -52,7 +52,7 @@ The calculation route persists nothing; only an explicit save writes this row. M
 | Column | Type | Notes |
 |--------|------|-------|
 | id, user_id | | |
-| activity_type | enum | allowlist: `application`, `career_coaching`, `workshop`, `career_fair`, `training`, `resume_update`, `other` |
+| activity_type | enum | allowlist mirroring the official Jobseeker Support activity list: `careers_finder_quiz`, `career_coaching_or_advisory`, `browse_career_content`, `update_resume_online`, `submit_job_application`, `register_employment_agency`, `career_event_workshop_seminar`, `skills_training_advisory_ssg`, `network_with_industry_professional`, `apply_job_attachment_programme`, `attend_training_course`, `employment_related_volunteer_programme`, `attend_job_interview`, `other` |
 | occurred_on | date NOT NULL | not in the future by more than 1 day |
 | note | varchar(200) NULL | plain text |
 | application_id | int NULL FK applications ON DELETE SET NULL | |
@@ -106,8 +106,9 @@ Loaded from reviewed `backend/app/data/rules/*.yml` by a migration or CLI step; 
 
 ### pipeline metadata (schema `lake_raw`)
 - `sources`: `id`, `key` unique, `publisher`, `licence`, `host`, `path`, `format`, `cadence_days`, `verified_on`.
-- `batches`: `id`, `source_id` FK, `source_url`, `fetched_at`, `sha256` char(64), `bytes`, `row_count`, `status`
-  (`landed`,`validated`,`quarantined`,`promoted`), unique `(source_id, sha256)` for idempotent reruns.
+- `batches`: `id`, `source_id` FK, `source_url`, `fetched_at`, `sha256` char(64), `bytes`, `row_count`, `header` (the CSV header, in
+  order, because `jsonb` rows do not keep column order), `status` (`landed`, `quarantined`, `promoted`, `superseded`), unique
+  `(source_id, sha256)` for idempotent reruns.
 - `raw_rows`: `batch_id` FK, `row_number`, `payload` jsonb or text columns per source; immutable.
 - `pipeline_runs`: `id`, `started_at`, `finished_at`, `outcome` (`success`,`partial`,`failed`), `git_sha`, `rows_by_layer` jsonb.
 - `pipeline_check_results`: `run_id` FK, `batch_id`, `check_name`, `severity`, `passed` bool, `observed` jsonb (counts only).
@@ -146,8 +147,8 @@ Materialised marts, rebuilt by dbt from promoted batches: `wage_percentiles_by_o
 
 - `jobapp_pipeline` (new, NOLOGIN until enabled): INSERT/UPDATE/SELECT on `lake_raw`, `lake_staging`, `analytics`; CREATE
   only inside those schemas; no privileges on `public` user tables.
-- `jobapp_app` (existing): SELECT on `analytics.*` and `rule_records`; read/write on new user-owned tables; INSERT only on
-  `application_status_events` (no UPDATE or DELETE).
+- `jobapp_runtime` (the web role): SELECT on `analytics.*` and `rule_records` (no write); read/write on new user-owned tables; on
+  `application_status_events` INSERT, SELECT and DELETE only (no UPDATE).
 - `jobapp_maintenance` (existing): delete expired pending email suggestions; read counts for admin metrics through views
   that expose no content columns.
 

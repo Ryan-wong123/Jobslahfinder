@@ -12,9 +12,12 @@ from app.api.data_export import router as data_export_router
 from app.api.drafts import router as drafts_router
 from app.api.fit_checks import router as fit_checks_router
 from app.api.interview_prep import router as interview_prep_router
+from app.api.rights_check import router as rights_check_router
 from app.api.routine import router as routine_router
 from app.api.guidance import router as guidance_router
+from app.api.insights import router as insights_router
 from app.api.admin import router as admin_router
+from app.api.admin_data import router as admin_data_router
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.resumes import router as resumes_router
@@ -38,6 +41,7 @@ app = FastAPI(
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(resumes_router)
+app.include_router(admin_data_router)  # before admin: /admin/data must not match an /admin/{...} route
 app.include_router(admin_router)
 app.include_router(ai_consent_router)
 app.include_router(fit_checks_router)  # before applications: /applications/ranking must not match /{id}
@@ -46,6 +50,8 @@ app.include_router(drafts_router)
 app.include_router(interview_prep_router)
 app.include_router(routine_router)
 app.include_router(guidance_router)
+app.include_router(rights_check_router)
+app.include_router(insights_router)
 app.include_router(data_export_router)
 app.mount("/risk-engine", risk_engine_app)
 

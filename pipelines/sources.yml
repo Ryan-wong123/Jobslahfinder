@@ -1,54 +1,168 @@
 # Source registry and download allowlist (spec FR-052, FR-053; constitution 1.1.0 Egress; task T106).
-# STATUS: DRAFT, nothing here is enabled. A source is downloadable only when status is "verified" and the owner has recorded
-# licence, exact host and path, cadence and verified_on. allowed_hosts is empty on purpose: a host is added only after its
-# source is verified. No pipeline code exists yet (tasks T130 onward).
+# STATUS 2026-12-18: the primary dataset is VERIFIED end to end (licence, API, ids, columns, a live download). The other June 2025
+# resident wage datasets have verified ids and titles but not yet columns. Labour-market series (retrenchment, re-entry,
+# vacancies) are still to be located. No pipeline code exists yet (tasks T130 onward); this file is the contract it will read.
 schema_version: 1
-allowed_hosts: []        # exact hostnames, https only, e.g. "stats.mom.gov.sg" once verified; never wildcards
+
+# Exact hosts, https only, never wildcards. An entry may carry a path prefix because a storage host is shared.
+allowed_hosts:
+  - host: api-open.data.gov.sg
+    path_prefixes: ["/v1/public/api/datasets/"]
+    reason: "data.gov.sg dataset download API (initiate-download, poll-download), documented at guide.data.gov.sg"
+  - host: s3.ap-southeast-1.amazonaws.com
+    path_prefixes: ["/table-downloads-ingest.data.gov.sg/"]
+    reason: "poll-download returns a short-lived signed file URL on this bucket path (observed 2026-12-18); only this bucket prefix is allowed"
+    only_reachable_via: "a url returned by an allowlisted poll-download response for a registered dataset id"
+
+# Deliberately NOT allowed (2026-12-18):
+#   stats.mom.gov.sg and isomer-user-content.by.gov.sg (the MOM XLSX files). robots.txt allows the pages, but the MOM Terms of Use
+#   (www.mom.gov.sg/terms-of-use) bar caching of site content and reuse for commercial purposes without written permission, and
+#   no open licence was found for the XLSX files. The same tables are published on data.gov.sg under the Singapore Open Data
+#   Licence, so the pipeline uses that copy. The XLSX files may be read by hand for cross-checks but are not downloaded by the
+#   pipeline or republished. Owner may override after getting MOM's permission.
+
 fetch:
-  max_bytes: 20971520    # 20 MiB
+  max_bytes: 20971520        # 20 MiB
   timeout_seconds: 30
   follow_redirects_only_within_allowlist: true
-  user_agent: "reentry-companion-pipeline"   # generic, no contact details
+  user_agent: "reentry-companion-pipeline"    # generic, no contact details
   send_credentials: false
+  pace: "at most 5 API requests per minute (published unauthenticated quota); back off on HTTP 429"
+
+licences:
+  singapore_open_data_licence_v1:
+    name: Singapore Open Data Licence v1.0
+    url: https://data.gov.sg/open-data-licence
+    read_on: 2026-12-18
+    terms_in_short: "use, copy, adapt and distribute, commercially or not; must show a conspicuous source notice with a link to the licence; must not imply official status or endorsement; no rights over personal data; data provided as-is"
+    attribution_notice: "Contains information from {dataset name} accessed on {date} from Ministry of Manpower via data.gov.sg, which is made available under the terms of the Singapore Open Data Licence version 1.0 https://data.gov.sg/open-data-licence"
 
 sources:
-  - key: mom_occupational_wages_2025
-    status: partly_read          # page read 2026-12-18; file links, licence and data.gov.sg id NOT verified
-    publisher: Ministry of Manpower (Manpower Research and Statistics Department)
-    landing_page: https://stats.mom.gov.sg/Pages/Occupational-Wages-Tables2025.aspx
-    read_on: 2026-12-18
-    released_on: 2026-06-30
+  - key: mom_resident_occupational_wages_2025
+    status: verified
+    publisher: Ministry of Manpower (via data.gov.sg)
+    data_gov_sg_dataset_id: d_9917e751f7498502f70052a940a3f312
+    title: "Resident Occupational Wages, June 2025"
+    landing_page: https://data.gov.sg/datasets/d_9917e751f7498502f70052a940a3f312/view
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 365           # annual; June reference period, released around 30 June the following year
+    last_verified_download:
+      on: 2026-12-18
+      bytes: 33670
+      sha256: a347f55b800201374edf0ca06d40eaafd723b32d37ac5ef79541a724ad2a911e
+      data_rows: 523
+    columns: [year, occ_desc, mthly_gross_wage_75_pctile, mthly_gross_wage_50_pctile, mthly_gross_wage_25_pctile,
+              mthly_basic_wage_75_pctile, mthly_basic_wage_50_pctile, mthly_basic_wage_25_pctile]
+    notes: "Occupation names are lower-case text with no code column. year is 2025 in the rows seen. Coverage per MOM: full-time resident employees of private-sector establishments with at least 25 employees; excludes bonuses (confirm in the Coverage and Methodology PDF)."
+    verified_on: 2026-12-18
+
+  - key: mom_resident_occupational_wages_by_industry_2025
+    status: ids_verified_columns_pending
+    data_gov_sg_dataset_id: d_523d376ff1d501a338add925f3313fd1
+    title: "Resident Occupational Wages by Industry, June 2025"
+    licence: singapore_open_data_licence_v1
+    format: csv
     cadence_days: 365
-    format: xlsx                 # the landing page offers XLSX; a data.gov.sg CSV version exists per a search result, id unverified
-    files_listed_on_page:
-      - "List of Occupations and Industries for which Wage Data are Published (XLSX, 48 KB)"
-      - "Median, 25th and 75th Percentiles of Monthly Basic and Gross Wages of Common Occupations by Industry, June 2025 (XLSX, 508 KB)"
-      - "Median Monthly Basic and Gross Wages of Selected Occupations within Each Major Occupational Groups by Industry, June 2025 (XLSX, 36 KB)"
-      - "Median Monthly Basic and Gross Wages of Common Occupations by Sex in All Industries, June 2025 (XLSX, 162 KB)"
-      - "Median Monthly Basic and Gross Wages of Common Occupations by Establishment Size in All Industries, June 2025 (XLSX, 64 KB)"
-      - "Median Monthly Basic and Gross Wages of Common Occupations by Age and Establishment Size in All Industries, June 2025 (XLSX, 679 KB)"
-      - "Coverage and Methodology of Occupational Wage Survey, 2025 (PDF, 226 KB)"
-    coverage_note: "Search result summary: full-time resident employees of private-sector establishments with at least 25 employees; excludes bonuses. Confirm in the Coverage and Methodology PDF."
-    licence: null                # TO VERIFY (stats.mom.gov.sg terms; Singapore Open Data Licence if mirrored on data.gov.sg)
-    file_urls: null              # TO VERIFY: the page links were not extracted
-    data_gov_sg_dataset_id: null # TO VERIFY: three ids appeared in search results but their pages could not be read, so none is recorded
     verified_on: null
 
-  - key: mom_retrenchment_and_reentry
-    status: candidate
-    publisher: Ministry of Manpower
-    note: "Quarterly labour market report tables (retrenchments, re-entry rates by age and sector). Not yet located as downloadable data."
-    licence: null
+  - key: mom_resident_occupational_wages_major_group_by_industry_2025
+    status: ids_verified_columns_pending
+    data_gov_sg_dataset_id: d_670c3c6cecbcd24e48034a3428bd306e
+    title: "Resident Occupational Wages within each Major Occupational Group by Industry, June 2025"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 365
     verified_on: null
 
-  - key: mom_vacancies_unemployment
-    status: candidate
-    publisher: Ministry of Manpower
-    note: "Job vacancies per unemployed person and unemployment rates (quarterly). Not yet located as downloadable data."
-    licence: null
+  - key: mom_resident_occupational_wages_by_establishment_size_2025
+    status: ids_verified_columns_pending
+    data_gov_sg_dataset_id: d_7d528712f1fd454ac6ca32fe06fe8f12
+    title: "Resident Occupational Wages by Establishment Size, June 2025"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 365
     verified_on: null
 
-# Open questions for the owner (T106)
-# 1. Open each landing page in a browser, copy the XLSX link addresses, the licence or terms text and the page's update date.
-# 2. Decide whether to ingest XLSX directly (adds an XLSX reader to the batch image only) or use a data.gov.sg CSV mirror.
-# 3. Only then add the exact host(s) to allowed_hosts and set status: verified, verified_on.
+  - key: mom_resident_occupational_wages_by_sex_2025
+    status: ids_verified_columns_pending
+    data_gov_sg_dataset_id: d_d1e7ac04e9e121c9bbced9cb4a7e91d5
+    title: "Resident Occupational Wages by Sex, June 2025"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 365
+    verified_on: null
+
+  - key: mom_resident_occupational_wages_by_age_and_establishment_size_2025
+    status: ids_verified_columns_pending
+    data_gov_sg_dataset_id: d_db0e6e9b54364552dd9d2fc6a28f14f0     # Level 2; Level 1 is d_aa407dcd74f04648058a1fa8a57286a8
+    title: "Resident Occupational Wages by Age and Establishment Size (Level 2), June 2025"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 365
+    verified_on: null
+
+  - key: mom_reentry_6m_quarterly_overall
+    status: verified
+    data_gov_sg_dataset_id: d_4d3ce3e889fdf1da6bd6e9d52667db91
+    title: "Rate of Re-entry Into Employment (Within 6 Months Post-Retrenchment), Quarterly"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 100
+    last_verified_download: {on: 2026-12-18, bytes: 1386, sha256_prefix: afc5f10982bdc087, data_rows: 106, first_period: 2000-Q1, last_period: 2026-Q2}
+    columns: [quarter, reentry_rate_6mth]
+    verified_on: 2026-12-18
+
+  - key: mom_reentry_6m_quarterly_by_age
+    status: verified
+    data_gov_sg_dataset_id: d_9548bb2124143f77b76c51ee8c895b69
+    title: "Rate of Re-entry Into Employment (Within 6 Months Post-Retrenchment) By Age, Quarterly"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 100
+    last_verified_download: {on: 2026-12-18, bytes: 16180, sha256_prefix: e1d19be10cfd8818, data_rows: 742, first_period: 2000-Q1, last_period: 2026-Q2}
+    columns: [quarter, age1, reentry_rate_6mth]
+    verified_on: 2026-12-18
+
+  - key: mom_reentry_6m_quarterly_by_occupation
+    status: verified
+    data_gov_sg_dataset_id: d_5b3e5df23ff572d2a545229cebc7b151
+    title: "Rate of Re-entry Into Employment (Within 6 Months Post-Retrenchment) By Occupation, Quarterly"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 100
+    last_verified_download: {on: 2026-12-18, bytes: 19466, sha256_prefix: bcbe4d4fbd9cbde4, data_rows: 318, first_period: 2000-Q1, last_period: 2026-Q2}
+    columns: [quarter, occupation1, reentry_rate_6mth]
+    verified_on: 2026-12-18
+
+  - key: mom_reentry_12m_quarterly_overall
+    status: verified
+    data_gov_sg_dataset_id: d_614b0fa2aa808afced2982c37e846d13
+    title: "Rate of Re-entry Into Employment (Within 12 Months Post-Retrenchment), Quarterly"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 100
+    last_verified_download: {on: 2026-12-18, bytes: 1379, sha256_prefix: 21ad7b0081a72501, data_rows: 106, first_period: 2000-Q1, last_period: 2026-Q2}
+    columns: [quarter, reentry_rate_12mth]
+    verified_on: 2026-12-18
+
+  - key: mom_job_vacancy_to_unemployed_ratio_quarterly
+    status: verified
+    data_gov_sg_dataset_id: d_80c0cf251ee9a26d240808297f52c820
+    title: "Job Vacancy to Unemployed Person Ratio - Quarterly"
+    licence: singapore_open_data_licence_v1
+    format: csv
+    cadence_days: 100
+    last_verified_download: {on: 2026-12-18, bytes: 1488, sha256_prefix: a6767d98d9a943e1, data_rows: 114, first_period: 1998-Q1, last_period: 2026-Q2}
+    columns: [quarter, jv_to_ue]
+    notes: "2026-Q2 value 1.48 matches the 1.48 vacancies per unemployed person MOM reported for June 2026."
+    verified_on: 2026-12-18
+
+  # Located but not yet downloaded (ids and titles verified from the live pages 2026-12-18)
+  - {key: mom_reentry_12m_quarterly_by_age,        status: ids_verified_columns_pending, data_gov_sg_dataset_id: d_4fa5204237e205316b2be6888ebd5990, title: "Rate of Re-entry Into Employment (Within 12 Months Post-Retrenchment) By Age, Quarterly", licence: singapore_open_data_licence_v1, format: csv, cadence_days: 100, verified_on: null}
+  - {key: mom_reentry_6m_annual_by_age,            status: ids_verified_columns_pending, data_gov_sg_dataset_id: d_3f4006f4e0797e4cd255dfdde3125825, title: "Rate of Re-entry Into Employment (Within 6 Months Post-Retrenchment) By Age, Annual", licence: singapore_open_data_licence_v1, format: csv, cadence_days: 365, verified_on: null}
+  - {key: mom_job_vacancy_rate_quarterly_by_occupation, status: ids_verified_columns_pending, data_gov_sg_dataset_id: d_1e10046c33418c507bb2483c26dca489, title: "Job Vacancy Rate by Occupation - Quarterly", licence: singapore_open_data_licence_v1, format: csv, cadence_days: 100, verified_on: null}
+
+# Remaining for T106: columns and row counts for the ids_verified_columns_pending entries. Retrenchment COUNTS (not rates) and the
+# unemployment rate were not found as open datasets; the marts use re-entry rates and the vacancy ratio. Keep each dataset's id and
+# title in step with the live dataset page (a removed dataset must fail the run, not be skipped).

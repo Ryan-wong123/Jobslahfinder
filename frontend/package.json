@@ -13,7 +13,9 @@
     "test:consent": "node scripts/consent.test.mjs",
     "test:tracker": "node scripts/tracker.test.mjs",
     "test:selenium": "python scripts/selenium-app-smoke.py",
-    "test:all": "npm run test:auth-pages && npm run test:frontend-flows && npm run test:consent && npm run test:tracker && npm run test:selenium"
+    "test:all": "npm run test:auth-pages && npm run test:frontend-flows && npm run test:consent && npm run test:tracker && npm run test:rights && npm run test:insights && npm run test:selenium",
+    "test:rights": "node scripts/rights.test.mjs",
+    "test:insights": "node scripts/insights.test.mjs"
   },
   "dependencies": {
     "next": "^16.2.4",

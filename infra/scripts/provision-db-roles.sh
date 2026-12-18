@@ -49,6 +49,48 @@ REVOKE ALL ON audit_logs FROM jobapp_maintenance;
 GRANT SELECT, INSERT, DELETE ON audit_logs TO jobapp_maintenance;
 GRANT UPDATE (ip_address, user_agent, details_json, subject_deleted_at) ON audit_logs TO jobapp_maintenance;
 REVOKE ALL ON alembic_version FROM jobapp_maintenance;
+-- Re-entry companion (spec FR-063, data-model.md "Roles and grants"). Status history is append-only for the application and
+-- the maintenance job: rows are inserted, never updated; they are removed only by account erasure or by the foreign key's
+-- cascade when an application is deleted, so DELETE stays granted. rule_records is read-only at runtime (loaded by migration).
+DO $reentry$
+BEGIN
+  IF to_regclass('application_status_events') IS NOT NULL THEN
+    REVOKE UPDATE ON application_status_events FROM jobapp_runtime, jobapp_maintenance;
+  END IF;
+  IF to_regclass('rule_records') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON rule_records FROM jobapp_runtime, jobapp_maintenance;
+  END IF;
+END
+$reentry$;
+-- Administrators see pipeline run history and data quality (spec FR-059): the web role may read the run, batch, source and check
+-- metadata, but never the raw rows. Only when the data-platform schemas exist (migration 0014a).
+DO $meta$
+BEGIN
+  IF to_regclass('lake_raw.pipeline_runs') IS NOT NULL THEN
+    GRANT USAGE ON SCHEMA lake_raw TO jobapp_runtime;
+    GRANT SELECT ON lake_raw.sources, lake_raw.batches, lake_raw.pipeline_runs, lake_raw.pipeline_check_results TO jobapp_runtime;
+  END IF;
+END
+$meta$;
+-- The data pipeline role (offline batch container) is optional: it is created only when PIPELINE_DB_PASSWORD is set in the
+-- postgres container environment. It can write the three data schemas and nothing else; it cannot read any user table.
+\getenv pipeline_password PIPELINE_DB_PASSWORD
+\if :{?pipeline_password}
+SELECT 'CREATE ROLE jobapp_pipeline LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='jobapp_pipeline') \gexec
+SELECT format('ALTER ROLE jobapp_pipeline PASSWORD %L', :'pipeline_password') \gexec
+ALTER ROLE jobapp_pipeline NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+REVOKE ALL ON SCHEMA public FROM jobapp_pipeline;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM jobapp_pipeline;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM jobapp_pipeline;
+GRANT USAGE, CREATE ON SCHEMA lake_raw, lake_staging, analytics TO jobapp_pipeline;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA lake_raw, lake_staging, analytics TO jobapp_pipeline;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA lake_raw, lake_staging, analytics TO jobapp_pipeline;
+-- The web application reads the analytics layer (public insights, benchmarks) and nothing else from the data schemas.
+GRANT USAGE ON SCHEMA analytics TO jobapp_runtime;
+GRANT SELECT ON ALL TABLES IN SCHEMA analytics TO jobapp_runtime;
+ALTER DEFAULT PRIVILEGES FOR ROLE jobapp_pipeline IN SCHEMA analytics GRANT SELECT ON TABLES TO jobapp_runtime;
+\endif
 -- The scraper role is retired. A database that still has it (production does) loses its login and every privilege;
 -- the role itself is kept so that older backups, which mention it in their grants, still restore.
 DO $retire$

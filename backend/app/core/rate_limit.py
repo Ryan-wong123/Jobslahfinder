@@ -45,6 +45,7 @@ class InMemoryRateLimiter:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Too many requests. Please try again later.",
+                headers={"Retry-After": str(window_seconds)},  # same as the Redis path (contracts/api.md)
             )
 
     def clear(self) -> None:

@@ -197,7 +197,9 @@ def test_models_match_the_schema_after_the_retirement(pg) -> None:
     from app.models import Base
 
     conn, cfg = pg
-    command.upgrade(cfg, HEAD)
+    # The models now also describe the re-entry tables, so compare after revision 0014 (not 0014a: that one creates fixed-name
+    # schemas, which this throw-away-schema fixture must not leave behind). This also proves 0014 matches its models exactly.
+    command.upgrade(cfg, "0014_reentry_additive")
     conn.commit()
     assert RETIRED.isdisjoint(Base.metadata.tables), "the models for the retired tables are gone"
     diff = compare_metadata(MigrationContext.configure(conn, opts={"compare_type": True}), Base.metadata)
