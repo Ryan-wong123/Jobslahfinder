@@ -1,0 +1,524 @@
+year,occ_desc,mthly_gross_wage_75_pctile,mthly_gross_wage_50_pctile,mthly_gross_wage_25_pctile,mthly_basic_wage_75_pctile,mthly_basic_wage_50_pctile,mthly_basic_wage_25_pctile
+2025,managing director/chief executive officer,20000,13000,7144,19981,12378,6800
+2025,company director,19472,13839,9000,18986,13562,8855
+2025,chief operating officer/general manager,19585,13750,10000,19274,13500,9938
+2025,budgeting/financial accounting manager,15000,10136,7380,14729,9958,7245
+2025,administration manager,10950,8050,5450,10800,7970,5306
+2025,audit manager,14403,10650,8262,14097,10515,8100
+2025,personnel/human resource manager,14045,8759,6100,13827,8588,5994
+2025,industrial relations manager,9937,7804,5632,9242,6833,4928
+2025,training manager,11055,8082,6079,10800,8000,5886
+2025,policy manager,20000,12512,8540,19593,12208,8243
+2025,strategic planning manager,16387,11150,8103,15882,10937,7900
+2025,risk management manager,20000,17078,12611,19984,16833,12250
+2025,premises/facilities maintenance manager (excluding building security),11351,8070,6045,11079,7922,5911
+2025,landscape manager,6500,4826,3500,5914,4580,3100
+2025,cleaning operations manager,6100,4925,3000,5405,3600,2700
+2025,security manager,11410,7838,5214,11331,7738,5020
+2025,sales manager,13631,8559,6000,13125,8146,5600
+2025,business development manager,15736,10000,6865,15350,9717,6677
+2025,regional sales manager,17361,12457,8820,16633,12213,8450
+2025,merchandising/category manager,12420,8670,6585,11956,8508,6317
+2025,online sales channel manager,14173,10405,7659,13986,10394,7510
+2025,advertising/public relations manager,11047,7711,5640,10850,7546,5500
+2025,marketing manager,15600,10069,6773,15070,9856,6573
+2025,research and development manager,16547,12000,8988,16251,11859,8713
+2025,customer service manager,11875,8700,6300,11524,8461,6135
+2025,call centre manager,9230,6428,4346,8978,6400,4346
+2025,manufacturing manager,10922,7315,4285,10579,6864,4000
+2025,construction manager,9058,6000,3800,8800,5821,3572
+2025,supply and distribution/logistics/warehousing manager,12678,8500,5833,12338,8205,5573
+2025,procurement/purchasing manager,13042,8644,6386,12620,8495,6237
+2025,transport/technical operations manager (excluding port and shipping operations),9165,6297,4592,9000,6121,4141
+2025,postal service manager,14688,10878,5939,13605,9832,5589
+2025,port/shipping operations manager,15200,9681,7384,15000,9519,7180
+2025,technical/engineering services manager (excluding transport),14114,10112,7039,13687,9940,6704
+2025,quality control/assurance manager,13221,9500,7000,12888,9057,6644
+2025,chief information officer/chief technology officer/chief information security officer,20000,17812,12763,20000,17500,12158
+2025,software and applications manager,16816,12500,9243,16345,12000,8998
+2025,network/communications/infrastructure manager,15033,10911,8600,14720,10680,8500
+2025,ict service manager,12436,9510,7249,12312,9398,7178
+2025,preschool education/early intervention centre manager,9542,8242,6821,9519,8106,6793
+2025,health services manager,12799,8709,6500,12799,8643,6441
+2025,aged care services manager,8832,7149,5571,8506,6962,5366
+2025,social services manager,9390,6580,4427,9345,6517,4330
+2025,school principal,8345,6828,5740,8011,6602,5525
+2025,financial services manager,19194,11600,7725,18508,11208,7618
+2025,insurance services manager,18103,11450,8220,17785,11139,8113
+2025,financial risk manager,19480,13058,8453,18571,12816,8274
+2025,community partnership/relations manager,9820,7600,6482,9463,7382,6370
+2025,media/broadcast manager,10825,8561,6660,10816,8554,6655
+2025,hotel operations/lodging services manager,6848,5143,4210,6765,5000,4105
+2025,restaurant manager,5086,3900,2857,4877,3500,2488
+2025,catering manager,6292,4884,3140,6292,4874,3105
+2025,food and beverage operations manager,5640,3980,2900,5433,3776,2717
+2025,retail manager,7700,5270,3816,7363,5000,3500
+2025,wholesale trade manager,20000,10650,7530,19345,10323,6980
+2025,sports centre manager,9314,6402,4594,8226,5205,3708
+2025,casino operations manager,9740,7918,6081,9721,7918,6081
+2025,attractions manager,8425,5558,4633,8384,5556,4632
+2025,wellness centre manager,9932,6000,4261,6000,4000,2745
+2025,event manager,9292,6240,4888,9253,6230,4841
+2025,travel agency manager,11000,7240,5000,9557,7240,4300
+2025,chemist,10153,6770,4728,9418,6150,4326
+2025,operations research analyst,13398,9600,7114,13300,9055,6810
+2025,actuary,11616,7953,5433,11480,7814,5287
+2025,statistician,9173,7723,6292,9173,7723,6220
+2025,data scientist,13727,10111,7857,12563,9522,7528
+2025,statistical officer/data analyst,7375,5869,4561,7118,5694,4548
+2025,biologist,9705,7320,5982,7904,5896,4899
+2025,horticulturist/arborist,5731,4216,3600,5636,4200,3121
+2025,environmental officer (environmental protection),6940,5072,3900,6940,5072,3897
+2025,medical laboratory scientist,11120,7436,5578,11003,7411,5570
+2025,biochemist,10461,9227,7708,10461,9227,7708
+2025,medical scientist,10914,9203,7265,10695,9018,7119
+2025,clinical research professional,9904,8343,6294,9842,8273,6187
+2025,manufacturing engineer,8833,6476,5180,8005,5988,4658
+2025,production engineer,8570,5783,4120,8344,5610,4020
+2025,automation engineer,15482,10019,6694,15416,9972,6333
+2025,quality control/assurance engineer,8600,6803,4780,8538,6653,4700
+2025,process engineer,8869,6130,4759,8046,5801,4500
+2025,civil engineer,7550,5974,4785,7324,5767,4699
+2025,building construction engineer,7650,5743,4378,7280,5329,4098
+2025,environmental engineer,8055,5743,5000,7976,5723,4907
+2025,mechanical engineer,8210,6015,4615,7739,5660,4354
+2025,industrial machinery/tools engineer,7069,5969,4957,6683,5602,4518
+2025,air-conditioning/refrigeration engineer,8802,6497,5184,8670,6441,5115
+2025,chemical engineer (excluding petroleum and petrochemical),9000,6400,5034,8625,5953,4480
+2025,chemical engineer (petroleum),11851,9730,7744,11799,9678,7659
+2025,food/drink technologist,6674,4635,3823,6617,4581,3823
+2025,aeronautical engineer,8600,6329,4645,8541,6311,4633
+2025,automotive engineer,5469,4796,4127,5113,4212,3780
+2025,marine engineer,8549,6200,4890,7819,5733,4532
+2025,rolling stock engineer,7176,6146,5427,7083,6111,5362
+2025,biomedical engineer,11294,8626,6238,11213,8563,5982
+2025,materials engineer,9739,7058,5508,9712,7009,5449
+2025,industrial safety engineer,9680,6936,4500,9402,6605,4264
+2025,quantity surveyor,6082,4800,3389,5990,4600,3200
+2025,optical engineer,13233,9503,6961,13233,9415,6961
+2025,procurement engineer,12131,7756,6250,12001,7672,6213
+2025,electrical engineer,7643,6042,4748,7250,5638,4369
+2025,lift engineer,6290,5220,4510,5851,4989,4300
+2025,electronics engineer,10967,8200,5976,10520,7765,5200
+2025,computer engineer,8507,6385,4366,8341,6143,4245
+2025,semi-conductor engineer,8414,6863,5129,8413,6859,4988
+2025,audio/video equipment engineer,6500,4911,3860,6301,4869,3792
+2025,instrumentation engineer,8564,6976,5580,8532,6702,5486
+2025,embedded systems engineer,9248,7656,6121,9183,7620,6097
+2025,media/broadcast engineer,7040,5540,4619,7030,5532,4615
+2025,telecommunications engineer,8180,6228,4727,7970,6143,4618
+2025,building architect,8450,6051,4858,8189,5961,4800
+2025,fashion designer,7091,4175,3300,7066,4150,3280
+2025,product/industrial designer,9275,6296,4974,9163,6235,4755
+2025,land surveyor,7800,5183,3043,7500,5000,3000
+2025,graphic designer,5500,4225,3200,5481,4188,3170
+2025,multimedia designer/artist/animator,7800,5400,4000,7800,5400,3896
+2025,service designer,13872,10400,6956,12584,9306,6956
+2025,technical superintendent,14251,8087,5650,14119,8000,5604
+2025,marine superintendent,15250,12000,7150,15200,11878,7000
+2025,commercial airline pilot,20000,17054,12322,20000,17054,12322
+2025,flying instructor (excluding air force),30000,20000,9567,30000,20000,7846
+2025,general practitioner/physician,10449,7165,6553,10287,7128,6552
+2025,internal medicine physician,10709,8883,7068,10709,7877,7068
+2025,diagnostic radiologist,30000,20000,10849,30000,20000,10849
+2025,registered nurse and related nursing professional (excluding enrolled nurse),6843,5210,4261,6456,4943,4057
+2025,traditional chinese medicine practitioner,6000,4170,2000,4713,3789,1695
+2025,veterinarian,11834,9313,4760,10610,8938,4605
+2025,general dental practitioner,5409,5007,4937,5409,4984,4937
+2025,specialised dentist,5515,5104,4702,5349,5059,4702
+2025,pharmacist (patient care),7123,5612,4682,7097,5578,4663
+2025,occupational health and safety professional,8598,5777,4435,8403,5737,4364
+2025,physiotherapist,7000,5349,4579,6890,5323,4556
+2025,dietitian,6484,5125,4197,6459,5095,4174
+2025,audiologist,6325,5457,4520,6325,5457,4520
+2025,speech therapist,6500,4900,4200,6500,4900,4200
+2025,optometrist,6450,5561,4830,6450,5561,4830
+2025,occupational therapist,6430,4962,4260,6430,4919,4217
+2025,diagnostic radiographer,7761,6031,4800,7646,5775,4730
+2025,radiation therapist,7939,5622,4699,7491,5411,4609
+2025,university lecturer,17540,13403,9500,17441,13374,9462
+2025,technical/vocational/commercial education institute teacher/trainer,6667,4629,3600,6626,4603,3587
+2025,early intervention teacher for infants and children,4826,3772,3250,4654,3772,3250
+2025,accountant (excluding tax accountant),7953,5968,4638,7725,5834,4525
+2025,auditor (accounting),7800,5750,4650,7750,5750,4570
+2025,tax accountant,14500,10085,6450,14000,9925,6400
+2025,financial/investment adviser,12700,8050,5560,11823,7883,5099
+2025,business valuer,15484,10080,7458,13964,9319,7259
+2025,financial analyst,12786,8366,6050,12310,8150,5979
+2025,compliance officer/risk analyst (financial),15000,9500,6785,13582,8996,6529
+2025,fund/portfolio manager,20000,15751,9702,19880,15431,9608
+2025,treasury manager,18197,12000,8280,17352,11802,8030
+2025,financial product structurer,15840,9987,7220,14214,9178,7128
+2025,securities/finance dealer,11614,8075,5776,11614,7865,5568
+2025,foreign exchange dealer,20000,13500,9136,17250,10775,9031
+2025,financial derivatives dealer,20000,20000,16090,19895,19895,16006
+2025,commodities/freight derivatives broker,14260,10174,8034,13820,10002,7961
+2025,insurance underwriter,14583,9567,6357,14583,9544,6155
+2025,management consultant,15108,9701,7434,14749,9340,7350
+2025,business consultant,10690,7000,5400,10326,6897,5292
+2025,business/financial project management professional,10800,7670,5400,9958,7350,5177
+2025,policy administration professional,11667,6180,4620,11073,6138,4591
+2025,human resource consultant (excluding executive search consultant),9524,6894,5168,9410,6760,5000
+2025,executive search consultant,7729,3900,3300,6900,3663,3100
+2025,personnel/human resource officer,6163,4565,3522,6032,4500,3480
+2025,industrial relations officer,7178,5843,4760,6305,4944,4161
+2025,training/staff development professional,8336,5955,4279,7993,5717,4104
+2025,research officer (non-statistical),7943,6100,4793,7943,6088,4785
+2025,creative advertising professional,10800,7135,4760,10705,7050,4714
+2025,market research professional,11280,7223,5300,10897,7066,5230
+2025,marketing strategy/planning professional,14970,9000,6465,13997,8800,6350
+2025,digital marketing professional,7754,5623,4165,7700,5513,4000
+2025,revenue specialist,8146,6876,5096,7873,6601,5096
+2025,public relations/corporate communications professional,7479,5000,3925,7140,4865,3822
+2025,technical sales professional,8957,5936,4335,8177,5239,4040
+2025,medical/pharmaceutical products sales professional,8651,6571,5340,7688,6174,4727
+2025,ict sales and services professional,19687,15841,8088,18500,14247,7661
+2025,sales professional (institutional sales of financial products),19563,11837,7080,17813,11159,6665
+2025,"commodities trader (excluding oil, bunker and environmental commodities)",16845,9509,5000,16817,9509,5000
+2025,oil/bunker trader,15000,10883,7841,15000,10179,7691
+2025,ship charterer,14000,10000,7941,13846,10000,7739
+2025,trade broker,20000,9750,6581,19860,8988,6574
+2025,ship broker,18417,13792,8567,17174,12351,7975
+2025,systems designer/analyst,8800,6840,5540,8646,6790,5479
+2025,ict business process consultant/business analyst,11400,8445,5588,11132,8242,5471
+2025,enterprise/solution/software architect,17746,13614,9579,17213,12971,9151
+2025,software developer,11092,7808,5994,10830,7605,5697
+2025,web/mobile applications developer,8495,6290,4818,8495,6290,4800
+2025,multimedia-games developer/designer,13280,7176,5381,13280,7025,5202
+2025,interaction designer,15966,10477,6887,13593,9804,6784
+2025,devops engineer,8502,6561,6052,8336,6450,5941
+2025,applications/systems programmer,10000,8209,5680,9836,8021,5593
+2025,artificial intelligence/machine learning engineer,14046,10700,8000,13970,10300,8000
+2025,ict quality assurance specialist,9210,7022,5076,8661,6966,4934
+2025,ict auditor,13700,12125,7851,13650,10742,7851
+2025,data/database administrator,13540,8471,5750,13198,8115,5542
+2025,data/database architect,16823,10500,8500,16822,10486,8486
+2025,data engineer,11400,8721,6351,10674,8551,6351
+2025,network/server/applications/computer systems administrator,8850,6167,4712,8722,6071,4690
+2025,cloud specialist,16615,10169,7085,16242,9332,7085
+2025,it infrastructure specialist,11126,7836,5460,11065,7777,5300
+2025,cyber risk specialist,15250,10495,7293,14333,10247,7000
+2025,security operations specialist,12083,10148,8047,11833,9625,7880
+2025,cybersecurity architect,15583,9821,7078,15024,9623,7000
+2025,threat analysis specialist,9754,7940,6528,9754,7590,6205
+2025,data centre engineer,11525,7175,5437,11296,7020,5323
+2025,advocate/solicitor (practising),13500,10000,7700,11300,8300,6800
+2025,"in-house legal counsel (excluding judiciary, ministries and statutory boards)",20000,13000,7083,19758,12423,7000
+2025,curator,7525,5938,4460,7524,5936,4459
+2025,librarian,7100,5472,4000,7078,5463,3988
+2025,economist,20000,12995,7600,19892,12959,7500
+2025,minister of religion,7165,5424,3842,7080,5384,3842
+2025,script writer/editor,12030,10439,8780,12030,10439,8780
+2025,content writer,9225,6669,4460,9168,6480,4305
+2025,technical writer,7424,6039,4750,7257,5801,4581
+2025,journalist,8434,6222,5000,8431,6220,4998
+2025,editor (news/periodicals),15688,10369,6239,15500,10250,6200
+2025,translator,10741,6839,4096,10575,6839,4036
+2025,instrumentalist,8376,7599,6911,8121,7463,6760
+2025,producer (stage/film/television/commercial/video/radio),8120,5830,4457,8109,5812,4451
+2025,director (stage/film/television/commercial/video/radio),10500,6900,5200,10461,6900,5198
+2025,artistic director (stage/film/television/commercial/video/radio),9225,5500,4225,8975,5500,4225
+2025,editor (radio/television/video),7663,5618,4320,7663,5618,4316
+2025,clinical psychologist,5720,4715,3682,5719,4715,3682
+2025,social worker (general),5609,4570,4020,5480,4550,3992
+2025,medical social worker,6627,4883,4319,6627,4882,4319
+2025,counsellor (family),5812,4800,4000,5735,4786,3989
+2025,assistant civil/structural engineer,5088,4428,3357,5088,4394,3357
+2025,assistant electrical engineer,5385,4770,3900,5000,4430,3758
+2025,assistant electronics engineer,5196,4332,3305,4889,4020,3051
+2025,assistant mechanical engineer,5299,4488,3875,4850,4022,3468
+2025,assistant manufacturing engineer,4505,3656,3203,4184,3331,2972
+2025,chemistry technician,5224,4303,3420,4671,3600,2990
+2025,civil engineering technician,4896,3623,2688,3638,2990,2566
+2025,building technician,4289,3431,2842,3976,3208,2722
+2025,land surveying technician,3874,3043,2440,3728,2960,2416
+2025,resident technical officer,4500,3284,2662,4497,3011,2384
+2025,electrical engineering technician,5588,4326,3354,4946,3868,3174
+2025,lift technician,5387,4264,3455,4957,3678,3041
+2025,electronics engineering technician,4955,3843,3157,4765,3666,2931
+2025,semi-conductor technician,6932,5232,3631,3681,3637,3063
+2025,audio/video equipment technician,7203,4235,3300,6926,4030,3110
+2025,instrumentation technician,6270,4656,3365,5903,4248,3154
+2025,mechanical engineering technician,4960,3780,2951,4181,3334,2671
+2025,air-conditioning/refrigeration engineering technician,4638,3766,2657,4524,3508,2496
+2025,machining/tooling technician,4230,3344,2651,3330,2930,2399
+2025,"chemical engineering technician (excluding petroleum, natural gas and petrochemical)",6803,5498,4450,5340,4107,3089
+2025,chemical engineering technician (petroleum/natural gas),6867,5628,4843,6060,4942,2951
+2025,chemical engineering technician (petrochemical),10109,8301,7168,5800,5038,3611
+2025,manufacturing engineering technician,6334,5092,3750,5466,4472,3355
+2025,production engineering technician,5128,3691,2733,4611,3200,2413
+2025,process engineering technician,4754,3145,2617,4105,3078,2612
+2025,automation technician,4847,3984,3007,4518,3254,2477
+2025,quality assurance technician,6313,4363,3114,5731,3982,2825
+2025,mechanical draughtsperson,4750,3670,2321,4697,3620,2251
+2025,electrical/electronics draughtsperson,5688,4119,3200,5575,3850,3150
+2025,civil/structural engineering draughtsperson,6000,4305,3300,5524,4200,3300
+2025,architectural draughtsperson,5830,4785,4000,5730,4716,3890
+2025,marine draughtsperson,5600,4550,4200,5557,4500,4150
+2025,aeronautical engineering technician,7411,5400,4252,7297,4959,3902
+2025,automotive engineering technician,4236,3598,2748,3240,2950,2489
+2025,marine surveyor (ship/nautical),11262,8121,5394,11262,7671,3500
+2025,rolling stock engineering technician,4030,3621,3076,3580,3197,2721
+2025,airport maintenance technician,4238,3699,3194,4238,3699,3194
+2025,biological technician,7314,5791,3413,7170,5107,3413
+2025,clinical research coordinator,6199,4769,4095,6050,4729,4029
+2025,marine engineering officer,5369,4025,2794,4954,3850,2658
+2025,air transport service supervisor,4618,3919,3110,4605,3895,3101
+2025,train service supervisor,3901,3031,2668,3380,2622,2312
+2025,road transport supervisor,4226,3812,3334,3621,3140,2800
+2025,port/shipping operations supervisor,7852,5477,4170,6977,5121,3802
+2025,flight operations officer,6105,4813,3985,5772,4664,3904
+2025,air cargo officer,4927,4000,3300,4927,3926,3216
+2025,train operations officer,4374,3711,3108,3700,3150,2710
+2025,road transport operations officer,4560,3800,2951,3553,2985,2526
+2025,premises/facilities maintenance officer,4900,3933,3165,4746,3817,3079
+2025,landscape operations officer,4115,3287,2273,4056,3262,2200
+2025,fire and safety inspector,6653,4925,3645,6475,4697,3501
+2025,safety inspector (vehicles/processes/products),4938,3844,2769,4603,3489,2616
+2025,sonographer,7030,5709,4718,7010,5692,4718
+2025,medical/pathology laboratory technician,5937,4655,3858,5804,4454,3728
+2025,pharmacy technician,4130,3260,2741,4063,3218,2715
+2025,dental technician,3540,2990,2500,3540,2978,2420
+2025,enrolled/assistant nurse (excluding registered nurse),4279,3439,2825,4015,3280,2696
+2025,veterinary technician/assistant,5403,4210,3310,5348,4098,3310
+2025,optician,5100,4250,3450,4500,3657,3216
+2025,environmental inspector (environmental public health),10276,7470,5087,10120,7418,5000
+2025,occupational health and safety inspector,6530,5000,3780,6500,4848,3606
+2025,paramedic,4570,3724,3052,3000,2440,2060
+2025,credit/loans officer,5673,4827,4000,5023,4827,3852
+2025,assistant accountant,5331,4364,3568,5237,4265,3481
+2025,audit associate professional,7450,5600,4200,7270,5600,4093
+2025,tax associate professional,5200,4132,3460,5150,4043,3300
+2025,appraiser/valuer (excluding intangible asset valuer),4800,3296,2833,4554,3140,2720
+2025,assessor,6628,5000,3910,6543,4976,3884
+2025,financial services back office administrator,7304,5868,4658,6756,5529,4594
+2025,insurance sales agent/broker,8890,6050,4500,8800,6013,4500
+2025,business development executive,6600,5084,3689,6428,4920,3542
+2025,after sales adviser/client account service executive,6130,4500,3500,6116,4493,3460
+2025,marketing and sales executive (food and beverage services),4520,2792,1600,4174,2680,1600
+2025,online sales channel executive,5143,4065,3008,4989,3894,2969
+2025,merchandising/category executive,4700,3425,2776,4500,3300,2500
+2025,buyer,6300,4842,3778,6210,4741,3707
+2025,purchasing agent,5353,4077,3054,5212,4000,3007
+2025,clearing/forwarding agent,5330,4300,3740,5010,4173,3618
+2025,shipping agent/boarding officer,5350,3975,3000,5215,3729,2867
+2025,exhibition/conference/event planner,5249,4097,3300,5200,4000,3200
+2025,employment agent/labour contractor,5900,4313,2352,5688,4100,2300
+2025,advertising salesperson,6407,5722,4999,6407,5722,4999
+2025,safety/security consultant,7458,6200,4354,7458,6200,4275
+2025,logistics/production planner,5939,4443,3300,5788,4258,3180
+2025,maintenance planner,6492,5341,3150,6242,5100,3136
+2025,management executive,5643,4584,3605,5509,4550,3509
+2025,operations officer (administrative),5568,4160,3100,5384,4000,2968
+2025,crewing executive (ship),6200,5000,4000,6131,4895,3956
+2025,executive secretary,7000,5500,4200,6899,5261,4030
+2025,air transport equipment project executive,4750,3989,3531,4750,3989,3531
+2025,legal associate professional,8167,5725,4300,7942,5590,4057
+2025,youth work associate,4718,4010,3300,4718,3985,3291
+2025,social work associate,4922,4037,3070,4820,4010,3070
+2025,volunteer executive,4995,3985,3367,4954,3975,3250
+2025,sports coach,5000,3600,2438,4807,3495,2300
+2025,physical fitness instructor,4200,2730,2400,3084,2339,2057
+2025,photographer,9847,7831,4558,9847,7781,4558
+2025,interior designer,5350,4130,3000,5300,4000,2991
+2025,visual merchandiser,4790,3810,3030,4678,3787,3000
+2025,library officer,4595,2974,2580,4572,2944,2580
+2025,chef (excluding pastry chef),4784,3650,2743,4625,3460,2568
+2025,kitchen operations head/supervisor,5781,4517,3116,5568,4387,2634
+2025,pastry chef,5305,3436,2665,5000,3240,2412
+2025,computer systems operator,5880,5025,3960,5820,4979,3714
+2025,it infrastructure technician,6222,5189,4130,6140,5043,3880
+2025,it support technician,6326,4586,3150,6120,4437,3024
+2025,website administrator/webmaster,4853,3169,1600,4735,3150,1600
+2025,media/broadcasting operations technician,5238,4285,3809,5217,4250,3696
+2025,video camera operator,7325,5588,3879,7325,5588,3879
+2025,telecommunications engineering technician,4060,3526,2939,3653,3397,2830
+2025,preschool education teacher,4865,4062,3396,4754,3957,3293
+2025,language instructor (extracurriculum),4700,4124,2964,4600,4000,2800
+2025,art and craft instructor (extracurriculum),4688,3826,2997,4647,3826,2971
+2025,music instructor (extracurriculum),4010,3117,2345,3500,2850,2156
+2025,private tutor (academic),5757,4164,3100,5693,4117,3097
+2025,relief teacher,5025,3550,2600,5000,3425,2563
+2025,non-ordained religious associate professional,4746,4000,3100,4695,3976,3096
+2025,office supervisor,4875,3706,2662,4700,3545,2515
+2025,office clerk,3519,2286,1600,3484,2215,1594
+2025,personnel/human resource clerk,3950,2810,1612,3881,2787,1600
+2025,secretary,5920,4480,3100,5849,4410,3045
+2025,typist/word processing operator,3970,2770,2200,3970,2700,2187
+2025,data entry clerk,3034,2100,1600,2979,2051,1596
+2025,bank teller,5162,4572,4040,5025,4530,3981
+2025,money changer,3717,3511,2974,3717,3511,2974
+2025,bill collector,4741,3209,1888,4741,3182,1888
+2025,travel consultant/reservation executive,4912,3500,2500,4852,3469,2495
+2025,telephone operator,3475,2614,2025,3475,2502,2015
+2025,receptionist (general),3609,2849,1991,3520,2755,1926
+2025,hotel receptionist,3752,3100,2590,3503,2800,2420
+2025,medical/dental receptionist,3329,2931,2564,3302,2896,2536
+2025,passenger services agent,3969,3234,2275,3969,3226,2240
+2025,customer service officer/clerk,4412,3300,2500,4302,3193,2386
+2025,contact centre information clerk,4256,3304,2670,4084,3272,2595
+2025,hotel executive,3532,2969,2328,3311,2780,2253
+2025,bookkeeper,4300,2910,1606,4187,2850,1600
+2025,ledger/accounts clerk,4465,3470,2390,4357,3400,2330
+2025,audit clerk,5205,4525,4200,4720,3850,3500
+2025,payroll/wages clerk,5394,4100,2663,5300,4027,2580
+2025,billing clerk,4192,3296,2500,4145,3247,2450
+2025,procurement/purchasing clerk,3889,2800,1600,3800,2704,1600
+2025,bank operations clerk,6667,5294,4356,6591,5219,4327
+2025,insurance/underwriting clerk,5671,4534,3800,5600,4419,3643
+2025,statistical clerk,5085,4321,3498,5085,4321,3498
+2025,enumerator/market research interviewer,3372,3000,2045,3327,2972,2008
+2025,data processing control clerk,4293,2857,2000,4258,2711,2000
+2025,stock records clerk,3371,2580,1670,3266,2485,1615
+2025,storekeeper,3200,2556,2000,3011,2430,1908
+2025,material planning clerk,5700,4532,3169,5540,4460,2986
+2025,production planning clerk,4240,2800,2078,4000,2680,1900
+2025,shipping clerk,4380,3442,2691,4267,3350,2593
+2025,land transport clerk,4313,3000,1900,3738,2701,1796
+2025,air transport clerk,3920,3318,2766,3877,3284,2717
+2025,library clerk,2580,2580,1872,2580,2580,1867
+2025,legal clerk,6000,4500,3200,5871,4245,3000
+2025,chief steward,8483,7375,6177,8483,7375,6177
+2025,cabin attendant/steward,5299,4290,3160,5295,4287,3158
+2025,rail station service assistant,3935,3564,3234,3225,3044,2787
+2025,tour guide,2704,2237,1600,2600,2124,1600
+2025,attractions guide,4868,3080,2445,4868,3080,2445
+2025,cook,3000,1897,1600,2743,1792,1535
+2025,senior cook,3495,2515,1664,3193,2400,1600
+2025,captain waiter/waiter supervisor,3417,2783,1927,3183,2574,1787
+2025,waiter,2280,1600,1600,2034,1546,1337
+2025,sommelier,6000,4792,4000,6000,4787,3730
+2025,bartender/mixologist,3470,2751,1600,3195,2695,1588
+2025,barista,2650,2242,1600,2450,2155,1293
+2025,hair stylist/hairdresser,2000,1600,1600,1774,1524,1524
+2025,beautician,3220,1618,1600,2500,1600,1511
+2025,manicurist,2950,2050,1600,2500,1898,1600
+2025,housekeeper (hotel and related establishment),4813,3264,2493,4513,3159,2403
+2025,house steward,4498,2672,2082,4391,2494,2004
+2025,housekeeping matron,3785,2455,1608,3664,2455,1603
+2025,gaming supervisor,4879,4000,3450,4829,3922,3289
+2025,bookmaker/croupier/casino dealer and related gaming worker,4378,3958,3491,4261,3853,3382
+2025,funeral director,4754,3572,2907,3460,2898,2477
+2025,keeper/trainer in zoological/bird/aquatic park,3704,3165,2685,3703,3164,2684
+2025,driving instructor/tester,4344,4015,3572,4233,3733,3249
+2025,sales supervisor,4000,3173,2373,3717,2943,2129
+2025,shop sales assistant,2902,2305,1600,2709,2116,1579
+2025,cashier (general),2752,2407,1620,2607,2300,1600
+2025,office cashier,2972,2650,2460,2830,2524,2336
+2025,sales demonstrator,2800,1977,1600,2110,1627,1504
+2025,salesperson (door-to-door),4954,2884,1600,3722,2293,1600
+2025,telemarketer,4250,2710,1600,4053,2563,1580
+2025,petrol station attendant,1976,1724,1602,1608,1500,1325
+2025,food service counter attendant,2641,2279,1600,2114,1882,1110
+2025,child/after school care centre worker,3800,2350,1930,3800,2330,1900
+2025,teacher aide,4054,3092,2229,4024,3011,2200
+2025,healthcare assistant,2766,2410,2100,2687,2352,2007
+2025,nursing aide/assistant,3583,2762,2338,3583,2762,2318
+2025,dental aide/assistant,3383,2887,2435,3219,2851,2353
+2025,senior security supervisor,4410,3835,3462,4000,3555,3180
+2025,security supervisor,4086,3470,3020,3780,3211,2870
+2025,senior private security officer,3559,3304,3025,3355,3170,2870
+2025,private security officer,3356,2990,2565,3170,2870,2375
+2025,lifeguard,3296,2829,2385,3279,2790,2200
+2025,landscape/plant nursery supervisor,2000,1740,1600,1985,1700,1599
+2025,plant nursery worker,2122,1860,1520,1966,1846,1508
+2025,gardener/horticultural worker,1950,1850,1800,1950,1835,1720
+2025,supervisor/general foreman (building and related trades),4000,2000,1600,3703,1949,1580
+2025,carpenter,2400,1630,1600,2310,1600,1532
+2025,floor/wall tiler,1800,1600,1600,1800,1600,1598
+2025,plumber,3700,2500,1700,3700,2500,1600
+2025,pipe fitter,2760,1700,1600,2671,1675,1600
+2025,air-conditioning/refrigeration equipment mechanic,3500,2771,1898,3350,2738,1830
+2025,building painter,2310,1600,1600,2310,1600,1587
+2025,building maintenance worker,3340,2621,1600,3125,2400,1600
+2025,supervisor/general foreman (metal/machinery and related trades),5142,4412,3689,4801,4099,3335
+2025,welder/flame cutter,4461,3000,1800,3910,2778,1600
+2025,tool/die maker,4328,3323,1880,3294,2837,1776
+2025,metal polisher/wheel grinder/tool sharpener,3000,2387,1671,2975,2289,1663
+2025,automotive mechanic,3272,2500,1600,3061,2375,1600
+2025,supervisor/general foreman (precision/handicraft/printing and related trades),4800,3700,2992,4588,3531,2872
+2025,medical device assembler/repairer,4037,2946,2312,3238,2597,1918
+2025,lift supervisor,5581,4701,4186,4661,4132,3650
+2025,"supervisor/general foreman (electrical/electronic trades, excluding lift)",4768,3733,2309,4671,3418,1750
+2025,electrician,3570,2400,1675,3152,2335,1600
+2025,electrical fitter,3200,2491,1610,2995,2302,1610
+2025,electrical lift/escalator and related equipment fitter,4467,3751,2998,4046,2983,2758
+2025,supervisor/general foreman (food processing/woodworking/garment/leather and related trades),3921,3016,2000,3663,2800,1956
+2025,butcher/fishmonger and related food preparer,2992,2780,2462,2900,2763,1676
+2025,baker,3007,2000,1600,2557,1849,1566
+2025,pastry/confectionery maker,3225,2341,1600,2800,1838,1568
+2025,tailor/dressmaker,3500,2319,1600,3393,2260,1584
+2025,fumigator and related pest/weed controller,2811,2400,2035,2651,2232,1941
+2025,stationary plant/machine supervisor/general foreman,5357,4312,3280,4892,3770,2990
+2025,metalworking machine setter-operator,4301,2718,2140,3420,2242,1824
+2025,precision grinding machine setter-operator,3289,2785,2571,2600,2472,2270
+2025,chemical processing/products plant/machine operator,5271,4168,3089,3951,3232,2654
+2025,plastic products machine operator,2463,1624,1463,1894,1490,1387
+2025,sewing machine operator,2388,1800,1600,2388,1800,1600
+2025,"laundry/dry cleaning worker (machine, non-household)",2429,1825,1600,2000,1700,1600
+2025,dairy/confectionery products machine operator,4235,2617,2057,4005,2255,1810
+2025,packing/bottling/labelling machine operator,2551,1988,1635,2159,1795,1600
+2025,supervisor/general foreman of assemblers/quality checkers,4483,3486,2453,4210,3061,2343
+2025,mechanical equipment/component assembler,2768,1845,1600,1800,1700,1600
+2025,electrical equipment/component assembler,3188,2572,2112,3064,2402,1732
+2025,electronic equipment/component assembler,2616,2122,1774,2263,1770,1422
+2025,electrical/electronic products quality checker/tester,3230,2325,1886,3168,2209,1600
+2025,mechanical products quality checker/tester,4810,3396,2150,3139,2712,1926
+2025,mobile machinery supervisor/general foreman,4352,2767,2056,4200,2714,2017
+2025,train operator,3267,2876,2623,2606,2378,2222
+2025,motorcycle delivery worker,2715,2181,1600,2562,1971,1599
+2025,chauffeur,3600,2536,1600,3233,2323,1585
+2025,van driver,2963,2150,1600,2710,2000,1589
+2025,ambulance driver,3800,2934,2400,3420,2776,2263
+2025,bus driver,4656,3619,2260,2997,2418,2010
+2025,lorry driver,3096,2200,1600,2792,2001,1590
+2025,trailer-truck driver,4065,3070,2000,3147,2074,1333
+2025,concrete mix truck driver,3785,3131,2667,3214,2659,2200
+2025,waste truck driver,4876,4235,3319,2930,2810,2620
+2025,excavating/trench digging machine operator,4797,3652,2422,4130,3175,1900
+2025,crane/hoist operator (excluding port),6734,5194,3509,5366,3808,2868
+2025,crane operator (on-site),3388,2998,2448,3388,2995,2430
+2025,fork lift truck operator,3240,2669,2070,2938,2385,1901
+2025,motorised sweeper operator,3974,3567,2906,2700,2700,2455
+2025,airport mobile equipment operator,3873,3202,2704,3821,3175,2610
+2025,port limit helmsman/steersman/engine driver/tugmaster,4030,3000,2368,3718,2599,1960
+2025,cleaning supervisor,2700,2128,1740,2589,2047,1668
+2025,housekeeping/linen room attendant,2500,2110,1800,2325,2010,1700
+2025,hotel cleaner,2655,2093,1767,2260,2030,1691
+2025,office/commercial/industrial establishment indoor cleaner,2050,1820,1600,1920,1740,1596
+2025,office/commercial/industrial establishment outdoor cleaner,2404,2219,1929,2325,2060,1910
+2025,office/commercial/industrial establishment multi-skilled cleaner cum machine operator,2660,2307,1907,2530,2157,1809
+2025,food and beverage establishment general cleaner,1910,1600,1600,1840,1600,1567
+2025,table-top cleaner,2010,1800,1600,2010,1683,1565
+2025,dishwasher,2180,1600,1600,2060,1600,1530
+2025,residential/open areas general cleaner,2325,1850,1600,2060,1740,1552
+2025,residential/open areas multi-skilled cleaner cum machine operator,3177,2323,2268,2530,2270,1897
+2025,hand launderer/presser (non-household),2299,1600,1600,2216,1600,1512
+2025,motor vehicle cleaner/polisher,4154,3660,2025,2700,2700,1956
+2025,aircraft cleaner,3231,2848,1967,1853,1652,1227
+2025,tree worker/technician,2330,2200,2000,2330,2170,1989
+2025,landscape worker,2000,1865,1850,1950,1850,1785
+2025,civil engineering/building construction labourer,1800,1600,1600,1700,1600,1507
+2025,hand packer,2333,1630,1600,2105,1610,1566
+2025,aircraft loader,2992,2003,1600,2000,2000,1488
+2025,warehouse worker,3100,2526,2000,2900,2369,1900
+2025,vehicle attendant,2579,2000,1613,2300,1759,1600
+2025,mover,2891,2183,1601,2825,2108,1596
+2025,kitchen assistant,2384,1620,1600,2155,1600,1424
+2025,food/drink stall assistant,2080,1600,1600,1998,1600,1496
+2025,fast food preparer,2660,2420,1750,2155,1901,1600
+2025,"tea server/steward (excluding bartender, barista and food/drink stall assistant)",2170,1800,1600,2106,1764,1600
+2025,waste collection/recycling/material recovery supervisor,5620,4300,3385,5223,4140,2554
+2025,general waste collection/recycling/material recovery worker,3784,2692,1800,3262,2320,1650
+2025,waste recycling sorter,3225,2455,2227,3199,2341,1882
+2025,bellboy/hotel porter,2670,2377,2163,2566,2175,1860
+2025,office/library attendant,3200,3100,2000,3188,3087,2000
+2025,laboratory attendant,3262,2346,2012,3206,2303,1947
+2025,hospital/clinic attendant,2060,1700,1600,1600,1300,1300
+2025,car park attendant,2521,1783,1600,2100,1667,1355
+2025,sports/recreational attendant,2293,1905,1800,2173,1854,1752
+2025,bus attendant,1700,1600,1600,1674,1576,1574
+2025,restroom attendant,2755,2325,1991,2325,2300,1800
+2025,building caretaker,3038,2483,1754,2952,2468,1740
+2025,concierge (hotel),3900,3222,2657,3432,3123,2500
+2025,odd job person,1950,1600,1600,1950,1600,1600

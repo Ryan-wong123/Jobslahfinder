@@ -12,7 +12,7 @@ def event_names() -> dict[str, str]:
 def test_event_names_follow_the_contract_and_are_unique() -> None:
     names = event_names()
     values = list(names.values())
-    assert len(values) == len(set(values)) == 24
+    assert len(values) == len(set(values)) == 35
     for value in values:
         assert re.fullmatch(r"[a-z_]+\.[a-z_]+", value), value
     expected = {
@@ -22,6 +22,10 @@ def test_event_names_follow_the_contract_and_are_unique() -> None:
         "interview_prep.generate", "interview_prep.feedback", "interview_prep.delete", "routine.goal_set",
         "checkin.create", "checkin.delete", "admin.guidance_update", "account.export",
         "account.inactivity_warned", "account.inactivity_deleted",
+        # re-entry companion (contracts/api.md "New audit events")
+        "rights_check.save", "rights_check.delete", "activity.create", "activity.update", "activity.delete",
+        "email_suggestion.analyze", "email_suggestion.confirm", "email_suggestion.dismiss", "insight_settings.update",
+        "admin.product_metrics_view", "admin.data_view",
     }
     assert set(values) == expected
 

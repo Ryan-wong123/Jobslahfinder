@@ -1,0 +1,5 @@
+# Batch image only. The web, worker and maintenance images never install these (constitution VI; test_no_outbound.py).
+httpx>=0.27
+SQLAlchemy>=2.0
+psycopg[binary]>=3.2
+PyYAML>=6.0

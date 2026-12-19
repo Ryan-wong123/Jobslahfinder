@@ -48,6 +48,7 @@ backups/
 *.sqlite
 *.db
 *.csv
+!pipelines/tests/fixtures/*.csv
 bronze_datasets/
 
 # OS/editor

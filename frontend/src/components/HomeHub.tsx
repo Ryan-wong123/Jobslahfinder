@@ -9,6 +9,10 @@ const workspaces = [
   { label: "Board", value: "Track", href: "/board" },
   { label: "Add a job", value: "Paste", href: "/applications/new" },
   { label: "Ranking", value: "Compare", href: "/applications/ranking" },
+  { label: "Rights check", value: "Know", href: "/rights" },
+  { label: "Support", value: "Claim", href: "/support" },
+  { label: "Offer check", value: "Compare", href: "/benchmarks" },
+  { label: "Posting check", value: "Verify", href: "/redflags" },
   { label: "Routine", value: "Plan", href: "/routine" },
   { label: "Guide", value: "Learn", href: "/guide" },
   { label: "Resume", value: "Upload", href: "/resumes" }

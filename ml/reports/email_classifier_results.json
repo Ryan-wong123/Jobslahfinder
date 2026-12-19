@@ -1,0 +1,783 @@
+{
+  "model_version": "email-tfidf-lr-v1",
+  "threshold": 0.69,
+  "artefact_bytes": 367855,
+  "seed": 7,
+  "synthetic_test": {
+    "name": "synthetic_test",
+    "emails": 750,
+    "class_counts": {
+      "OTHER": 150,
+      "APPLIED": 150,
+      "REJECTED": 150,
+      "INTERVIEW": 150,
+      "OFFER": 150
+    },
+    "rules_baseline": {
+      "accuracy": 0.9333,
+      "macro_f1": 0.9314,
+      "macro_f1_95_ci_bootstrap": [
+        0.9133,
+        0.9482
+      ],
+      "per_class": {
+        "APPLIED": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 150,
+          "predicted": 150
+        },
+        "INTERVIEW": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 150,
+          "predicted": 150
+        },
+        "OFFER": {
+          "precision": 1.0,
+          "recall": 0.6667,
+          "f1": 0.8,
+          "support": 150,
+          "predicted": 100
+        },
+        "REJECTED": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571,
+          "support": 150,
+          "predicted": 200
+        },
+        "OTHER": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 150,
+          "predicted": 150
+        }
+      },
+      "confusion": {
+        "APPLIED": {
+          "APPLIED": 150,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 0
+        },
+        "INTERVIEW": {
+          "APPLIED": 0,
+          "INTERVIEW": 150,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 0
+        },
+        "OFFER": {
+          "APPLIED": 0,
+          "INTERVIEW": 0,
+          "OFFER": 100,
+          "REJECTED": 50,
+          "OTHER": 0
+        },
+        "REJECTED": {
+          "APPLIED": 0,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 150,
+          "OTHER": 0
+        },
+        "OTHER": {
+          "APPLIED": 0,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 150
+        }
+      }
+    },
+    "model": {
+      "accuracy": 0.7533,
+      "macro_f1": 0.7235,
+      "macro_f1_95_ci_bootstrap": [
+        0.6921,
+        0.754
+      ],
+      "per_class": {
+        "APPLIED": {
+          "precision": 0.5747,
+          "recall": 1.0,
+          "f1": 0.7299,
+          "support": 150,
+          "predicted": 261
+        },
+        "INTERVIEW": {
+          "precision": 0.6696,
+          "recall": 1.0,
+          "f1": 0.8021,
+          "support": 150,
+          "predicted": 224
+        },
+        "OFFER": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 150,
+          "predicted": 150
+        },
+        "REJECTED": {
+          "precision": 1.0,
+          "recall": 0.5067,
+          "f1": 0.6726,
+          "support": 150,
+          "predicted": 76
+        },
+        "OTHER": {
+          "precision": 1.0,
+          "recall": 0.26,
+          "f1": 0.4127,
+          "support": 150,
+          "predicted": 39
+        }
+      },
+      "confusion": {
+        "APPLIED": {
+          "APPLIED": 150,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 0
+        },
+        "INTERVIEW": {
+          "APPLIED": 0,
+          "INTERVIEW": 150,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 0
+        },
+        "OFFER": {
+          "APPLIED": 0,
+          "INTERVIEW": 0,
+          "OFFER": 150,
+          "REJECTED": 0,
+          "OTHER": 0
+        },
+        "REJECTED": {
+          "APPLIED": 74,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 76,
+          "OTHER": 0
+        },
+        "OTHER": {
+          "APPLIED": 37,
+          "INTERVIEW": 74,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 39
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "confidence_range": [
+              0.2,
+              0.36
+            ],
+            "emails": 5,
+            "mean_confidence": 0.351,
+            "accuracy": 0.0
+          },
+          {
+            "confidence_range": [
+              0.36,
+              0.52
+            ],
+            "emails": 160,
+            "mean_confidence": 0.464,
+            "accuracy": 0.3
+          },
+          {
+            "confidence_range": [
+              0.52,
+              0.68
+            ],
+            "emails": 425,
+            "mean_confidence": 0.6,
+            "accuracy": 0.845
+          },
+          {
+            "confidence_range": [
+              0.68,
+              0.84
+            ],
+            "emails": 70,
+            "mean_confidence": 0.742,
+            "accuracy": 0.971
+          },
+          {
+            "confidence_range": [
+              0.84,
+              1.0
+            ],
+            "emails": 90,
+            "mean_confidence": 0.9,
+            "accuracy": 1.0
+          }
+        ],
+        "expected_calibration_error": 0.2091
+      },
+      "at_threshold": {
+        "threshold": 0.69,
+        "confident_share": 0.2027,
+        "accuracy_when_confident": 1.0,
+        "rejected_predictions_confident": 22,
+        "rejected_precision_at_threshold": 1.0,
+        "rejected_precision_without_threshold": 1.0,
+        "rejected_recall_at_threshold": 0.1467
+      }
+    },
+    "hard_negatives": {
+      "emails": 100,
+      "rules_accuracy": 0.5,
+      "model_accuracy": 1.0
+    },
+    "model_errors": [
+      {
+        "id": "syn-other-test-0074",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0010",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0039",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0073",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0106",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0038",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0126",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0133",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0018",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0043",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0074",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0121",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0114",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0118",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0093",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0133",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-rejected-test-0005",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-rejected-test-0089",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0025",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0014",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0137",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0105",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0134",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0097",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0082",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0070",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0098",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0045",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0114",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0077",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0065",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0131",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0069",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-rejected-test-0098",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-rejected-test-0065",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0055",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-other-test-0146",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0021",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "syn-other-test-0067",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "syn-rejected-test-0090",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      }
+    ],
+    "model_error_count": 185
+  },
+  "handwritten": {
+    "name": "handwritten",
+    "emails": 100,
+    "class_counts": {
+      "APPLIED": 20,
+      "INTERVIEW": 20,
+      "OFFER": 20,
+      "REJECTED": 20,
+      "OTHER": 20
+    },
+    "rules_baseline": {
+      "accuracy": 0.77,
+      "macro_f1": 0.7722,
+      "macro_f1_95_ci_bootstrap": [
+        0.686,
+        0.8494
+      ],
+      "per_class": {
+        "APPLIED": {
+          "precision": 0.8824,
+          "recall": 0.75,
+          "f1": 0.8108,
+          "support": 20,
+          "predicted": 17
+        },
+        "INTERVIEW": {
+          "precision": 0.7619,
+          "recall": 0.8,
+          "f1": 0.7805,
+          "support": 20,
+          "predicted": 21
+        },
+        "OFFER": {
+          "precision": 0.8824,
+          "recall": 0.75,
+          "f1": 0.8108,
+          "support": 20,
+          "predicted": 17
+        },
+        "REJECTED": {
+          "precision": 0.6667,
+          "recall": 0.8,
+          "f1": 0.7273,
+          "support": 20,
+          "predicted": 24
+        },
+        "OTHER": {
+          "precision": 0.7143,
+          "recall": 0.75,
+          "f1": 0.7317,
+          "support": 20,
+          "predicted": 21
+        }
+      },
+      "confusion": {
+        "APPLIED": {
+          "APPLIED": 15,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 3,
+          "OTHER": 2
+        },
+        "INTERVIEW": {
+          "APPLIED": 0,
+          "INTERVIEW": 16,
+          "OFFER": 0,
+          "REJECTED": 3,
+          "OTHER": 1
+        },
+        "OFFER": {
+          "APPLIED": 0,
+          "INTERVIEW": 0,
+          "OFFER": 15,
+          "REJECTED": 2,
+          "OTHER": 3
+        },
+        "REJECTED": {
+          "APPLIED": 1,
+          "INTERVIEW": 1,
+          "OFFER": 2,
+          "REJECTED": 16,
+          "OTHER": 0
+        },
+        "OTHER": {
+          "APPLIED": 1,
+          "INTERVIEW": 4,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 15
+        }
+      }
+    },
+    "model": {
+      "accuracy": 0.91,
+      "macro_f1": 0.9111,
+      "macro_f1_95_ci_bootstrap": [
+        0.847,
+        0.964
+      ],
+      "per_class": {
+        "APPLIED": {
+          "precision": 0.7917,
+          "recall": 0.95,
+          "f1": 0.8636,
+          "support": 20,
+          "predicted": 24
+        },
+        "INTERVIEW": {
+          "precision": 0.9048,
+          "recall": 0.95,
+          "f1": 0.9268,
+          "support": 20,
+          "predicted": 21
+        },
+        "OFFER": {
+          "precision": 1.0,
+          "recall": 0.95,
+          "f1": 0.9744,
+          "support": 20,
+          "predicted": 19
+        },
+        "REJECTED": {
+          "precision": 0.8947,
+          "recall": 0.85,
+          "f1": 0.8718,
+          "support": 20,
+          "predicted": 19
+        },
+        "OTHER": {
+          "precision": 1.0,
+          "recall": 0.85,
+          "f1": 0.9189,
+          "support": 20,
+          "predicted": 17
+        }
+      },
+      "confusion": {
+        "APPLIED": {
+          "APPLIED": 19,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 1,
+          "OTHER": 0
+        },
+        "INTERVIEW": {
+          "APPLIED": 1,
+          "INTERVIEW": 19,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 0
+        },
+        "OFFER": {
+          "APPLIED": 0,
+          "INTERVIEW": 0,
+          "OFFER": 19,
+          "REJECTED": 1,
+          "OTHER": 0
+        },
+        "REJECTED": {
+          "APPLIED": 3,
+          "INTERVIEW": 0,
+          "OFFER": 0,
+          "REJECTED": 17,
+          "OTHER": 0
+        },
+        "OTHER": {
+          "APPLIED": 1,
+          "INTERVIEW": 2,
+          "OFFER": 0,
+          "REJECTED": 0,
+          "OTHER": 17
+        }
+      },
+      "calibration": {
+        "bins": [
+          {
+            "confidence_range": [
+              0.2,
+              0.36
+            ],
+            "emails": 4,
+            "mean_confidence": 0.327,
+            "accuracy": 1.0
+          },
+          {
+            "confidence_range": [
+              0.36,
+              0.52
+            ],
+            "emails": 12,
+            "mean_confidence": 0.452,
+            "accuracy": 0.583
+          },
+          {
+            "confidence_range": [
+              0.52,
+              0.68
+            ],
+            "emails": 15,
+            "mean_confidence": 0.609,
+            "accuracy": 0.933
+          },
+          {
+            "confidence_range": [
+              0.68,
+              0.84
+            ],
+            "emails": 17,
+            "mean_confidence": 0.767,
+            "accuracy": 0.882
+          },
+          {
+            "confidence_range": [
+              0.84,
+              1.0
+            ],
+            "emails": 52,
+            "mean_confidence": 0.933,
+            "accuracy": 0.981
+          }
+        ],
+        "expected_calibration_error": 0.1357
+      },
+      "at_threshold": {
+        "threshold": 0.69,
+        "confident_share": 0.67,
+        "accuracy_when_confident": 0.9701,
+        "rejected_predictions_confident": 15,
+        "rejected_precision_at_threshold": 0.9333,
+        "rejected_precision_without_threshold": 0.8947,
+        "rejected_recall_at_threshold": 0.7
+      }
+    },
+    "model_errors": [
+      {
+        "id": "hand-applied-06",
+        "truth": "APPLIED",
+        "model": "REJECTED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "hand-interview-14",
+        "truth": "INTERVIEW",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "hand-offer-16",
+        "truth": "OFFER",
+        "model": "REJECTED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "hand-rejected-04",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "hand-rejected-12",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "hand-rejected-15",
+        "truth": "REJECTED",
+        "model": "APPLIED",
+        "rules": "REJECTED"
+      },
+      {
+        "id": "hand-other-08",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "OTHER"
+      },
+      {
+        "id": "hand-other-09",
+        "truth": "OTHER",
+        "model": "APPLIED",
+        "rules": "OTHER"
+      },
+      {
+        "id": "hand-other-12",
+        "truth": "OTHER",
+        "model": "INTERVIEW",
+        "rules": "INTERVIEW"
+      }
+    ],
+    "model_error_count": 9
+  },
+  "target_met": {
+    "synthetic_test": true,
+    "handwritten": true
+  }
+}

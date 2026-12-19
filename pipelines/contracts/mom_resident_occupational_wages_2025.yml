@@ -1,0 +1,19 @@
+# Data contract (spec FR-055). Facts below were checked against the real file downloaded 2026-12-18 (523 rows, all numeric, no
+# duplicate occupations, every percentile triple ordered). The contract is enforced on every batch before it reaches staging.
+source: mom_resident_occupational_wages_2025
+staging_table: occupational_wages
+min_rows: 300
+columns:
+  - {name: year, type: int, nullable: false, min: 2015, max: 2100}
+  - {name: occ_desc, type: text, nullable: false, max_length: 200}
+  - {name: mthly_gross_wage_75_pctile, type: number, nullable: false, min: 0, max: 500000}
+  - {name: mthly_gross_wage_50_pctile, type: number, nullable: false, min: 0, max: 500000}
+  - {name: mthly_gross_wage_25_pctile, type: number, nullable: false, min: 0, max: 500000}
+  - {name: mthly_basic_wage_75_pctile, type: number, nullable: false, min: 0, max: 500000}
+  - {name: mthly_basic_wage_50_pctile, type: number, nullable: false, min: 0, max: 500000}
+  - {name: mthly_basic_wage_25_pctile, type: number, nullable: false, min: 0, max: 500000}
+unique: [[year, occ_desc]]
+row_rules:
+  - {name: gross_percentiles_ordered, type: ordered, columns: [mthly_gross_wage_25_pctile, mthly_gross_wage_50_pctile, mthly_gross_wage_75_pctile]}
+  - {name: basic_percentiles_ordered, type: ordered, columns: [mthly_basic_wage_25_pctile, mthly_basic_wage_50_pctile, mthly_basic_wage_75_pctile]}
+  - {name: single_reference_year, type: single_value, column: year}

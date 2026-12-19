@@ -157,6 +157,7 @@ class ApplicationSummary(BaseModel):
     follow_up_at: datetime | None
     follow_up_sent_at: datetime | None
     reminder_due: bool = False
+    no_reply: bool = False  # derived at read time (FR-066): APPLIED and no move for the user's threshold; never stored
     created_at: datetime
     updated_at: datetime
 

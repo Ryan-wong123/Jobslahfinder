@@ -41,10 +41,44 @@ def limit_consent_change(user_id: int, settings: Settings | None = None) -> None
     check_rate_limit(f"companion:consent:user:{user_id}", 20, HOUR, settings)
 
 
+def limit_rights_evaluate(user_id: int, settings: Settings | None = None) -> None:
+    """Rights Check calculations: 30 per hour per user (contracts/api.md)."""
+    check_rate_limit(f"reentry:rights-evaluate:user:{user_id}", 30, HOUR, settings)
+
+
+def limit_email_analyze(user_id: int, settings: Settings | None = None) -> None:
+    """Email analysis: 30 per hour and 150 per day per user (contracts/api.md, FR-069)."""
+    check_rate_limit(f"reentry:email-analyze:hour:user:{user_id}", 30, HOUR, settings)
+    check_rate_limit(f"reentry:email-analyze:day:user:{user_id}", 150, DAY, settings)
+
+
+def limit_insights_me(user_id: int, settings: Settings | None = None) -> None:
+    check_rate_limit(f"reentry:insights-me:user:{user_id}", 60, HOUR, settings)
+
+
+def limit_benchmarks(user_id: int, settings: Settings | None = None) -> None:
+    check_rate_limit(f"reentry:benchmarks:user:{user_id}", 120, HOUR, settings)
+
+
+def limit_public_insights(client_ip: str, settings: Settings | None = None) -> None:
+    """Public labour-market routes: 60 per minute per client address (contracts/api.md)."""
+    check_rate_limit(f"reentry:public-insights:ip:{client_ip}", 60, MINUTE, settings)
+
+
 __all__ = [
     "limit_ai_actions",
+    "limit_benchmarks",
+    "limit_email_analyze",
+    "limit_insights_me",
+    "limit_public_insights",
+    "limit_rights_evaluate",
     "limit_application_create",
     "limit_check_in",
     "limit_consent_change",
     "limit_list",
 ]
+
+
+def limit_redflags(user_id: int, settings: Settings | None = None) -> None:
+    """Posting warning-sign checks: 60 per hour per user (contracts/api.md)."""
+    check_rate_limit(f"reentry:redflags:user:{user_id}", 60, HOUR, settings)

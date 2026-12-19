@@ -36,6 +36,18 @@ class AuditEvent:
     ACCOUNT_EXPORT = "account.export"
     ACCOUNT_INACTIVITY_WARNED = "account.inactivity_warned"
     ACCOUNT_INACTIVITY_DELETED = "account.inactivity_deleted"
+    # Re-entry companion (contracts/api.md "New audit events"). Details carry identifiers, stages and counts only, never text.
+    RIGHTS_CHECK_SAVE = "rights_check.save"
+    RIGHTS_CHECK_DELETE = "rights_check.delete"
+    ACTIVITY_CREATE = "activity.create"
+    ACTIVITY_UPDATE = "activity.update"
+    ACTIVITY_DELETE = "activity.delete"
+    EMAIL_SUGGESTION_ANALYZE = "email_suggestion.analyze"
+    EMAIL_SUGGESTION_CONFIRM = "email_suggestion.confirm"
+    EMAIL_SUGGESTION_DISMISS = "email_suggestion.dismiss"
+    INSIGHT_SETTINGS_UPDATE = "insight_settings.update"
+    ADMIN_PRODUCT_METRICS_VIEW = "admin.product_metrics_view"
+    ADMIN_DATA_VIEW = "admin.data_view"
 
 
 SENSITIVE_DETAIL_KEYS = {
@@ -67,6 +79,10 @@ SENSITIVE_DETAIL_KEYS = {
     "note",
     "notes",
     "body",
+    "excerpt",
+    "email_text",
+    "email_body",
+    "subject",
     "new_password",
     "secret",
     "reset_token",

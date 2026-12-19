@@ -27,6 +27,8 @@ export type ApplicationSummary = {
   follow_up_at: string | null;
   follow_up_sent_at: string | null;
   reminder_due: boolean;
+  /** Derived (never stored): APPLIED and no move for the user's threshold. Silence is not a rejection. */
+  no_reply?: boolean;
   created_at: string;
   updated_at: string;
 };

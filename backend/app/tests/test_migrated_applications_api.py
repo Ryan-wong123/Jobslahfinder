@@ -32,6 +32,12 @@ def migrated(pg):  # noqa: F811
     conn.commit()
     _upgrade(conn, cfg)
     command.upgrade(cfg, "0012b_companion_audit_retention")  # the ORM models describe the current schema
+    # The re-entry tables (revision 0014) come after the legacy tables are retired (0013), so this legacy-data test creates just
+    # the two that the application API reads. Their creation SQL is the models' own (the migration test covers revision 0014).
+    from app.models.status_event import ApplicationStatusEvent, InsightSettings
+
+    for table in (ApplicationStatusEvent.__table__, InsightSettings.__table__):
+        table.create(bind=conn, checkfirst=True)
     conn.commit()
     session = Session(bind=conn)
 

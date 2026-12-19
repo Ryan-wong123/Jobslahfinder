@@ -25,6 +25,7 @@ from app.security.auth import require_authenticated_user
 from app.security.ownership import require_owned
 from app.security.rate_limit import limit_application_create, limit_list
 from app.services import applications as service
+from app.services import status_events
 from app.services.audit import AuditEvent, create_audit_log
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -32,15 +33,18 @@ router = APIRouter(prefix="/applications", tags=["applications"])
 TARGET = "applications"
 
 
-def _summary(application: Application) -> ApplicationSummary:
+def _summary(application: Application, no_reply: set[int] | None = None) -> ApplicationSummary:
     summary = ApplicationSummary.model_validate(application)
     summary.reminder_due = service.is_reminder_due(application)
+    summary.no_reply = application.id in (no_reply or set())
     return summary
 
 
 def _detail(db: Session, application: Application, *, prompt: bool = False) -> ApplicationDetail:
     detail = ApplicationDetail.model_validate(application)
     detail.reminder_due = service.is_reminder_due(application)
+    owner = db.get(User, application.user_id)
+    detail.no_reply = application.id in status_events.no_reply_ids(db, owner, [application])
     detail.events = [EventOut.model_validate(event) for event in service.timeline(db, application)]
     detail.latest_fit_check_id = service.latest_fit_check_id(db, application)
     detail.email_opt_in_prompt = prompt
@@ -121,14 +125,16 @@ def list_applications(
     rows, total = service.list_applications(
         db, user, status=status_filter, company=company, q=q, page=page, page_size=page_size
     )
-    return ApplicationPage(items=[_summary(row) for row in rows], page=page, page_size=page_size, total=total)
+    stale = status_events.no_reply_ids(db, user, list(rows))
+    return ApplicationPage(items=[_summary(row, stale) for row in rows], page=page, page_size=page_size, total=total)
 
 
 @router.get("/board", response_model=Board)
 def get_board(user: User = Depends(require_authenticated_user), db: Session = Depends(get_db)):
     limit_list(user.id)
     counts, columns = service.board(db, user)
-    return Board(counts=counts, columns={key: [_summary(row) for row in rows] for key, rows in columns.items()})
+    stale = status_events.no_reply_ids(db, user, [row for rows in columns.values() for row in rows])
+    return Board(counts=counts, columns={key: [_summary(row, stale) for row in rows] for key, rows in columns.items()})
 
 
 @router.get("/{application_id}", response_model=ApplicationDetail)

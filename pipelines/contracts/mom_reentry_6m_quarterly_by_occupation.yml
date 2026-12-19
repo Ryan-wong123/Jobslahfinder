@@ -1,0 +1,15 @@
+# Data contract (spec FR-055), checked against the real file downloaded 2026-12-18.
+source: mom_reentry_6m_quarterly_by_occupation
+staging_table: reentry_6m_by_occupation
+min_rows: 80
+columns:
+  - {name: quarter, type: quarter, nullable: false}
+  - {name: occupation1, type: text, nullable: false, enum: ['Professionals, Managers, Executives & Technicians', 'Clerical, Sales & Service Workers', 'Production & Transport Operators, Cleaners & Labourers']}
+  - {name: reentry_rate_6mth, type: number, nullable: true, min: 0, max: 100, suppressed_values: ['s']}
+unique: [[quarter, occupation1]]
+series:
+  period_column: quarter
+  group_by: [occupation1]
+  contiguous: true
+derived:
+  - {name: period_start, from: quarter, kind: quarter_start}

@@ -154,6 +154,9 @@ def test_every_approved_host_is_accepted(host) -> None:
 
 def test_allowlist_names_the_owner_approved_hosts() -> None:
     assert {"swda.gov.sg", "www.swda.gov.sg", "tal.sg", "www.tal.sg"} <= APPROVED_HOSTS
+    assert {"e2i.com.sg", "www.e2i.com.sg", "togetherforbetter.gov.sg", "www.togetherforbetter.gov.sg"} <= APPROVED_HOSTS
+    assert {"jobseekersupport.mycareersfuture.gov.sg", "static.mycareersfuture.gov.sg"} <= APPROVED_HOSTS
+    assert "go.gov.sg" not in APPROVED_HOSTS and "mycareersfuture.gov.sg" not in APPROVED_HOSTS
 
 
 @pytest.mark.parametrize(
@@ -161,7 +164,7 @@ def test_allowlist_names_the_owner_approved_hosts() -> None:
     [
         "http://www.mom.gov.sg/x", "https://evil.com/x", "https://mom.gov.sg.evil.com/x", "https://evilmom.gov.sg/x",
         "https://sub.mom.gov.sg/x", "https://gov.sg/x", "https://www.tal.sg.evil.com", "https://user@www.mom.gov.sg/x",
-        "https://www.mom.gov.sg:8443/x", "https://www.mom.gov.sg@evil.com/x", "javascript:alert(1)", "//www.mom.gov.sg/x",
+        "https://www.mom.gov.sg:8443/x", "https://go.gov.sg/jobseekersupport", "https://www.mycareersfuture.gov.sg/x", "https://e2i.com.sg.evil.com/x", "https://www.mom.gov.sg@evil.com/x", "javascript:alert(1)", "//www.mom.gov.sg/x",
         "https://www.mom.gov.sg/x y", "https://127.0.0.1/x", "ftp://www.mom.gov.sg/x", "https://WWW.MOM.GOV.SG.evil.com",
         "https://www.mom.gov.sg\\@evil.com", "", "https://www.mom.gov.sg/" + "a" * 2048,
     ],

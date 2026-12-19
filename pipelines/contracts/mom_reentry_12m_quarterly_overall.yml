@@ -1,0 +1,14 @@
+# Data contract (spec FR-055), checked against the real file downloaded 2026-12-18.
+source: mom_reentry_12m_quarterly_overall
+staging_table: reentry_12m_overall
+min_rows: 80
+columns:
+  - {name: quarter, type: quarter, nullable: false}
+  - {name: reentry_rate_12mth, type: number, nullable: false, min: 0, max: 100}
+unique: [[quarter]]
+series:
+  period_column: quarter
+  group_by: []
+  contiguous: true
+derived:
+  - {name: period_start, from: quarter, kind: quarter_start}

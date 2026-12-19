@@ -1,198 +1,108 @@
-# HTTP API Contract: Job Search Companion
+# HTTP API Contract: Singapore Re-entry Companion
 
-Routes follow the existing style (no `/api` prefix inside FastAPI; Nginx maps the public path). Unchanged routes
-(`/auth/*`, `/me`, `/me/profile`, `/resumes*`, `/admin/users*`, `/admin/audit-logs`, `/admin/health`)
-are not repeated here.
+Routes follow the existing style (no `/api` prefix inside FastAPI; Nginx maps the public path). Earlier route groups
+are delivered and unchanged: `/auth/*`, `/me`, `/me/profile`, `/me/ai-consent`, `/me/export`, `/resumes*`, `/applications*`,
+`/applications/{id}/fit-checks*`, drafts, interview preparation, routine, guidance and `/admin/*` (users, audit logs, health,
+guidance). Their details are in the delivered code and tests and in Git history of this file. Only new or amended routes are
+specified here.
 
-## Conventions
+## Conventions (unchanged)
 
-- **Authentication**: every route below requires a valid session cookie unless marked `public`. Missing or invalid
-  session: `401 {"detail": "Not authenticated"}`.
-- **Ownership**: user-owned resources are looked up by `(id, user_id = current user)`. A missing or foreign id
-  returns the same `404 {"detail": "Not found"}` so existence is not revealed; foreign access is audit logged as
-  `authz.denied`.
-- **Validation errors**: `422` with a generic body `{"detail": "Invalid request"}` plus a field list of names only,
-  never echoing submitted values.
+- **Authentication**: session cookie required unless marked `public`; otherwise `401 {"detail": "Not authenticated"}`.
+- **Ownership**: user-owned resources are fetched by `(id, current user)`; missing or foreign id returns the same
+  `404 {"detail": "Not found"}` and a foreign attempt is audited as `authz.denied`.
+- **Validation**: `422 {"detail": "Invalid request", "fields": [names]}`; values are never echoed.
 - **Rate limit**: `429 {"detail": "Too many requests"}` with `Retry-After`.
-- **AI responses** always include `"is_suggestion": true` and a `"disclaimer"` string.
-- **Errors never include** stack traces, SQL, paths or configuration.
-- **Pagination**: `page` (1..10000, default 1), `page_size` (1..100, default 25); response
-  `{items, page, page_size, total}`.
+- **Suggestion responses** include `"is_suggestion": true` and `"disclaimer"`. Rule-based results include `"rules"`: a list of
+  `{rule_key, source_url, verified_on, valid_until}` and `"disclaimer": "General information, not legal or financial advice."`.
+- **Errors** never contain stack traces, SQL, paths or configuration.
+- **Pagination**: `page` (1..10000), `page_size` (1..100, default 25) with `{items, page, page_size, total}`.
 
-## AI consent (`api/ai_consent.py`)
+## Retrenchment Rights Check (`api/rights_check.py`)
 
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `GET /me/ai-consent` | Status | Returns `{consented: bool, notice_version, current_notice_version, consented_at, withdrawn_at, notice_text}`. |
-| `PUT /me/ai-consent` | Grant or withdraw | Body: `{"consent": bool, "notice_version": "<current>"}`. Granting with a stale version: `409`. |
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `POST /rights-check/evaluate` | Compute result | Auth required (abuse control); persists nothing. Body: `years_of_service_months` (0..720), `monthly_salary_cents` (0..10,000,000), `offered_benefit_cents?`, `contract_benefit_clause` (`none`,`amount`,`union_agreement`), `contract_benefit_cents?`, `company_size_band` (`lt10`,`gte10`), `last_day_of_employment`. Returns `norm_range_cents {min,max}`, `comparison` (`below_norm`,`within_norm`,`above_norm`,`not_comparable`), `notification` text block, `tadm_deadline`, `next_steps[]`, `rules[]`. Unverified or expired rule: that block is `{"available": false, "reason": "rule_unverified"}`. Limit 30 per hour. |
+| `POST /rights-check/saved` | Save inputs and deadline | Same body plus `remind_enabled`. Max 5 per user (`409` beyond). Audit `rights_check.save`. |
+| `GET /rights-check/saved` | List own saved checks | |
+| `DELETE /rights-check/saved/{id}` | Delete | Ownership 404 plus `authz.denied` audit. Audit `rights_check.delete`. |
 
-Every AI route (fit suggestions, drafts, interview prep, practice feedback) returns
-`403 {"detail":"AI consent required"}` without current consent, and makes no provider request. Audit:
-`ai_consent.grant`, `ai_consent.withdraw`.
+## Support Navigator and activity log (`api/support.py`)
 
-## Applications (`api/applications.py`)
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `POST /support/eligibility` | Evaluate all schemes | Persists nothing. Body: `residency` (`citizen`,`pr`,`other`), `age` (15..100), `last_monthly_income_cents?`, `employment_end_reason` (`retrenched`,`business_closure`,`dismissed_illness`,`resigned`,`contract_ended`,`other`), `property_annual_value_cents?`, `months_worked_past_year` (0..12), `graduated_within_months?`. Returns per scheme `{scheme_key, verdict: eligible\|not_eligible\|confirm_with_agency\|unavailable, failing_condition?, official_url, rules[]}`. |
+| `GET /support/activities` | List own activities | Filters `from`, `to`, `type`; paginated. |
+| `POST /support/activities` | Add | Body per `activity_log_entries`; `409`-free (no uniqueness). Audit `activity.create`. |
+| `PATCH /support/activities/{id}`, `DELETE ...` | Edit, delete | Owner only. Audit `activity.update`, `activity.delete`. |
+| `GET /support/activities/summary?month=YYYY-MM` | Monthly counts per type | Includes `points` and `payout_estimate_cents` only when a verified points rule exists, else `null` plus `"points_available": false`. |
 
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `POST /applications` | Create | Body: `title`, `company`, optional `link_url`, `posting_text`, `location`, `salary_text`, `source_label`, `status` (default SAVED), `confirm_duplicate` (bool), optional `applied_on`, `follow_up_at`, `interview_at`, `email_reminders_opt_in` (bool). If a likely duplicate exists and `confirm_duplicate` is false: `409 {"detail":"Possible duplicate","existing_id":N}`. |
-| `GET /applications` | List and search | Query: `status`, `company`, `q` (text over title, company, notes; max 100 chars), pagination. Returns summaries without `posting_text`. |
-| `GET /applications/board` | Board | Counts and the most recent 50 per status as summaries. |
-| `GET /applications/{id}` | Detail | Includes `posting_text`, events (latest 200), latest fit check id. |
-| `PATCH /applications/{id}` | Update fields and status | Entering APPLIED schedules `follow_up_at`; body may set `applied_on`, `follow_up_at` (or null to remove) and `interview_at`, and may carry `email_reminders_opt_in` (bool). Responses include `reminder_due` and, on create and update, `email_opt_in_prompt` (true once, the first time a job becomes APPLIED; FR-037). |
-| `DELETE /applications/{id}` | Delete | Cascades events, fit checks, drafts, prep. |
-| `POST /applications/{id}/notes` | Add note | Body: `body` (1..2000). Creates a NOTE event. |
-| `POST /applications/duplicate-check` | Pre-check | Body: `title`, `company`, `link_url`; returns `{duplicate: bool, existing_id}`. No data stored. |
+## Insights (`api/insights.py`)
 
-Audit events: `application.create`, `application.update`, `application.status_change`, `application.delete`,
-`application.note_add`, `application.duplicate_blocked`. Details contain ids and status names only.
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `GET /insights/me` | Personal insights | Owner only. Returns `funnel`, `median_days_to_first_reply`, `no_reply_share`, `weekly_activity`, `fit_vs_outcome`, each with `n` and `too_few: bool` (n < 5 returns counts only). Limit 60 per hour. |
+| `PATCH /insights/me/settings` | Set `no_reply_days` (7..60) | Audit `insight_settings.update`. |
+| `GET /insights/labour-market` | `public` Marts overview | Returns series and metadata: `source`, `period`, `refreshed_at`, `method_note`. Cached; 60 per minute per IP. No user data. |
+| `GET /insights/labour-market/{mart}` | `public` One mart | `mart` is an enum of mart names; unknown returns 404. |
 
-## Fit checks (`api/fit_checks.py`)
+## Benchmarks, offer and runway (`api/benchmarks.py`)
 
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `POST /applications/{id}/fit-check` | Run | Body: `{"include_suggestions": bool}`. `409` if the user has no extracted profile (`{"detail":"Upload a resume first"}`) or the application has no posting text. Rate limited when `include_suggestions` is true. |
-| `GET /applications/{id}/fit-checks` | History | Latest 20 for that application. |
-| `GET /applications/ranking` | Rank | Own applications with text, ordered by `match_ratio` descending; applications without text listed in `unranked`. Uses the deterministic layer only. |
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `GET /benchmarks/occupations?q=` | Search official occupation names | `q` 2..60 chars; returns `{items: [name], limit: 20}` (official occupation names, current year, prefix matches first); auth not required; 60 per minute per IP; `503` until the pipeline has loaded the wage mart. |
+| `POST /benchmarks/salary` | Percentile position | Body: `occupation` (official name), `gross_monthly_cents`. Returns `position` (below_p25, p25_to_median, median_to_p75, above_p75), `versus_median_pct`, `p25_cents`, `median_cents`, `p75_cents`, `dataset_year`, `refreshed_at`, `coverage_note`, `notice`, `explanation`. Unknown occupation: `404`. Authenticated, 120 per hour. |
+| `POST /benchmarks/offer` | Compare offer and previous pay | Body: `offer_gross_monthly_cents`, `previous_gross_monthly_cents?`, `age`, `residency` (citizen, pr, other), `occupation?`. Returns change, `cpf` and `previous_cpf` (employee, employer, total, take-home before tax, cited rules; or `{"available": false, "reason", "message"}` for PR, work pass, wages of S$750 or less, or an unverified rate table), and `benchmark` when an occupation is given. No AI. |
+| `POST /benchmarks/runway` | Runway months | Body: `liquid_savings_cents`, `monthly_expenses_cents`, `expected_monthly_support_cents?`, `include_cpf_cents?`. Persists nothing. |
 
-Response fields: `matched_skills`, `missing_skills`, `match_ratio`, `suggestions` (optional), `is_suggestion`, `disclaimer`, `suggestions_unavailable` (true when suggestions were requested but the AI step failed; the deterministic result is still returned). `409` details: `Upload a resume first`, `Add the job's text first`. Ranking returns `{ranked: [{application, match_ratio, matched_count, missing_count}], unranked, is_suggestion}`.
-Audit: `fit_check.run`, `fit_check.rank`.
+## Email suggestions (`api/email_suggestions.py`)
 
-## Drafts (`api/drafts.py`)
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `POST /email-suggestions/analyze` | Analyse pasted email | JSON body `{text}` (1..20,000 characters, no NUL). Leading `From`, `Subject` and `Date` lines are read for the sender domain and date. Returns the stored suggestion `{id, predicted_stage, confidence, band: confident\|possible, suggested_status, sender_domain, received_on, excerpt, candidates[{application_id, score, reasons[]}], state, is_suggestion, disclaimer}`: `201` when new, `200` with the existing one when the same content hash was seen before. Raw text is processed in memory and not stored; the excerpt is at most 200 characters with links, addresses and long numbers masked. Limit 30 per hour, 150 per day. Audit `email_suggestion.analyze` (stage, model version, band only). |
+| `POST /email-suggestions/analyze-file` | Analyse a saved email | Multipart field `file`: a `.eml` of at most 1 MB (name, header-like first line and absence of NUL bytes checked; attachments and non-text parts discarded unread; HTML reduced to text). Same response and limits as `analyze`. Failures are `422` with a generic message (`Upload an .eml file.`, `The file is empty or too large.`, `This does not look like an email file.`, `The email could not be read.`, `No readable text was found in the email.`). |
+| `GET /email-suggestions` | List own pending and recent | Paginated; filter `state`. |
+| `POST /email-suggestions/{id}/confirm` | Apply | Body: `application_id` (must be the owner's) and optional `to_status` override. In one transaction updates the application status, writes a status event with `source='email'`, sets the suggestion `confirmed`. Audit `email_suggestion.confirm`, `application.status_change`. |
+| `POST /email-suggestions/{id}/dismiss` | Dismiss | Body: `reason` enum. Audit `email_suggestion.dismiss`. |
 
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `POST /applications/{id}/drafts` | Generate | Body: `kind` (COVER_LETTER or SHORT_ANSWER), `prompt_label` (required for SHORT_ANSWER, max 300), optional `tone` (enum: FORMAL, FRIENDLY, CONCISE). Rate limited. |
-| `GET /applications/{id}/drafts` | List | Newest first. |
-| `GET /drafts/{draft_id}` | Read | Ownership checked. |
-| `PATCH /drafts/{draft_id}` | Save edit | Body: `edited_text` (1..8000). Never changes `generated_text`. |
-| `DELETE /drafts/{draft_id}` | Delete | |
+No route changes status without `confirm`.
 
-There is deliberately no route that sends, submits or exports a draft to a third party.
-Audit: `draft.generate`, `draft.edit`, `draft.delete` (no text in details).
+## Admin data platform (`api/admin_data.py`, role ADMIN, two-factor and recent sign-in)
 
-## Interview preparation (`api/interview_prep.py`)
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `GET /admin/data/runs` | Pipeline run history | Paginated; counts and outcomes only. |
+| `GET /admin/data/quality` | Latest check results and source freshness | No user data. Flags stale sources. |
+| `GET /admin/data/product-metrics` | Aggregate product counts | Returns `users_by_role`, `applications_by_status`, `email_suggestions_by_state`, `totals`, each cell `{count, suppressed}`; groups under 10 are `count: null`, and when exactly one group would be hidden the smallest other group is hidden too; never reads content columns. Audit `admin.product_metrics_view`. |
 
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `POST /applications/{id}/interview-prep` | Generate questions and negotiation notes | Needs posting text. Rate limited. Idempotent per application: regenerates only with `?refresh=true`. |
-| `GET /applications/{id}/interview-prep` | Read | Includes questions, notes, practice answers. |
-| `POST /applications/{id}/interview-prep/answers` | Submit practice answer | Body: `question_id`, `answer_text` (1..4000). Returns feedback (rate limited). |
-| `DELETE /applications/{id}/interview-prep` | Delete | |
+## Red-flag check (`api/redflags.py`)
 
-Negotiation notes are general guidance and never state a specific salary as fact (FR-014); the generation prompt
-and a post-check enforce this. Audit: `interview_prep.generate`, `interview_prep.feedback`, `interview_prep.delete`.
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `POST /redflags/check` | Check pasted posting text for warning wording | Authenticated. Body `{text}` (1..20,000 characters, no NUL, not blank, no extra fields). Returns `{rules_version, flags[{rule_id, category, phrase, why}], categories[], summary, note, is_suggestion}`; categories are `fee_request`, `off_platform_contact`, `missing_employer_identity`, `pressure_wording`; at most 12 flags, each phrase at most 120 characters (only the matched phrase is returned, never the surrounding text). With no flags `summary` is "No warning signs found by this check." and the response never says safe or legitimate (FR-089). Stateless: nothing stored or logged, no model, no link fetched. `Cache-Control: no-store`. 60 per hour per user. |
 
-Response shapes and status codes:
+## Amended carried-forward behaviour
 
-- `POST` returns `201` when preparation is first created and `200` when an existing one is served (no AI call) or refreshed.
-  Body: `id`, `application_id`, `questions` (`[{id, text}]`, ids 1..n, at most 10, each at most 300 characters),
-  `negotiation_notes`, `practice_answers` (newest first), timestamps, `is_suggestion`, `disclaimer`.
-- `409 {"detail": "Add the job's text first"}` when the job has no posting text; `403 AI consent required`; `429` on the AI rate
-  limit (a stored preparation is still readable); `422` for `refresh` other than a boolean.
-- `POST .../answers` returns `201` with the new practice answer and its labelled feedback. Each submission creates a new row
-  (revisions keep earlier versions). `409 {"detail": "Generate interview preparation first"}` when none exists; `422
-  {"detail": "Invalid request."}` for an unknown `question_id`.
-- Unusable AI output (not JSON, wrong question count, over-long text, outcome promise, specific salary in the notes) returns
-  `503 {"detail": "Interview preparation is unavailable right now. Please try again later."}`, stores nothing and writes no
-  success audit entry. `refresh=true` replaces the questions and deletes the old practice answers.
-- The salary post-check is best effort: it rejects currency amounts, `8k` style figures and large grouped numbers but cannot
-  catch amounts spelled out in words.
+- `PATCH /applications/{id}`: a status change writes an `application_status_events` row in the same transaction (FR-063).
+- `POST /me/export`: additionally exports the new user-owned entities (FR-039).
+- Account deletion and the inactivity job: cascade through new tables (FR-029).
+- Applications list and board: each item includes `no_reply: bool` derived per FR-066 (never stored).
 
-## Routine and wellbeing (`api/routine.py`)
+## New audit events
 
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `GET /routine` | Goal, current week progress, streak, preferences | Computed, not stored. |
-| `PUT /routine/goal` | Set goal and preferences | Body: `target_per_week` (1..50), `nudges_enabled`, `email_reminders_enabled` (default false; opt-in per FR-037), `email_opt_in_prompted`. |
-| `POST /routine/check-ins` | Record check-in | Body: `rating` (1..5), optional `note` (max 1000). Rate limited to 10 per day. |
-| `GET /routine/check-ins` | List own | Pagination. |
-| `DELETE /routine/check-ins/{id}` | Delete own | |
+`rights_check.save`, `rights_check.delete`, `activity.create`, `activity.update`, `activity.delete`,
+`email_suggestion.analyze`, `email_suggestion.confirm`, `email_suggestion.dismiss`, `insight_settings.update`,
+`admin.product_metrics_view`, `admin.data_view`. Details contain identifiers, stage and counts only, never text.
 
-Audit: `routine.goal_set`, `checkin.create`, `checkin.delete`. Check-in notes are never logged.
+## Non-HTTP interfaces
 
-Response shapes and behaviour:
-
-- `GET /routine` returns `goal_set`, `target_per_week`, `nudges_enabled`, `email_reminders_enabled`, `email_opt_in_prompted`,
-  `week_start`, `week_end` (Singapore dates, Monday to Sunday), `applied_this_week`, `goal_met`, `streak_weeks`,
-  `streak_message` and `nudge` (null when nudges are off). It stores nothing; without a goal row it reports the default of 5
-  and `goal_set: false`.
-- Progress counts the user's applications whose `applied_on` falls in the current Singapore week. The streak is the number of
-  consecutive weeks that reached the target, ending with this week if already met and otherwise last week (capped at 52); a
-  missed week resets it to 0 with neutral wording.
-- `PUT /routine/goal`: `target_per_week` is required (strict integer 1..50); the three flags are optional strict booleans and
-  an omitted flag is left unchanged. Setting `email_reminders_enabled` also marks `email_opt_in_prompted`.
-- `POST /routine/check-ins` returns `201 {id, rating, note, created_at}`; a blank note is stored as null. `GET` takes `page`
-  (1..10000) and `page_size` (1..100, default 25) and returns newest first. A foreign or missing id on `DELETE` returns the
-  identical 404 plus an `authz.denied` entry; success is `204`.
-- Beat task `weekly_nudges` runs Monday 09:00 Singapore time (01:00 UTC). It sends one supportive email per user per week, only
-  to users with nudges on **and** reminder email on (a nudge email is still email, FR-037). It is idempotent per week through a
-  Redis claim (no extra audit event; the audit event list is unchanged). It never affects follow-up reminders (FR-017).
-
-## Guidance (`api/guidance.py`)
-
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `GET /guidance` | List published topics | Signed-in users. Fields: `slug`, `title`, `summary`, `official_url`, `last_reviewed_on`, `disclaimer`. |
-| `GET /guidance/{slug}` | One topic | Unpublished: `404`. |
-| `GET /admin/guidance` | Admin list (all) | `ADMIN` only. Each item includes `next_review_due` and `overdue` (bool); supports `?overdue=true`. |
-| `POST /admin/guidance` | Create | `ADMIN`; `official_url` must be https and on the host list in plan.md "Approved Guide Link Hosts". |
-| `PATCH /admin/guidance/{id}` | Edit, publish, unpublish, mark reviewed | `ADMIN`; body may set `last_reviewed_on`. Publishing without a review date: `422`. Audited as `admin.guidance_update`. |
-
-Response shapes and behaviour:
-
-- `GET /guidance` and `GET /guidance/{slug}` return only published topics: `slug`, `title`, `summary`, `official_url`,
-  `last_reviewed_on`, `disclaimer` (fixed text: general information, not legal or financial advice, FR-021). An unpublished,
-  missing or malformed slug returns the same `404 {"detail": "Not found"}` (no audit entry: topics are not user-owned).
-- Admin items add `id`, `kind`, `published`, `next_review_due` (`last_reviewed_on` plus 12 months; 29 February moves to 28
-  February) and `overdue`. A reviewed topic is overdue the day after its due date; a never-reviewed topic is a draft and is not
-  flagged. `?overdue=true|false` filters.
-- `POST /admin/guidance` returns `201`; duplicate slug `409 {"detail": "A topic with this slug already exists"}`; `published:
-  true` without `last_reviewed_on` is `422`. `slug` must match `[a-z0-9]+(-[a-z0-9]+)*` and cannot be changed afterwards.
-  `PATCH` accepts `title`, `summary`, `official_url`, `last_reviewed_on`, `published`; the merged result must not be published
-  without a review date (`422`), and a review date cannot be in the future (Singapore date). Marking a topic reviewed is a
-  `PATCH` with today's date.
-- `official_url` must be `https`, on the exact host list in plan.md "Approved Guide Link Hosts" (so `mom.gov.sg.evil.com`,
-  `sub.mom.gov.sg`, credentials and ports are all rejected); the fragment is dropped. It is stored as inert text and never
-  fetched.
-- Every admin write is audited as `admin.guidance_update` with `action` (`create` or `update`), `slug`, `published` and the names
-  of the changed fields, never the text.
-
-The `/roadmaps*` routes, `GET /salary-trends`, `GET /job-roles*`, `/jobs*`, `/recommendations*`,
-`/cover-letters*`, `/application-history` and the `/admin/jobs*`, `/admin/job-sources*`, `/admin/scraping-runs*` routes were
-removed in Phase 10 (PR A); they were built on scraped job postings.
-
-## Data export (`api/data_export.py`)
-
-| Method and path | Purpose | Notes |
-|-----------------|---------|-------|
-| `POST /me/export` | Download my data | Body: `{"password": "..."}` (re-authentication). Streams a ZIP containing `data.json` (account and profile, resume metadata and extracted profiles, applications with events, fit checks, drafts, interview preparation, goals, check-ins, AI consent) and the user's own resume files. Limited to 3 per day per user (`429`). Wrong password: generic `403`. |
-
-The export never includes password hashes, session or reset tokens, other users' data or internal paths, and is audited
-as `account.export` (no content). The ZIP is streamed so it does not sit in memory.
-
-## Account lifecycle (worker, no HTTP route)
-
-Daily task `warn_and_delete_inactive_accounts` (FR-038, research R-14). Audit events `account.inactivity_warned` and
-`account.inactivity_deleted`. A completed sign-in clears the warning. `GET /me` additionally returns
-`migration_notice_dismissed` and `show_migration_notice` (true while the user has migrated applications and has not dismissed the notice), and `PATCH /me` accepts `dismiss_migration_notice: true`.
-
-## Removed in the retirement phase
-
-`GET/POST /jobs*`, `GET /saved-jobs`, `POST/DELETE /jobs/{id}/save`, `POST /recommendations/refresh`,
-`GET /recommendations`, `POST /jobs/{id}/cover-letter`, `GET/PATCH /cover-letters*`,
-`GET /application-history`, `GET/PATCH/DELETE /admin/jobs*`, `GET/PATCH/POST /admin/job-sources*`,
-`GET/POST /admin/scraping-runs*`. Until migration 0013 ships these continue to work so the frontend can be switched
-over page by page; after it they return `404`.
+- **Pipeline CLI** (`python -m pipelines ...`): `run [--source KEY ...] [--from-dir DIR] [--force]`, `batches [--limit N]` (ids of recent batches), `validate BATCH_ID` (read-only contract check; exit 1 if an error-level check fails), `promote BATCH_ID` (validate, then make live only if it passes; refuses a superseded batch), `report`, `analyse`, `sources`,
+  `bench --rows N` (synthetic scale benchmark, clearly labelled). Exit code 1 on failed checks, 2 on usage or configuration errors. Not exposed over HTTP.
+- **ML CLI** (`ml/`): `train`, `evaluate`, `export`, `report`; all take `--seed`; outputs under `ml/reports/`.
 
 ## Security tests required per route group
-Each group has tests for: success, validation failure (length, enum, malformed link), unauthenticated `401`,
-foreign-owner `404` with audit entry, rate limit `429` where listed, hostile text stored and returned verbatim as
-data (no execution, no HTML interpretation), and absence of sensitive values in audit details.
 
-## Admin account deletion
-
-`DELETE /admin/users/{user_id}` (ADMIN only) — 204. Runs the same erasure as self-service deletion (FR-029): all
-user-owned rows, resume files and tokens are removed, the user row is anonymised, sessions are revoked and the user's
-own audit rows are stripped of IP, user agent and details. Refused with 400 for the caller's own account and for any
-admin account; 404 for unknown or already-erased ids. Audited as `admin.user.delete` (actor = admin, target = user id,
-details `{strategy: soft_delete}`, no email).
+Success, `422` validation, `401` unauthenticated, foreign-owner `404` plus audit entry (user-owned routes), rate limit `429`,
+hostile text stored and returned as inert data, absence of text and secrets in audit details, a check that public routes
+return no user rows, and for pipeline code: a refusal test for every non-allowlisted host, redirect-off-allowlist, oversize
+body, wrong content type and timeout.

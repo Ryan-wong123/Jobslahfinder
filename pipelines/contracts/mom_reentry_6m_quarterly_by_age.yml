@@ -1,0 +1,15 @@
+# Data contract (spec FR-055), checked against the real file downloaded 2026-12-18.
+source: mom_reentry_6m_quarterly_by_age
+staging_table: reentry_6m_by_age
+min_rows: 80
+columns:
+  - {name: quarter, type: quarter, nullable: false}
+  - {name: age1, type: text, nullable: false, enum: ['Below 30', '30 - 39', '40 & Over', '40 - 49', '50 & Over', '50 - 59', '60 & Over']}
+  - {name: reentry_rate_6mth, type: number, nullable: true, min: 0, max: 100, suppressed_values: ['s']}
+unique: [[quarter, age1]]
+series:
+  period_column: quarter
+  group_by: [age1]
+  contiguous: true
+derived:
+  - {name: period_start, from: quarter, kind: quarter_start}

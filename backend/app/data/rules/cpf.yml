@@ -1,0 +1,53 @@
+# CPF contribution rates and wage ceilings (spec FR-083, research R-09, task T108).
+# STATUS: VERIFIED 2026-12-18 by the agent reading official CPF Board pages, on the owner's instruction. The 2026 table expires
+# 2026-12-31 and the 2027 table starts 2027-01-01; the estimator picks the table by date, so it is correct after the change.
+schema_version: 1
+rules:
+  - rule_key: cpf.rates.citizen_or_pr_third_year_onwards.2026
+    kind: cpf
+    valid_from: 2026-01-01
+    valid_until: 2026-12-31
+    applies_to: "Singapore Citizens and SPRs from the third year; monthly wages above 750"
+    value:
+      - {age_up_to: 55,  employer_pct: 17.0, employee_pct: 20.0, total_pct: 37.0}
+      - {age_up_to: 60,  employer_pct: 16.0, employee_pct: 18.0, total_pct: 34.0}
+      - {age_up_to: 65,  employer_pct: 12.5, employee_pct: 12.5, total_pct: 25.0}
+      - {age_up_to: 70,  employer_pct: 9.0,  employee_pct: 7.5,  total_pct: 16.5}
+      - {age_above: 70,  employer_pct: 7.5,  employee_pct: 5.0,  total_pct: 12.5}
+    source_url: https://www.cpf.gov.sg/employer/employer-obligations/how-much-cpf-contributions-to-pay
+    page_published: 2026-05-21
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: cpf.rates.citizen_or_pr_third_year_onwards.2027
+    kind: cpf
+    valid_from: 2027-01-01
+    valid_until: null
+    applies_to: "Singapore Citizens and SPRs from the third year; monthly wages above 750; applies to wages earned from 2027-01-01"
+    value:
+      - {age_up_to: 55,  employer_pct: 17.0, employee_pct: 20.0, total_pct: 37.0}
+      - {age_up_to: 60,  employer_pct: 16.5, employee_pct: 19.0, total_pct: 35.5}
+      - {age_up_to: 65,  employer_pct: 13.0, employee_pct: 13.0, total_pct: 26.0}
+      - {age_up_to: 70,  employer_pct: 9.0,  employee_pct: 7.5,  total_pct: 16.5}
+      - {age_above: 70,  employer_pct: 7.5,  employee_pct: 5.0,  total_pct: 12.5}
+    source_url: https://www.cpf.gov.sg/conrate2023
+    corroborated_by: [https://ask.gov.sg/cpf/questions/cmlk3mne8004c9t98yy9hfp2j, https://www.cpf.gov.sg/member/infohub/educational-resources/new-cpf-contribution-rates-for-senior-workers]
+    page_published: 2026-06-09
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: cpf.ordinary_wage_ceiling
+    kind: cpf
+    value: {monthly_sgd: 8000, effective_from: 2026-01-01, annual_wage_ceiling_sgd: 102000}
+    source_url: https://www.cpf.gov.sg/member/infohub/news/news-releases/cpf-related-changes-taking-place-in-2026-what-you-need-to-know
+    page_published: 2026-10-07
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+# Scope limits: the tables above are for Singapore Citizens and SPRs from the third year with wages above 750 a month. First and
+# second year SPR tables, graduated rates and wages of 750 or less are NOT included, so the offer estimator must say it covers
+# only citizens and third-year-onward SPRs and aged-based rates (age bands apply from the month after the 55th, 60th, 65th and
+# 70th birthdays). No CPF is payable on retrenchment benefit (see retrenchment.yml).

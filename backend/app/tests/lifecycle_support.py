@@ -6,8 +6,9 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from app.models import (
-    Application, ApplicationEvent, AuditLog, CheckIn, Draft, FitCheck, InterviewPrep, JobRoleRoadmap, PracticeAnswer,
-    Resume, ResumeExtraction, UserAiConsent, WeeklyGoal,
+    ActivityLogEntry, Application, ApplicationEvent, ApplicationStatusEvent, AuditLog, CheckIn, Draft, EmailSuggestion,
+    FitCheck, InsightSettings, InterviewPrep, JobRoleRoadmap, PracticeAnswer, Resume, ResumeExtraction, RightsCheck,
+    UserAiConsent, WeeklyGoal,
 )
 
 SECRET = "SENTINEL-private-text-7f3a"  # appears in every content field; must never leak where it should not
@@ -16,6 +17,8 @@ USER_TABLES = {
     "applications": Application, "application_events": ApplicationEvent, "fit_checks": FitCheck, "drafts": Draft,
     "interview_preps": InterviewPrep, "weekly_goals": WeeklyGoal, "check_ins": CheckIn,
     "user_ai_consents": UserAiConsent, "job_role_roadmaps": JobRoleRoadmap, "resumes": Resume,
+    "application_status_events": ApplicationStatusEvent, "rights_checks": RightsCheck,
+    "activity_log_entries": ActivityLogEntry, "email_suggestions": EmailSuggestion, "insight_settings": InsightSettings,
 }
 
 
@@ -41,6 +44,17 @@ def populate(db, user, upload_dir: Path, tag: str = "a") -> None:
     db.add(UserAiConsent(user_id=user.id, notice_version="1.0", consented_at=datetime.now(UTC)))
     db.add(JobRoleRoadmap(user_id=user.id, target_role="Engineer", target_level="MID", timeline_months=6,
                           roadmap_json={"steps": []}, notes=f"{SECRET} roadmap"))
+    db.add(ApplicationStatusEvent(user_id=user.id, application_id=application.id, from_status=None, to_status="APPLIED",
+                                  source="MANUAL"))
+    db.add(RightsCheck(user_id=user.id, years_of_service_months=72, monthly_salary_cents=500000,
+                       contract_benefit_clause="NONE", company_size_band="GTE10", last_day_of_employment=datetime.now(UTC).date(),
+                       tadm_deadline=datetime.now(UTC).date(), rules_version="2026-12-18"))
+    db.add(ActivityLogEntry(user_id=user.id, activity_type="OTHER", occurred_on=datetime.now(UTC).date(),
+                            note=f"{SECRET} activity", application_id=application.id))
+    db.add(EmailSuggestion(user_id=user.id, content_hash=hashlib.sha256(f"email-{tag}-{user.id}".encode()).hexdigest(),
+                           sender_domain="example.test", predicted_stage="REJECTED", confidence=0.9, model_version="t",
+                           excerpt=f"{SECRET} excerpt", candidates=[], state="PENDING"))
+    db.add(InsightSettings(user_id=user.id, no_reply_days=21))
     path = upload_dir / f"resume-{user.id}-{tag}.pdf"
     path.write_bytes(b"%PDF fake " + SECRET.encode())
     resume = Resume(user_id=user.id, original_filename="cv.pdf", stored_filename=path.name, file_path=str(path),

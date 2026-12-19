@@ -13,6 +13,10 @@ APPROVED_HOSTS = frozenset(
         "www.iras.gov.sg", "swda.gov.sg", "www.swda.gov.sg", "workforcesingapore.gov.sg", "www.wsg.gov.sg",
         "skillsfuture.gov.sg", "www.skillsfuture.gov.sg", "singstat.gov.sg", "www.singstat.gov.sg", "tal.sg",
         "www.tal.sg",
+        # Added 2026-12-18 (owner decision, plan "Approved Guide Link Hosts"): e2i and the government mid-career summary; the two
+        # mycareersfuture hosts carry the official Jobseeker Support scheme site and activity list (pending owner confirmation).
+        "e2i.com.sg", "www.e2i.com.sg", "togetherforbetter.gov.sg", "www.togetherforbetter.gov.sg",
+        "jobseekersupport.mycareersfuture.gov.sg", "static.mycareersfuture.gov.sg",
     }
 )
 DISCLAIMER = "General information only, not legal or financial advice. Check the official page for the current rules."

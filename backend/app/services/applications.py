@@ -13,11 +13,12 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.models.account import User
 from app.models.application import Application, ApplicationEvent, FitCheck
-from app.models.enums import ApplicationStatus, EventKind
+from app.models.enums import ApplicationStatus, EventKind, StatusEventSource
 from app.models.routine import WeeklyGoal
 from app.schemas.applications import ApplicationCreate, ApplicationUpdate
 from app.services.links import application_dedupe_key, validate_link
 from app.services.mail_outbox import queue_mail
+from app.services.status_events import record_status_event
 
 SINGAPORE = timezone(timedelta(hours=8), "SGT")  # fixed offset, no daylight saving, no tz database needed
 FOLLOW_UP_DAYS = 7
@@ -164,6 +165,7 @@ def create_application(db: Session, user: User, data: ApplicationCreate) -> tupl
     )
     if data.interview_at is not None:
         _add_event(db, application, EventKind.INTERVIEW_SET)
+    record_status_event(db, application, from_status=None, to_status=application.status, source=StatusEventSource.MANUAL)
     prompt = _apply_email_preference(
         db, user, data.email_reminders_opt_in, application.status == ApplicationStatus.APPLIED.value
     )
@@ -173,7 +175,14 @@ def create_application(db: Session, user: User, data: ApplicationCreate) -> tupl
 
 
 def update_application(
-    db: Session, user: User, application: Application, data: ApplicationUpdate
+    db: Session,
+    user: User,
+    application: Application,
+    data: ApplicationUpdate,
+    *,
+    status_source: StatusEventSource = StatusEventSource.MANUAL,
+    email_suggestion_id: int | None = None,
+    commit: bool = True,
 ) -> tuple[dict[str, Any], bool]:
     """Apply a partial update. Returns ``(change summary for the audit entry, show_email_opt_in_prompt)``."""
     fields = data.model_fields_set
@@ -210,11 +219,18 @@ def update_application(
         application.status = new
         _enter_status(application, new, applied_on=data.applied_on, follow_up_supplied=follow_up_supplied)
         _add_event(db, application, EventKind.STATUS_CHANGE, from_status=previous, to_status=new)
+        record_status_event(
+            db, application, from_status=previous, to_status=new, source=status_source,
+            email_suggestion_id=email_suggestion_id,
+        )
         summary.update(status_change={"from": previous, "to": new})
         entered_applied = new == ApplicationStatus.APPLIED.value
     prompt = _apply_email_preference(db, user, data.email_reminders_opt_in, entered_applied)
-    db.commit()
-    db.refresh(application)
+    if commit:
+        db.commit()
+        db.refresh(application)
+    else:
+        db.flush()
     return summary, prompt
 
 

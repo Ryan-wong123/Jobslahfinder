@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { formatDate } from "@/lib/api";
 import { EmailReminderPrompt } from "@/components/EmailReminderPrompt";
+import { EmailSuggestionsPanel } from "@/components/EmailSuggestionsPanel";
 import { MigrationNotice } from "@/components/MigrationNotice";
 import {
   AuthRequiredError,
@@ -119,6 +120,8 @@ export function BoardPanel() {
         </label>
       </div>
 
+      <EmailSuggestionsPanel onApplied={() => void load()} />
+
       {promptFor !== null ? (
         <div className="mb-6">
           <EmailReminderPrompt applicationId={promptFor} onDone={() => setPromptFor(null)} />
@@ -140,6 +143,9 @@ export function BoardPanel() {
                     <span className="break-words">{application.title}</span>
                   </Link>
                   <p className="break-words text-zinc-600">{application.company}</p>
+                  {application.no_reply ? (
+                    <p className="mt-1 rounded bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700" title="No reply yet is not a rejection">No reply yet</p>
+                  ) : null}
                   {application.reminder_due ? (
                     <p className="mt-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Follow up now</p>
                   ) : application.follow_up_at ? (

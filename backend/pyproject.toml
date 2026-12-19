@@ -13,6 +13,7 @@ dependencies = [
     "argon2-cffi>=23.1.0",
     "celery>=5.4.0",
     "cryptography>=42.0.0",
+    "defusedxml>=0.7.1",
     "fastapi>=0.115.0",
     "geoip2>=4.8.0",
     "google-genai>=1.0.0",

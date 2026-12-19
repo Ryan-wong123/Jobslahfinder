@@ -1,0 +1,5 @@
+# Offline ML environment only (never installed in the web, worker, maintenance or pipeline images).
+scikit-learn>=1.5
+numpy>=1.26
+PyYAML>=6.0
+pytest>=8.3

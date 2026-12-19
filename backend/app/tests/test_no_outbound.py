@@ -143,3 +143,94 @@ def test_detector_catches_a_planted_violation(tmp_path) -> None:
     planted = tmp_path / "fetch_job_page.py"
     planted.write_text("import httpx\n\ndef fetch(url):\n    return httpx.get(url).text\n")
     assert find_forbidden_imports(planted.read_text()) == {"httpx"}
+
+
+# --- Offline data pipeline and ML environment (constitution 1.1.0, spec FR-096, task T104) -----------------------------
+#
+# ``pipelines/`` and ``ml/`` live beside ``backend/`` and are never imported by the web, worker or maintenance code.
+# Exactly one module may talk to the network: the pipeline fetch module, which validates every URL against the
+# exact-host allowlist in ``pipelines/sources.yml`` (its own refusal tests are task T131). Nothing in ``ml/`` may use a
+# network client. The directories do not exist until tasks T130 onward, so these scans pass vacuously until then.
+
+REPO = BACKEND.parent
+PIPELINE_ALLOWED_CLIENT_MODULES = {
+    "pipelines/pipelines/fetch.py": {"httpx"},  # the only HTTP client; official open-data hosts from sources.yml only
+}
+OFFLINE_ROOTS = ("pipelines", "ml")
+
+
+def _offline_files(root_name: str):
+    root = REPO / root_name
+    if not root.is_dir():
+        return
+    for path in sorted(root.rglob("*.py")):
+        relative = path.relative_to(REPO).as_posix()
+        parts = set(path.relative_to(REPO).parts)
+        if "tests" in parts or "test" in parts or "dbt" in parts or "fixtures" in parts or ".venv" in parts:
+            continue
+        yield relative, path
+
+
+def test_pipeline_http_client_is_confined_to_the_fetch_module() -> None:
+    violations: list[str] = []
+    for relative, path in _offline_files("pipelines"):
+        found = find_forbidden_imports(path.read_text(encoding="utf-8"))
+        unexpected = found - PIPELINE_ALLOWED_CLIENT_MODULES.get(relative, set())
+        if unexpected:
+            violations.append(f"{relative}: {sorted(unexpected)}")
+    assert not violations, "Network or scraping imports outside pipelines/pipelines/fetch.py:\n" + "\n".join(violations)
+
+
+def test_ml_environment_has_no_network_clients() -> None:
+    violations: list[str] = []
+    for relative, path in _offline_files("ml"):
+        found = find_forbidden_imports(path.read_text(encoding="utf-8"))
+        if found:
+            violations.append(f"{relative}: {sorted(found)}")
+    assert not violations, "ml/ must read local files only:\n" + "\n".join(violations)
+
+
+def test_pipeline_allowlist_names_only_existing_files_once_the_package_exists() -> None:
+    if not (REPO / "pipelines" / "pipelines").is_dir():
+        pytest.skip("pipelines package not created yet (task T130)")
+    for relative in PIPELINE_ALLOWED_CLIENT_MODULES:
+        assert (REPO / relative).is_file(), f"stale pipeline allowlist entry: {relative}"
+
+
+def _imports_offline_package(source: str) -> set[str]:
+    hits: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = [node.module or ""]
+        else:
+            continue
+        for name in names:
+            top = name.split(".")[0]
+            if top in {"pipelines", "ml"}:
+                hits.add(top)
+    return hits
+
+
+def test_web_worker_and_maintenance_code_never_import_the_offline_packages() -> None:
+    violations = [
+        f"{relative}: {sorted(hits)}"
+        for relative, path in _source_files()
+        if (hits := _imports_offline_package(path.read_text(encoding="utf-8")))
+    ]
+    assert not violations, "Backend code must not import pipelines or ml:\n" + "\n".join(violations)
+
+
+@pytest.mark.parametrize(
+    "snippet,expected",
+    [
+        ("import pipelines.fetch", {"pipelines"}),
+        ("from ml import export_model", {"ml"}),
+        ("from ml.reports import x", {"ml"}),
+        ("import markdown_it", set()),
+        ("from app.services import rules", set()),
+    ],
+)
+def test_offline_package_import_detector(snippet: str, expected: set[str]) -> None:
+    assert _imports_offline_package(snippet) == expected

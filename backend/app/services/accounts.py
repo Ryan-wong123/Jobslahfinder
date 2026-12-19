@@ -18,6 +18,10 @@ from app.models.application import (
 )
 from app.models.audit import AuditLog
 from app.models.consent import UserAiConsent
+from app.models.email_suggestion import EmailSuggestion
+from app.models.rights import RightsCheck
+from app.models.status_event import ApplicationStatusEvent, InsightSettings
+from app.models.support import ActivityLogEntry
 from app.models.roadmap import JobRoleRoadmap
 from app.models.routine import CheckIn, WeeklyGoal
 from app.models.enums import AuditOutcome, UserRole
@@ -206,6 +210,11 @@ def purge_user_data(db: Session, user_id: int) -> dict[str, int]:
     """
     counts: dict[str, int] = {}
     steps = [
+        ("email_suggestions", delete(EmailSuggestion).where(EmailSuggestion.user_id == user_id)),
+        ("activity_log_entries", delete(ActivityLogEntry).where(ActivityLogEntry.user_id == user_id)),
+        ("rights_checks", delete(RightsCheck).where(RightsCheck.user_id == user_id)),
+        ("application_status_events", delete(ApplicationStatusEvent).where(ApplicationStatusEvent.user_id == user_id)),
+        ("insight_settings", delete(InsightSettings).where(InsightSettings.user_id == user_id)),
         ("practice_answers", delete(PracticeAnswer).where(PracticeAnswer.user_id == user_id)),
         ("interview_preps", delete(InterviewPrep).where(InterviewPrep.user_id == user_id)),
         ("drafts", delete(Draft).where(Draft.user_id == user_id)),

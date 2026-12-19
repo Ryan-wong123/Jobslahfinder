@@ -1,0 +1,119 @@
+# Support scheme rules (spec FR-046 to FR-051, research R-10, task T108).
+# STATUS: VERIFIED 2026-12-18 by the agent reading official pages, on the owner's instruction ("do it for me"). verified_by
+# says so; the owner can still re-check any entry. Page dates are recorded because schemes change; re-read before each release.
+# Unverified or expired entries must make the Navigator return "check the official page" (FR-047).
+schema_version: 1
+rules:
+  - rule_key: jobseeker_support.eligibility
+    kind: scheme
+    value:
+      residency: [citizen, pr]       # PR from Q1 2026 (MOM Annex A)
+      min_age: 21
+      max_avg_gross_monthly_income_sgd: 5000    # past 12 months, excluding employer CPF; only months employed; includes bonuses, overtime, commissions
+      min_months_employed_in_singapore_in_past_12: 6
+      involuntary_reasons: [retrenchment, cessation_of_business, dismissal, termination_due_to_illness_injury_or_accident]
+      max_property_annual_value_sgd: 31000
+      min_years_since_last_payout: 3
+      min_months_unemployed_before_payout: 1     # MOM Annex A: at least one month from the last day of employment
+      required_documents: ["official letter or notification of termination or dismissal", "CPF transaction history for the past 15 months filtered to employment contributions", "medical certificate only if termination was medical (optional)"]
+      processing_time_days_up_to: 10
+    source_url: https://www.swda.gov.sg/home/individuals/funding-training-allowance/jobseeker-support
+    corroborated_by: [https://jobseekersupport.mycareersfuture.gov.sg/, https://www.mom.gov.sg/newsroom/press-releases/2024/0827-skillsfuture-jobseeker-support]
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: jobseeker_support.payout
+    kind: scheme
+    value:
+      total_max_sgd: 6000
+      months: 6
+      monthly_schedule:            # target points for the month, maximum cash payout for the month
+        - {month: 1, target_points: 10, max_payout_sgd: 1500}
+        - {month: 2, target_points: 10, max_payout_sgd: 1250}
+        - {month: 3, target_points: 10, max_payout_sgd: 1000}
+        - {month: 4, target_points: 5,  max_payout_sgd: 750}
+        - {month: 5, target_points: 5,  max_payout_sgd: 750}
+        - {month: 6, target_points: 5,  max_payout_sgd: 750}
+      capped_at_past_average_monthly_income: true
+      stops_when_new_job_secured: true
+    source_url: https://jobseekersupport.mycareersfuture.gov.sg/
+    corroborated_by: [https://mom.gov.sg/-/media/mom/documents/press-releases/2024/annex-a---factsheet-on-skillsfuture-jobseeker-support-scheme.pdf]
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: jobseeker_support.points_table
+    kind: scheme
+    # Official "List of activities" PDF, version 8, read in full on 2026-12-19 (all 13 activities). "period" is the activity period in the document (the scheme's monthly period).
+    value:
+      - {activity: careers_finder_quiz,        points: 2, max_times: 1, max_points: 2}
+      - {activity: career_coaching_or_advisory, points: 4, max_times: 1, max_points: 4}   # v8 resolves the earlier "max. 1 point" wording: "1 time (max. 4 point)"
+      - {activity: browse_career_content,      points: 1, max_times: 2, max_points: 2}
+      - {activity: update_resume_online,       points: 2, max_times: 1, max_points: 2}
+      - {activity: submit_job_application,     points: 1, max_times: 5, max_points: 5}
+      - {activity: register_employment_agency, points: 1, max_times: 1, max_points: 1}
+      - {activity: career_event_workshop_seminar, points: 2, max_times: 3, max_points: 6}
+      - {activity: careers_skills_community_workshop, points: 1, max_times: 1, max_points: 1}   # new in v8; the separate SSG advisory item is now part of the Career & Skills Advisory entry above
+      - {activity: network_with_industry_professional, points: 3, max_times: 1, max_points: 3}
+      - {activity: apply_job_attachment_programme, points: 1, max_times: 3, max_points: 3}
+      - {activity: attend_training_course,     points: 2, max_times: 1, max_points: 2}
+      - {activity: employment_related_volunteer_programme, points: 2, max_times: null, max_points: null, note: "the official list of activities (v8) states no maximum for this activity"}
+      - {activity: attend_job_interview,       points: 4, max_times: null, max_points: null, note: "the official list of activities (v8) states no maximum for this activity"}
+    source_url: https://static.mycareersfuture.gov.sg/jss/docs/List%20of%20Activities%20v8.pdf
+    read_on: 2026-12-19
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-19
+
+  - rule_key: grit.eligibility
+    kind: scheme
+    value:
+      residency: [citizen, pr]
+      graduated_years: [2024, 2025, 2026]      # or graduated earlier and completed National Service in 2024, 2025 or 2026
+      no_prior_working_experience: true
+      full_time_traineeship_commitment: true
+      duration_months: "3 to 6"
+      allowance_note: "Co-funded by Government and host organisation. A search result quotes 1,800 to 2,400 a month with 70% government funding; not read from the official page, so not used."
+    source_url: https://www.wsg.gov.sg/home/individuals/attachment-placement-programmes/graduate-industry-traineeships
+    page_published: 2026-11-17
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: skillsfuture_level_up.mid_career
+    kind: scheme
+    value: {min_age: 40, residency: [citizen], credit_mid_career_sgd: 4000, course_subsidy_up_to_pct: 90, training_allowance: "selected full-time long-form courses: up to 3,000 per month for up to 24 months (50% of average income of the last 12 months); selected part-time programmes from 2026: 300 per month for up to 24 months"}
+    source_url: https://www.togetherforbetter.gov.sg/tsvy-midcareerworkers/
+    page_last_updated: 2025-06-30
+    staleness_note: "Page last updated 2025-06-30; amounts may have moved. Show the page date and send the user to the official SkillsFuture page."
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: mid_career_pathways_programme
+    kind: scheme
+    value: {min_age: 40, residency: [citizen], attachment_months: "4 to 6", training_allowance_up_to_sgd_per_month: 3800}
+    source_url: https://www.togetherforbetter.gov.sg/tsvy-midcareerworkers/
+    page_last_updated: 2025-06-30
+    staleness_note: "Page last updated 2025-06-30."
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: career_conversion_programmes
+    kind: scheme
+    value: {sectors_approx: 30, modes: [place_and_train, attach_and_train, job_redesign_reskilling], eligibility: "varies by programme; confirm with the agency"}
+    source_url: https://www.togetherforbetter.gov.sg/tsvy-midcareerworkers/
+    page_last_updated: 2025-06-30
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+
+  - rule_key: career_health_sg.coaching
+    kind: scheme
+    value: {description: "Career Health SG supports Singaporeans in strengthening employability; career coaching is available through SWDA and NTUC e2i", eligibility: confirm_with_agency, phones: {swda: "6669 7932", e2i: "6474 0606"}}
+    source_url: https://www.mom.gov.sg/newsroom/press-releases/2026/1127-labour-force-in-singapore-advance-release-2026
+    read_on: 2026-12-18
+    verified_by: "agent, on owner instruction"
+    verified_on: 2026-12-18
+    # I found no dedicated Career Health SG page with eligibility rules, so the Navigator returns confirm_with_agency.

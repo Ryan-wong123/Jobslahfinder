@@ -1,5 +1,63 @@
 # Changelog
 
+## Re-entry companion and data platform (2026-12-18 to 2026-12-19)
+
+### Added
+- **Rights Check** (`/rights`, `/rights-check/*`): advisory retrenchment benefit range, MOM notification and TADM deadlines from verified rules; optional saved checks (max 5) with deadline reminders.
+- **Status history and "no reply yet"**: append-only `application_status_events` (migration 0014) and a derived, never-stored no-reply flag with a per-user threshold.
+- **Data platform** (`pipelines/`): allowlisted download from data.gov.sg into `lake_raw`, `lake_staging` and `analytics` (migration 0014a), data contracts, quarantine, idempotent runs, five SQL marts, CLI, `data-refresh` workflow, `pipeline` Compose profile and database role; public `/insights/labour-market` routes and `/insights` page; `/admin/data/*` routes and `/admin/data` page.
+- **Email suggestions** (`/email-suggestions/*`): pasted text or `.eml`, TF-IDF + logistic regression trained offline in `ml/` and scored in pure Python, keyword baseline, model card, data sheet, labelling guide. Suggestions never change an application without confirmation.
+- **Support Navigator and Jobseeker Support activity log** (`/support`, `/support/*`).
+- **Benchmarks** (`/benchmarks`, `/benchmarks/*`): salary percentile position from official MOM wages, offer comparison with CPF and take-home estimate, runway. No AI.
+- **Posting check** (`/redflags`, `POST /redflags/check`): documented rules for fee requests, off-platform contact, unnamed employers and pressure wording; quotes the matching phrase; never says safe or legitimate. Evaluated on 84 agent-written Singapore-style postings (`ml/reports/redflags_report.md`); no trained component.
+- **Personal insights** (`/insights/me`, `/insights/me/settings`) and administrator product metrics (`/admin/data/product-metrics`, groups under 10 hidden).
+- Documents: `docs/DATA_PLATFORM.md`, `docs/ML.md`, `docs/ANALYSIS.md`, `docs/BASELINE.md`, `docs/DECISIONS.md`, `docs/support-cases.md`, `docs/insight-cases.md`, `docs/PILOT.md`, `docs/PRODUCT_RESEARCH.md`, `docs/THREAT_REVIEW.md`.
+
+### Changed
+- `test_no_outbound.py` now allows an HTTP client only in `pipelines/pipelines/fetch.py` and scans `pipelines/` and `ml/`.
+- Account erasure and data export cover every new user-owned table. Audit log has new events and redacted keys.
+- CI: new `data-and-ml` job, feature library tests, Bandit over `pipelines/`.
+
+### Security
+- DOCX resume parsing uses `defusedxml` (new pinned dependency) instead of the standard-library XML parser.
+
+### Verified on real infrastructure (2026-12-19)
+- Pipeline Docker image built and run hardened against the live hosts; database-security script passed; migrations and read services exercised on PostgreSQL 16 with real MOM data.
+- `infra/scripts/acceptance-live.py`: 27 API-level acceptance steps passed against a live server with real PostgreSQL and Redis.
+- Corrected SC-110: the images contain HTTP libraries (Gemini SDK dependencies); the guarantee is that no web, worker or maintenance code makes outbound requests to user-supplied or non-allowlisted addresses.
+
+### Changed after the specification analysis (2026-12-19)
+- Pipeline CLI gains `batches`, `validate` and `promote` for single batches.
+- Removed the unused `rule_records` table from migration `0014` (rules are YAML files); if you applied `0014` to a database you keep, run `DROP TABLE IF EXISTS rule_records`.
+- Task, data-model and contract text reconciled with what was built.
+
+- Jobseeker Support points table re-read from the current official list (version 8): coaching is 4 points, max 4; new Careers & Skills for Community workshop activity (replaces the separate SkillsFuture Singapore advisory type in the activity allowlist).
+- Eight further MOM datasets verified (columns, rows, checksums) and recorded as deferred in `pipelines/sources.yml`.
+
+### Fixed
+- Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
+- Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.
+- Email suggestion responses serialised `suggested_status` as a plain string into an enum field (a pydantic serializer warning in the server log); it now returns the enum.
+
+### Known limits
+- No pilot with real users; email model never evaluated on real mail; dbt not adopted; 
+
+## Specification rewrite and constitution 1.1.0 (2026-12-18, documentation only)
+
+### Changed
+- `specs/001-job-search-companion/` fully rewritten: the product is refocused on Singapore job loss and re-entry
+  (Retrenchment Rights Check, Support Navigator, labour-market data platform, email-to-status suggestions, salary and
+  offer tools, personal insights). Earlier requirement IDs that still apply are preserved; new ones start at FR-040 and
+  new tasks at T100. The earlier task history (84 ticked tasks) is in Git history at commit `a117881`.
+- Constitution amended to 1.1.0: downloads from an exact-host allowlist of official Singapore open-data hosts are
+  allowed for the offline pipeline only; new Principle VII (data integrity and responsible ML); batch-job rule added to
+  Principle VI. `AGENTS.md` and `README.md` updated to match.
+- Removed the stale `specs/001-job-search-companion/quickstart-results.md`.
+
+### Not changed
+- No application code, migration, infrastructure or test was changed. `backend/app/tests/test_no_outbound.py` still
+  forbids every HTTP client; task T104 amends it before any pipeline code is added.
+
 ## Retirement of the aggregator (Phase 10, deployed 2026-12)
 
 ### Removed
