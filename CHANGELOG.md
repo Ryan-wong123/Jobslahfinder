@@ -38,7 +38,8 @@
 
 - The pipeline no longer tries to create schemas and indexes that migration `0014a` already created (decision D-09); found by the first live run, with a test using a limited role.
 - Production compose: the pipeline service is now on the `data` and `outbound` networks (decision D-08); before this it could not reach postgres.
-- One-time workflow `provision-pipeline-role.yml` and `infra/scripts/ssm-provision-pipeline.sh` to create the pipeline database role on the host (decision D-07); delete after first use.
+- Pipeline database role created on the production host through a one-time Systems Manager workflow, which was then removed (decision D-07).
+- **Production data refresh succeeded on 2026-12-19**: 6 sources promoted and 5 marts built (decisions D-06, D-08, D-09 record the problems found on the way).
 
 ### Fixed
 - Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.

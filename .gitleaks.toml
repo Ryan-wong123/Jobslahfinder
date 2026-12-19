@@ -42,7 +42,7 @@ regexes = [
 ]
 
 [[allowlists]]
-description = "Fake 64-character value used to test that the provisioning script never prints a generated password (a stub, not a secret)"
+description = "Historic only: a fake 64-character test value in a since-deleted provisioning test (commit 845457d). The file no longer exists; this entry keeps a full-history scan from reporting it"
 paths = [
   '''infra/scripts/test-ssm-provision\.py''',
 ]
