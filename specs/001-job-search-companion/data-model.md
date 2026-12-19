@@ -87,22 +87,21 @@ Raw email text is never persisted (R-07). Retention: pending suggestions older t
 
 ## System and public tables
 
-### rule_records (FR-040 to FR-048, FR-083, FR-097; schema `public`, no user data)
-| Column | Type | Notes |
-|--------|------|-------|
-| id | serial PK | |
-| rule_key | varchar(120) NOT NULL | e.g. `retrench.norm.weeks_per_year_min` |
-| kind | enum `retrenchment`,`scheme`,`cpf`,`threshold` | |
-| value_json | jsonb NOT NULL | validated by a per-kind schema |
-| source_url | varchar(2048) NOT NULL | https, approved host |
-| verified_on | date NOT NULL | |
-| verified_by | varchar(80) NOT NULL | owner id, not a secret |
-| valid_from | date NOT NULL | |
-| valid_until | date NULL | |
-| version | varchar(40) NOT NULL | |
+### Rules (FR-040 to FR-048, FR-083, FR-097): reviewed YAML, no table
 
-Unique `(rule_key, version)`. CHECK: `verified_on <= current_date` and `valid_until IS NULL OR valid_until > valid_from`.
-Loaded from reviewed `backend/app/data/rules/*.yml` by a migration or CLI step; not editable by admin routes.
+Rules are **data files, not a database table** (decision T203, 2026-12-19: an earlier draft had a `rule_records` table that nothing read, so it was removed from migration `0014`).
+They live in `backend/app/data/rules/{retrenchment,schemes,cpf}.yml` and are loaded and validated by `backend/app/services/rules.py`. Each rule has:
+
+| Field | Constraint |
+|-------|-----------|
+| `rule_key` | string, unique per `valid_from`; e.g. `retrench.norm.weeks_per_year_min` |
+| `kind` | `retrenchment`, `scheme`, `cpf` or `threshold` |
+| `value` | structured value validated per rule |
+| `source_url` | https and an approved host (`schemas/guidance.py` allowlist) |
+| `verified_on`, `verified_by` | required; `verified_on` not in the future |
+| `valid_from`, `valid_until` | `valid_until` null or after `valid_from`; a rule outside its window is not usable |
+
+A rule that fails any of these is reported as unavailable, never guessed. Changes go through a reviewed pull request; admin routes cannot edit rules.
 
 ### pipeline metadata (schema `lake_raw`)
 - `sources`: `id`, `key` unique, `publisher`, `licence`, `host`, `path`, `format`, `cadence_days`, `verified_on`.
@@ -139,15 +138,15 @@ Materialised marts, rebuilt by dbt from promoted batches: `wage_percentiles_by_o
 | email_suggestions.excerpt | varchar(200), sanitised |
 | email_suggestions.candidates | jsonb, at most 3 items |
 | insight_settings.no_reply_days | smallint 7 to 60 |
-| rule_records.source_url | https and approved host |
-| rule_records.verified_on | date NOT NULL, not in the future |
+| rules/*.yml `source_url` | https and approved host (checked by `services/rules.py`, tested in `test_rules.py`) |
+| rules/*.yml `verified_on` | date, required, not in the future (same loader and tests) |
 | lake_raw.batches.sha256 | char(64), unique with source |
 
 ## Roles and grants
 
 - `jobapp_pipeline` (new, NOLOGIN until enabled): INSERT/UPDATE/SELECT on `lake_raw`, `lake_staging`, `analytics`; CREATE
   only inside those schemas; no privileges on `public` user tables.
-- `jobapp_runtime` (the web role): SELECT on `analytics.*` and `rule_records` (no write); read/write on new user-owned tables; on
+- `jobapp_runtime` (the web role): SELECT on `analytics.*` (no write); read/write on new user-owned tables; on
   `application_status_events` INSERT, SELECT and DELETE only (no UPDATE).
 - `jobapp_maintenance` (existing): delete expired pending email suggestions; read counts for admin metrics through views
   that expose no content columns.
@@ -161,11 +160,10 @@ Materialised marts, rebuilt by dbt from promoted batches: `wage_percentiles_by_o
 
 ## Migration sequence
 
-1. `0014a`: create schemas, `jobapp_pipeline` role and grants, pipeline metadata tables (no user data).
-2. `0014b`: create user-owned tables and enums; `rule_records`; no data movement.
-3. `0014c`: backfill `application_status_events` (one row per application, `source='migration'`); a test asserts per-user
-   counts equal the application counts and that no row crosses users; idempotent.
-4. Rules seeding runs from reviewed YAML only for verified rules (T107, T108); unverified rules are not inserted.
-5. Application writes status events in the same transaction as the status change (service change in T120).
+1. `0014_reentry_additive`: create the user-owned tables and constraints (`application_status_events`, `rights_checks`, `activity_log_entries`, `email_suggestions`, `insight_settings`) and backfill `application_status_events`
+   (one row per application, `source='MIGRATION'`); a test asserts per-user counts equal the application counts, that no row crosses users, and that a re-run adds nothing. (Shipped as one revision, not the earlier plan of `0014b` and `0014c`.)
+2. `0014a_data_platform_schemas`: create the schemas `lake_raw`, `lake_staging`, `analytics` and the pipeline metadata tables (no user data). The `jobapp_pipeline` role and its grants are created by `infra/scripts/provision-db-roles.sh`, not by a migration.
+3. Rules load from reviewed YAML at runtime; unverified rules are reported unavailable (T107, T108).
+4. Application writes status events in the same transaction as the status change (service change in T120).
 
-Rollback: steps 1 and 2 drop the new objects; step 3 deletes rows where `source='migration'`; nothing in existing tables changes.
+Rollback: steps 1 and 2 drop only the objects they created (the status-event backfill goes with its table); nothing in existing tables changes.

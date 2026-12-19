@@ -109,13 +109,6 @@ class DismissReason(StrEnum):
     NOT_JOB_RELATED = "NOT_JOB_RELATED"
 
 
-class RuleKind(StrEnum):
-    RETRENCHMENT = "RETRENCHMENT"
-    SCHEME = "SCHEME"
-    CPF = "CPF"
-    THRESHOLD = "THRESHOLD"
-
-
 def enum_check(column: str, enum_cls: type[StrEnum], *, nullable: bool = False) -> str:
     """SQL CHECK expression allowing only the members of ``enum_cls``."""
     values = ", ".join(f"'{member.value}'" for member in enum_cls)

@@ -117,7 +117,7 @@ Honesty rule: synthetic data inflates scores; the card reports synthetic-only an
 
 ## R-09 Rules as data (rights, support, CPF)
 
-A `rule_records` table (or committed YAML loaded and validated at startup) holds: `rule_key`, `kind`, `value_json`,
+Committed YAML files loaded and validated at startup (no database table; decision T203) hold: `rule_key`, `kind`, `value_json`,
 `source_url` (approved host only), `verified_on`, `valid_from`, `valid_until`, `verified_by`. The API refuses to publish a
 rule without a source and verified date; expired rules degrade features (FR-047). Rules change only through a reviewed PR
 (owner approval) and an admin cannot edit values at runtime. Examples: `retrench.norm.weeks_per_year_min=2`,

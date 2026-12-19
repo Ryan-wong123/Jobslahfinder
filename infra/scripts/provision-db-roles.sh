@@ -51,14 +51,11 @@ GRANT UPDATE (ip_address, user_agent, details_json, subject_deleted_at) ON audit
 REVOKE ALL ON alembic_version FROM jobapp_maintenance;
 -- Re-entry companion (spec FR-063, data-model.md "Roles and grants"). Status history is append-only for the application and
 -- the maintenance job: rows are inserted, never updated; they are removed only by account erasure or by the foreign key's
--- cascade when an application is deleted, so DELETE stays granted. rule_records is read-only at runtime (loaded by migration).
+-- cascade when an application is deleted, so DELETE stays granted.
 DO $reentry$
 BEGIN
   IF to_regclass('application_status_events') IS NOT NULL THEN
     REVOKE UPDATE ON application_status_events FROM jobapp_runtime, jobapp_maintenance;
-  END IF;
-  IF to_regclass('rule_records') IS NOT NULL THEN
-    REVOKE INSERT, UPDATE, DELETE ON rule_records FROM jobapp_runtime, jobapp_maintenance;
   END IF;
 END
 $reentry$;

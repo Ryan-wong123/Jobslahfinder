@@ -79,6 +79,9 @@ bash infra/scripts/run-pipeline.sh --source mom_reentry_6m_quarterly_overall --f
 # local development, no network: python -m pipelines run --from-dir pipelines/tests/fixtures-named-by-source-key/
 python -m pipelines report            # latest run, per-source freshness, failed checks
 python -m pipelines analyse --write docs/ANALYSIS.md
+python -m pipelines batches --limit 10   # recent batch ids, sources and statuses
+python -m pipelines validate 42          # check one batch against its contract; changes nothing
+python -m pipelines promote 42           # make batch 42 live only if every error-level check passes (a quarantined batch can be re-checked after a contract fix)
 ```
 
 ### Failure handling

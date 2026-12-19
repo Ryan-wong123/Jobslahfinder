@@ -14,7 +14,6 @@ from app.models.email_suggestion import EmailSuggestion
 from app.models.guidance import GuidanceItem
 from app.models.rights import RightsCheck
 from app.models.roadmap import JobRoleRoadmap
-from app.models.rules import RuleRecord
 from app.models.status_event import ApplicationStatusEvent, InsightSettings
 from app.models.support import ActivityLogEntry
 from app.models.routine import CheckIn, WeeklyGoal
@@ -41,7 +40,6 @@ __all__ = [
     "Resume",
     "ResumeExtraction",
     "RightsCheck",
-    "RuleRecord",
     "Session",
     "User",
     "UserAiConsent",

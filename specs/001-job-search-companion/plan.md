@@ -64,7 +64,7 @@ model, about 8 new frontend pages.
 | Scheduled GitHub Actions workflow calling SSM to run the batch container | Monthly refresh with no inbound port and no new always-on service; reuses OIDC and SSM | Celery beat would put the fetch client in an always-on process |
 | Offline ML environment (`ml/`, own lockfile) | Training with scikit-learn and pandas without touching production images | Shipping scikit-learn to production (R-07) |
 | Pure-Python model scorer plus JSON artefact | Auditable, tiny, no heavy runtime libraries | Hosted ML endpoint (cost, data egress) |
-| `rule_records` table or validated YAML | Entitlements and rates as verified, dated data (Principle VII) | Constants in code cannot show source or verified date |
+| Validated YAML rule files (`backend/app/data/rules/`) | Entitlements and rates as verified, dated data (Principle VII) | Constants in code cannot show source or verified date |
 
 Not added: Airflow, Dagster, Kafka, a feature store, MLflow server, a search engine, an LLM-only classifier.
 
@@ -105,7 +105,7 @@ ml/                                 # offline environment, never imported by the
 ├── train_email_classifier.py  evaluate.py  export_model.py
 ├── reports/  model_cards/  requirements.lock
 backend/
-├── alembic/versions/0014_reentry_additive.py   # status events, rights, activity, email suggestions, rule_records,
+├── alembic/versions/0014_reentry_additive.py   # status events, rights, activity, email suggestions,
 │                                               # pipeline metadata tables, schemas, roles/grants
 ├── app/api/       rights_check.py  support.py  insights.py  email_suggestions.py  benchmarks.py  admin_data.py
 ├── app/models/    status_event.py  rights.py  support.py  email_suggestion.py  rules.py  pipeline.py

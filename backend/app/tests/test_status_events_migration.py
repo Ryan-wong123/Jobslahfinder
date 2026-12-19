@@ -20,9 +20,8 @@ BACKEND = Path(__file__).resolve().parents[2]
 MIGRATION_FILE = BACKEND / "alembic" / "versions" / "0014_reentry_additive.py"
 NEW_TABLES = {
     "application_status_events", "insight_settings", "rights_checks", "activity_log_entries", "email_suggestions",
-    "rule_records",
 }
-USER_OWNED = NEW_TABLES - {"rule_records"}
+USER_OWNED = NEW_TABLES
 PLATFORM_SCHEMAS = ("lake_raw", "lake_staging", "analytics")
 
 
@@ -237,16 +236,6 @@ def test_constraints_reject_bad_values(pg) -> None:
     _insert(conn, "email_suggestions", **suggestion)
     conn.commit()
     _reject(conn, "email_suggestions", suggestion)  # same user and content hash twice
-    _reject(
-        conn, "rule_records",
-        {"rule_key": "k", "kind": "CPF", "value_json": "{}", "source_url": "http://insecure.example.test",
-         "verified_on": "2026-12-18", "verified_by": "t", "valid_from": "2026-01-01", "version": "1"},
-    )
-    _reject(
-        conn, "rule_records",
-        {"rule_key": "k", "kind": "CPF", "value_json": "{}", "source_url": "https://ok.example.test",
-         "verified_on": "2026-12-18", "verified_by": "t", "valid_from": "2026-06-01", "valid_until": "2026-01-01", "version": "1"},
-    )
 
 
 def test_account_deletion_cascades_through_every_user_owned_new_table(pg) -> None:

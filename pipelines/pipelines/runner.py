@@ -129,22 +129,75 @@ class Pipeline:
             batch_id, is_new, status = db.land(conn, source_id, fetched)
             if status == "promoted" and not force:
                 return SourceResult(source.key, "unchanged", batch_id, rows=self._batch_rows(conn, batch_id))
+            return self._validate_and_promote(conn, run_id, source.key, contract, source_id, batch_id)
+
+    def _validate_and_promote(self, conn: Connection, run_id: int, key: str, contract: Contract, source_id: int, batch_id: int) -> SourceResult:
+        """Validate a landed batch against its contract, record the checks, then quarantine it or promote it (shared by ``run`` and ``promote_batch``)."""
+        header, raw_rows = db.load_raw(conn, batch_id)
+        result = validate(contract, header, raw_rows, previous_row_count=self._previous_rows(conn, source_id, batch_id))
+        conn.execute(text("DELETE FROM lake_raw.pipeline_check_results WHERE run_id = :r AND batch_id = :b"), dict(r=run_id, b=batch_id))
+        conn.execute(
+            text("INSERT INTO lake_raw.pipeline_check_results (run_id, batch_id, check_name, severity, passed, observed) VALUES (:r, :b, :n, :s, :p, CAST(:o AS jsonb))"),
+            [dict(r=run_id, b=batch_id, n=c.name, s=c.severity, p=c.passed, o=json.dumps(c.observed)) for c in result.checks],
+        )
+        if not result.ok:
+            conn.execute(text("UPDATE lake_raw.batches SET status = 'quarantined' WHERE id = :b"), dict(b=batch_id))
+            return SourceResult(key, "quarantined", batch_id, rows=len(raw_rows), failed_checks=[c.name for c in result.failed if c.severity == "error"])
+        self._promote(conn, contract, source_id, batch_id, result.rows)
+        return SourceResult(key, "promoted", batch_id, rows=len(result.rows))
+
+    @staticmethod
+    def _previous_rows(conn: Connection, source_id: int, batch_id: int) -> int | None:
+        return conn.execute(
+            text("SELECT row_count FROM lake_raw.batches WHERE source_id = :s AND status IN ('promoted', 'superseded') AND id <> :b ORDER BY id DESC LIMIT 1"),
+            dict(s=source_id, b=batch_id),
+        ).scalar_one_or_none()
+
+    # ---------------------------------------------------------------------------------------------------------------------
+    def _batch(self, conn: Connection, batch_id: int):
+        row = conn.execute(
+            text("SELECT b.id, b.status, b.source_id, s.key FROM lake_raw.batches b JOIN lake_raw.sources s ON s.id = b.source_id WHERE b.id = :b"),
+            dict(b=batch_id),
+        ).mappings().first()
+        if row is None:
+            raise ValueError(f"no such batch: {batch_id}")
+        if row["key"] not in self.contracts:
+            raise ValueError(f"no data contract for source {row['key']}")
+        return row, self.contracts[row["key"]]
+
+    def validate_batch(self, batch_id: int):
+        """Check a landed batch against its contract without changing anything (read-only). Returns the contract's ``ValidationResult``."""
+        with self.engine.connect() as conn:
+            row, contract = self._batch(conn, batch_id)
             header, raw_rows = db.load_raw(conn, batch_id)
-            previous = conn.execute(
-                text("SELECT row_count FROM lake_raw.batches WHERE source_id = :s AND status IN ('promoted', 'superseded') AND id <> :b ORDER BY id DESC LIMIT 1"),
-                dict(s=source_id, b=batch_id),
-            ).scalar_one_or_none()
-            result = validate(contract, header, raw_rows, previous_row_count=previous)
-            conn.execute(text("DELETE FROM lake_raw.pipeline_check_results WHERE run_id = :r AND batch_id = :b"), dict(r=run_id, b=batch_id))
+            return validate(contract, header, raw_rows, previous_row_count=self._previous_rows(conn, row["source_id"], batch_id))
+
+    def promote_batch(self, batch_id: int) -> RunReport:
+        """Validate a landed or quarantined batch and, only if every error-level check passes, make it the live batch for its source and rebuild the marts.
+
+        A batch that is already live is reported as ``unchanged``; a superseded batch is refused because a newer batch is live. A batch that fails stays or becomes quarantined.
+        """
+        with self.engine.begin() as conn:
+            db.ensure_schema(conn)
+            row, contract = self._batch(conn, batch_id)
+            run_id = conn.execute(
+                text("INSERT INTO lake_raw.pipeline_runs (started_at, git_sha) VALUES (:t, :g) RETURNING id"), dict(t=self._now(), g=git_sha()),
+            ).scalar_one()
+            if row["status"] == "superseded":
+                raise ValueError("batch is superseded by a newer live batch; promote refused")
+            if row["status"] == "promoted":
+                result = SourceResult(row["key"], "unchanged", batch_id, rows=self._batch_rows(conn, batch_id))
+            else:
+                result = self._validate_and_promote(conn, run_id, row["key"], contract, row["source_id"], batch_id)
+        marts = self._build_marts() if result.status == "promoted" else {}
+        outcome = "failed" if result.status == "quarantined" else "success"
+        with self.engine.begin() as conn:
+            layers = self._row_counts(conn)
             conn.execute(
-                text("INSERT INTO lake_raw.pipeline_check_results (run_id, batch_id, check_name, severity, passed, observed) VALUES (:r, :b, :n, :s, :p, CAST(:o AS jsonb))"),
-                [dict(r=run_id, b=batch_id, n=c.name, s=c.severity, p=c.passed, o=json.dumps(c.observed)) for c in result.checks],
+                text("UPDATE lake_raw.pipeline_runs SET finished_at = :t, outcome = :o, rows_by_layer = CAST(:r AS jsonb) WHERE id = :i"),
+                dict(t=self._now(), o=outcome, r=json.dumps(layers), i=run_id),
             )
-            if not result.ok:
-                conn.execute(text("UPDATE lake_raw.batches SET status = 'quarantined' WHERE id = :b"), dict(b=batch_id))
-                return SourceResult(source.key, "quarantined", batch_id, rows=len(raw_rows), failed_checks=[c.name for c in result.failed if c.severity == "error"])
-            self._promote(conn, contract, source_id, batch_id, result.rows)
-            return SourceResult(source.key, "promoted", batch_id, rows=len(result.rows))
+        return RunReport(run_id, outcome, [result], marts, layers)
 
     @staticmethod
     def _batch_rows(conn: Connection, batch_id: int) -> int:

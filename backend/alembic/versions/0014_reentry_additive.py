@@ -1,10 +1,10 @@
-"""Re-entry companion, additive step: status history, rights checks, activity log, email suggestions, rule records.
+"""Re-entry companion, additive step: status history, rights checks, activity log, email suggestions.
 
 Specification: specs/001-job-search-companion/data-model.md ("New user-owned tables", "System and public tables").
 Strictly additive and idempotent, nothing in an existing table is changed or removed:
 
 * creates ``application_status_events`` (append-only), ``insight_settings``, ``rights_checks``, ``activity_log_entries``,
-  ``email_suggestions`` (all user-owned, ``ON DELETE CASCADE`` from ``users``) and the system table ``rule_records``;
+  ``email_suggestions`` (all user-owned, ``ON DELETE CASCADE`` from ``users``) only; rules are loaded from reviewed YAML (``app/data/rules``), so there is no rules table;
 * backfills one ``application_status_events`` row per existing application with ``source = 'MIGRATION'`` and
   ``occurred_at = applications.updated_at`` (documented as approximate; the old timeline only held ``application_events``),
   joining on ``user_id`` equality so data never crosses users, and guarded so a re-run adds nothing;
@@ -29,7 +29,6 @@ NEW_TABLES = (
     "rights_checks",
     "activity_log_entries",
     "email_suggestions",
-    "rule_records",
 )
 
 STATUSES = "'SAVED', 'APPLIED', 'INTERVIEWING', 'OFFER', 'REJECTED', 'WITHDRAWN'"
@@ -205,27 +204,6 @@ def upgrade() -> None:
         )
         op.create_index("ix_email_suggestions_user_created", "email_suggestions", ["user_id", "created_at"])
         op.create_index("ix_email_suggestions_state_created", "email_suggestions", ["state", "created_at"])
-
-    if "rule_records" not in existing:
-        op.create_table(
-            "rule_records",
-            sa.Column("id", sa.BigInteger(), primary_key=True, autoincrement=True),
-            sa.Column("rule_key", sa.String(120), nullable=False),
-            sa.Column("kind", sa.String(20), nullable=False),
-            sa.Column("value_json", postgresql.JSONB(), nullable=False),
-            sa.Column("source_url", sa.String(2048), nullable=False),
-            sa.Column("verified_on", sa.Date(), nullable=False),
-            sa.Column("verified_by", sa.String(120), nullable=False),
-            sa.Column("valid_from", sa.Date(), nullable=False),
-            sa.Column("valid_until", sa.Date()),
-            sa.Column("version", sa.String(40), nullable=False),
-            _ts("created_at"),
-            sa.UniqueConstraint("rule_key", "version", name="uq_rule_records_key_version"),
-            sa.CheckConstraint(_in("kind", ("RETRENCHMENT", "SCHEME", "CPF", "THRESHOLD")), name="kind_allowed"),
-            sa.CheckConstraint("source_url like 'https://%'", name="source_https"),
-            sa.CheckConstraint("valid_until is null or valid_until > valid_from", name="valid_range"),
-        )
-        op.create_index("ix_rule_records_key_from", "rule_records", ["rule_key", "valid_from"])
 
     op.execute(sa.text(BACKFILL_SQL))
 

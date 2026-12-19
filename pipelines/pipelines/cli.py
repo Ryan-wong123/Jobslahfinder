@@ -3,6 +3,9 @@
 Commands
   run [--source KEY ...] [--from-dir DIR] [--force]   fetch (or read local files), validate, stage, promote, build marts
   report [--json]                                      latest run, per-source state, failed checks and source freshness
+  batches [--limit N] [--json]                         recent landed batches with id, source, status and row count (ids for validate and promote)
+  validate BATCH_ID [--json]                           check one landed batch against its contract; changes nothing (exit 1 if an error-level check fails)
+  promote BATCH_ID [--json]                            validate a landed or quarantined batch and, only if it passes, make it the live batch and rebuild the marts
   analyse [--write PATH]                               reproducible findings from the analytics marts (docs/ANALYSIS.md)
   bench [--rows N]                                     synthetic scale benchmark (throughput evidence only, never real data)
   sources                                              the verified sources and the download allowlist
@@ -43,6 +46,15 @@ def build_parser() -> argparse.ArgumentParser:
     bench = sub.add_parser("bench", help="synthetic scale benchmark through the same layers (clearly labelled synthetic)")
     bench.add_argument("--rows", type=int, default=1_000_000, help="synthetic rows to generate (100 to 50,000,000)")
     sub.add_parser("sources", help="list verified sources and the allowlist")
+    batches = sub.add_parser("batches", help="list recent landed batches")
+    batches.add_argument("--limit", type=int, default=20, help="how many batches to show (1 to 200)")
+    batches.add_argument("--json", action="store_true")
+    validate_cmd = sub.add_parser("validate", help="check one landed batch against its contract without changing anything")
+    validate_cmd.add_argument("batch_id", type=int)
+    validate_cmd.add_argument("--json", action="store_true")
+    promote_cmd = sub.add_parser("promote", help="validate a batch and make it live only if it passes")
+    promote_cmd.add_argument("batch_id", type=int)
+    promote_cmd.add_argument("--json", action="store_true")
     return parser
 
 
@@ -106,6 +118,49 @@ def main(argv: list[str] | None = None) -> int:
         data = collect_report(engine)
         print(json.dumps(data, indent=2, default=str) if args.json else _format_report(data))
         return 0
+
+    if args.command == "batches":
+        if not 1 <= args.limit <= 200:
+            print("usage error: --limit must be 1 to 200", file=sys.stderr)
+            return 2
+        with engine.connect() as conn:
+            rows = [dict(r) for r in conn.execute(text(
+                "SELECT b.id, s.key AS source, b.status, b.row_count, b.fetched_at FROM lake_raw.batches b JOIN lake_raw.sources s ON s.id = b.source_id "
+                "ORDER BY b.id DESC LIMIT :n"), dict(n=args.limit)).mappings()]
+        if args.json:
+            print(json.dumps(rows, indent=2, default=str))
+        else:
+            for r in rows:
+                print(f"{r['id']:>6}  {r['status']:11} {r['source']}  rows={r['row_count']}  fetched {r['fetched_at']}")
+        return 0
+
+    if args.command in {"validate", "promote"}:
+        pipeline = Pipeline(engine, registry, contracts, LocalFiles(Path(".")))  # these commands never download
+        try:
+            if args.command == "validate":
+                result = pipeline.validate_batch(args.batch_id)
+                checks = [{"name": c.name, "severity": c.severity, "passed": c.passed, "observed": c.observed} for c in result.checks]
+                if args.json:
+                    print(json.dumps({"batch_id": args.batch_id, "ok": result.ok, "checks": checks}, indent=2, default=str))
+                else:
+                    print(f"batch {args.batch_id}: {'ok' if result.ok else 'FAILED'} ({sum(1 for c in checks if c['passed'])} of {len(checks)} checks passed)")
+                    for c in checks:
+                        if not c["passed"]:
+                            print(f"  {c['severity']:7} {c['name']}  observed={c['observed']}")
+                return 0 if result.ok else 1
+            report = pipeline.promote_batch(args.batch_id)
+        except ValueError as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 2
+        item = report.sources[0]
+        if args.json:
+            print(json.dumps({"run_id": report.run_id, "outcome": report.outcome, "result": item.__dict__, "marts": report.marts}, indent=2, default=str))
+        else:
+            extra = f" failed checks: {', '.join(item.failed_checks)}" if item.failed_checks else ""
+            print(f"run {report.run_id}: {report.outcome}; batch {item.batch_id} {item.status}{extra}")
+            if report.marts:
+                print("  marts: " + ", ".join(f"{k}={v}" for k, v in report.marts.items()))
+        return 0 if report.outcome == "success" else 1
 
     if args.command == "bench":
         from pipelines.bench import run_benchmark

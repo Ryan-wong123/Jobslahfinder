@@ -96,8 +96,8 @@ No route changes status without `confirm`.
 
 ## Non-HTTP interfaces
 
-- **Pipeline CLI** (`python -m pipelines ...`): `run [--source KEY] [--dry-run]`, `validate --batch ID`, `promote`, `report`,
-  `bench --rows N` (synthetic scale benchmark, clearly labelled). Exit code non-zero on failed checks. Not exposed over HTTP.
+- **Pipeline CLI** (`python -m pipelines ...`): `run [--source KEY ...] [--from-dir DIR] [--force]`, `batches [--limit N]` (ids of recent batches), `validate BATCH_ID` (read-only contract check; exit 1 if an error-level check fails), `promote BATCH_ID` (validate, then make live only if it passes; refuses a superseded batch), `report`, `analyse`, `sources`,
+  `bench --rows N` (synthetic scale benchmark, clearly labelled). Exit code 1 on failed checks, 2 on usage or configuration errors. Not exposed over HTTP.
 - **ML CLI** (`ml/`): `train`, `evaluate`, `export`, `report`; all take `--seed`; outputs under `ml/reports/`.
 
 ## Security tests required per route group

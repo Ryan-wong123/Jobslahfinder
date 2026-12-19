@@ -26,6 +26,11 @@
 - `infra/scripts/acceptance-live.py`: 27 API-level acceptance steps passed against a live server with real PostgreSQL and Redis.
 - Corrected SC-110: the images contain HTTP libraries (Gemini SDK dependencies); the guarantee is that no web, worker or maintenance code makes outbound requests to user-supplied or non-allowlisted addresses.
 
+### Changed after the specification analysis (2026-12-19)
+- Pipeline CLI gains `batches`, `validate` and `promote` for single batches.
+- Removed the unused `rule_records` table from migration `0014` (rules are YAML files); if you applied `0014` to a database you keep, run `DROP TABLE IF EXISTS rule_records`.
+- Task, data-model and contract text reconciled with what was built.
+
 ### Fixed
 - Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
 - Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.
