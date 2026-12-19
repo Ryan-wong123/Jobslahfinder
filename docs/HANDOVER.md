@@ -47,7 +47,7 @@ Set these on the host (values only you hold; never commit them or paste them int
 
 - [ ] From a machine that can reach the site, run `python infra/scripts/acceptance-live.py https://YOUR-DOMAIN --admin-email ADMIN_EMAIL` with `ADMIN_PASSWORD` set in the environment. It registers throwaway users, runs 27 API checks and deletes them. The script signs in the admin through first-time two-factor setup, so use a fresh admin account created for the test (it cannot log in to an admin that already has two-factor, because it would need your authenticator code).
 - [ ] Walk `specs/001-job-search-companion/quickstart.md` Q-1 to Q-7 in a browser once and note the date and commit in the progress log of `tasks.md`.
-- [ ] Confirm at least 1 GB of host memory stays free in normal use; tick T197 only if it does. **On 2026-12-19 the production host showed about 673 MB available, so this currently fails** (see D-06); fix it with lower container limits, a larger instance or swap, then re-measure.
+- [ ] Confirm at least 1 GB of host memory stays free in normal use; tick T197 only if it does. **On 2026-12-19 the production host showed about 673 to 698 MB available; after the tuning in D-10 it shows about 898 MB, still about 125 MB short.** The remaining option is a larger instance (t3.medium, 4 GB), which you do in the AWS console; then re-run the Host Memory Report workflow and update `docs/deploymentarchitecture.md` (hand-maintained, and it still lists the removed `beat` container).
 
 ## 6. The pilot (D-04: you chose yes; T190, T191)
 
