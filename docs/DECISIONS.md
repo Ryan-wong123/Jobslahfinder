@@ -3,6 +3,10 @@
 Short records of decisions that shape the specification in `specs/001-job-search-companion/`. Newest first. "Proposed" means
 the agent recorded a default and the owner has not yet confirmed it.
 
+## D-05 dbt (2026-12-19) - DECIDED: skip
+
+**Decision (owner)**: do not adopt dbt. Transformations stay as plain SQL marts run by `pipelines/runner.py`, tested by the pipeline suite and data contracts.
+
 ## D-04 Real-data pilot (2026-12-18) - DECIDED: yes
 
 **Decision (owner, 2026-12-18)**: run a 2-week pilot with at least 10 consenting people to measure the email suggestions
