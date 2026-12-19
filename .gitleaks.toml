@@ -28,3 +28,15 @@ commits = [
 paths = [
   '''backend/app/tests/companion_support\.py''',
 ]
+
+[[allowlists]]
+description = "Rule and source key names in the rules-as-data and source registry files are identifiers, not secrets (false positives of generic-api-key)"
+condition = "AND"
+paths = [
+  '''backend/app/data/rules/.*\.yml''',
+  '''pipelines/sources\.yml''',
+]
+regexTarget = "line"
+regexes = [
+  '''^\s*(-\s*)?(rule_key|key|only_reachable_via):\s*\S.*$''',
+]
