@@ -113,3 +113,34 @@ def test_cli_commands_and_exit_codes(engine, registry, contracts, fixture_dir, m
     assert cli.main(["promote", str(bad), "--json"]) == 1
     assert json.loads(capsys.readouterr().out)["result"]["status"] == "quarantined"
     assert cli.main(["promote", str(good)]) == 0 and "unchanged" in capsys.readouterr().out
+
+
+# ---- production privilege model (found by the first live run) ----
+
+def test_schema_in_place_is_detected_and_ensure_schema_then_runs_no_ddl(engine, registry, contracts, fixture_dir) -> None:
+    from pipelines import db
+
+    with engine.begin() as conn:
+        assert db.schema_in_place(conn) is False
+        db.ensure_schema(conn)
+        assert db.schema_in_place(conn) is True
+    # a role that may not create schemas or indexes (as in production) must still be able to run the pipeline against existing objects
+    with engine.begin() as conn:
+        conn.execute(text("CREATE ROLE pipeline_limited LOGIN PASSWORD 'x' NOSUPERUSER NOCREATEDB NOCREATEROLE"))
+        conn.execute(text("GRANT USAGE, CREATE ON SCHEMA lake_raw, lake_staging, analytics TO pipeline_limited"))
+        conn.execute(text("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA lake_raw, lake_staging, analytics TO pipeline_limited"))
+        conn.execute(text("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA lake_raw, lake_staging, analytics TO pipeline_limited"))
+    limited_url = engine.url.set(username="pipeline_limited", password="x")
+    import sqlalchemy as sa
+
+    limited = sa.create_engine(limited_url, poolclass=sa.pool.NullPool)
+    try:
+        with limited.begin() as conn:
+            with pytest.raises(sa.exc.ProgrammingError):
+                conn.execute(text("CREATE SCHEMA IF NOT EXISTS lake_raw"))  # the failure seen in production
+        with limited.begin() as conn:
+            db.ensure_schema(conn)  # no error: nothing is executed
+        report = Pipeline(limited, registry, contracts, LocalFiles(fixture_dir)).run()
+        assert report.outcome == "success" and all(r.status == "promoted" for r in report.sources)
+    finally:
+        limited.dispose()
