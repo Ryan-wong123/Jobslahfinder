@@ -17,6 +17,9 @@
 - Account erasure and data export cover every new user-owned table. Audit log has new events and redacted keys.
 - CI: new `data-and-ml` job, feature library tests, Bandit over `pipelines/`.
 
+### Security
+- DOCX resume parsing uses `defusedxml` (new pinned dependency) instead of the standard-library XML parser.
+
 ### Known limits
 - No pilot with real users; email model never evaluated on real mail; pipeline image and dbt not built or adopted; CI changes not yet run on GitHub.
 

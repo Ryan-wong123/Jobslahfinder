@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 import re
 import time
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as DefusedET
 import uuid
 from zipfile import BadZipFile, ZipFile
 
@@ -746,7 +746,7 @@ def extract_docx_text(content: bytes, *, max_chars: int) -> str:
             document_xml = document.read(DOCX_DOCUMENT_XML_MAX_BYTES + 1)
     if len(document_xml) > DOCX_DOCUMENT_XML_MAX_BYTES:
         raise ResumeValidationError("document_too_large")
-    root = ET.fromstring(document_xml)
+    root = DefusedET.fromstring(document_xml)  # refuses entity expansion, external entities and DTDs
     parts: list[str] = []
     for element in root.iter():
         if element.tag.endswith("}t") and element.text:

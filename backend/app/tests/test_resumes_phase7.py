@@ -823,3 +823,29 @@ def test_extracted_profile_edit_rejects_html_text(client: TestClient, db_session
     extraction = db_session.scalar(select(ResumeExtraction).where(ResumeExtraction.resume_id == resume_id))
     assert extraction is not None
     assert extraction.skills_json is None
+
+
+DOCX_BODY = (
+    '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+    "<w:body><w:p><w:r><w:t>Python engineer</w:t></w:r></w:p></w:body></w:document>"
+)
+
+
+def test_docx_text_is_extracted_from_ordinary_xml() -> None:
+    content = docx_archive({"[Content_Types].xml": "<Types></Types>", "word/document.xml": DOCX_BODY})
+    assert resume_service.extract_docx_text(content, max_chars=1000) == "Python engineer"
+
+
+@pytest.mark.parametrize(
+    "xml",
+    [
+        # entity expansion ("billion laughs")
+        '<?xml version="1.0"?><!DOCTYPE d [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]><d>&b;&b;&b;&b;</d>',
+        # external entity
+        '<?xml version="1.0"?><!DOCTYPE d [<!ENTITY x SYSTEM "file:///etc/passwd">]><d>&x;</d>',
+    ],
+)
+def test_docx_xml_with_entities_or_dtd_is_refused(xml: str) -> None:
+    content = docx_archive({"[Content_Types].xml": "<Types></Types>", "word/document.xml": xml})
+    with pytest.raises(ValueError):  # defusedxml's EntitiesForbidden is a ValueError
+        resume_service.extract_docx_text(content, max_chars=1000)

@@ -14,7 +14,7 @@ Tools run: Bandit (medium and above) over `backend/app` and `pipelines/pipelines
 
 ## Findings
 
-1. **Pre-existing, not changed here**: `backend/app/services/resumes.py:749` parses DOCX `document.xml` with the standard-library XML parser. Input is size-capped and the DOCX archive members are validated first, but `defusedxml` would remove the entity-expansion class of risk entirely. Recommended follow-up.
+1. **Fixed 2026-12-19**: `backend/app/services/resumes.py` parsed DOCX `document.xml` with the standard-library XML parser (Bandit B314). It now uses `defusedxml` (pinned in `pyproject.toml` and both lock files), which refuses entity expansion, external entities and DTDs. Tests feed a billion-laughs payload and an external-entity payload and expect refusal; an ordinary document still extracts. Bandit no longer reports B314.
 2. `services/labour_market.py:118,143` build SQL with an f-string (Bandit B608, low confidence). The interpolated names come from a fixed internal table of mart names and the route accepts only a `Literal` of four values, so no user text reaches the query; left as is and covered by a validation test.
 3. `config.py` bind-all-interfaces findings are container defaults behind Nginx (pre-existing).
 4. Not verified: the pipeline Docker image was not built (no Docker daemon in this environment), and `test-database-security.py` could not run for the same reason.
