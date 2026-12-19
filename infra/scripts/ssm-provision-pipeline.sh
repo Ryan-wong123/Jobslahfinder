@@ -88,7 +88,7 @@ jq -n --arg b64 "$B64" --arg user "$REMOTE_USER" '{
     "set -eu",
     "trap '"'"'rm -f /tmp/jobslah-provision.sh'"'"' EXIT",
     ("echo " + $b64 + " | base64 -d > /tmp/jobslah-provision.sh"),
-    "chmod 700 /tmp/jobslah-provision.sh",
+    "chmod 755 /tmp/jobslah-provision.sh",
     ("sudo -u " + $user + " -H bash -c " + ("set -o pipefail; bash /tmp/jobslah-provision.sh 2>&1 | bash " + "'"$DEPLOY_PATH"'" + "/infra/scripts/mask-logs.sh" | @sh))
   ],
   executionTimeout: ["600"]

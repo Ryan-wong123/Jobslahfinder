@@ -38,6 +38,9 @@ for name, kwargs in {
 }.items():
     check(f"refuses {name}", run(**kwargs).returncode != 0)
 
+script_text = SCRIPT.read_text()
+check("the temporary script is readable by the remote user (mode 755) and removed afterwards", "chmod 755 /tmp/jobslah-provision.sh" in script_text and "rm -f /tmp/jobslah-provision.sh" in script_text)
+
 # --- behaviour of the remote script against stubs ---
 with tempfile.TemporaryDirectory() as tmp:
     deploy = Path(tmp) / "deploy"
