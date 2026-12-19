@@ -114,6 +114,10 @@ the Python client peaked at 54.7 MiB because no rows pass through it. Limits: it
 production t3.small, and it shows the design scales, not that the official tables (a few thousand rows) need it. The real run uses the
 Python row validator, which holds a file in memory and is meant for files up to the 20 MiB fetch cap.
 
+### First production run (2026-12-19)
+
+The workflow `data-refresh.yml` ran on the production host through Systems Manager and promoted 6 sources (523, 106, 742, 318, 106 and 114 rows) and built the 5 marts. It took four fixes to get there, all in `docs/DECISIONS.md`: the pipeline role and password (D-07), the memory guard on the 2 GB host (D-06), the pipeline's Docker network (D-08) and not creating schemas that the migration owns (D-09). The host has about 675 MB free with the stack running, below the 1 GB target (SC-111).
+
 ### Known limits and next steps
 
 - The Docker image (`pipelines/Dockerfile`) was built on 2026-12-19 (280 MB) and run with the compose hardening (read-only filesystem, no capabilities, no-new-privileges, 768 MB limit)

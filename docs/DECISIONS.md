@@ -3,11 +3,11 @@
 Short records of decisions that shape the specification in `specs/001-job-search-companion/`. Newest first. "Proposed" means
 the agent recorded a default and the owner has not yet confirmed it.
 
-## D-07 One-time pipeline role provisioning through Systems Manager (2026-12-19) - DECIDED by the owner
+## D-07 One-time pipeline role provisioning through Systems Manager (2026-12-19) - DONE and removed
 
-**Situation**: the first data refresh reached the database step and stopped with `PIPELINE_DATABASE_URL is not set`: the production `.env` had no pipeline password, so the `jobapp_pipeline` role did not exist.
-**Decision (owner)**: add a manual-only workflow, `provision-pipeline-role.yml`, that sets this up on the host through Systems Manager (the same OIDC role and mechanism as deploy and data refresh) instead of the owner typing the commands. The password is generated on the server and never leaves it; output goes through `mask-logs.sh`; only the postgres container is recreated, briefly, with its data volume kept; running it again changes nothing. Tests in `infra/scripts/test-ssm-provision.py` run the remote script against stub commands.
-**Follow-up**: delete the workflow and `infra/scripts/ssm-provision-pipeline.sh` after the first successful run, so no privileged one-off automation stays in the repository.
+**Situation**: the first data refresh stopped with `PIPELINE_DATABASE_URL is not set`: the production `.env` had no pipeline password, so the `jobapp_pipeline` role did not exist.
+**What was done (owner approved)**: a manual-only workflow ran a script on the host through Systems Manager (the same OIDC role and mechanism as deploy and data refresh). It backed up `.env`, generated the password **on the server** (never printed; output masked), wrote `PIPELINE_DATABASE_URL`, recreated only the postgres container (data volume kept), ran `provision-db-roles.sh` and checked that the role signs in, can create in `lake_raw` and cannot read `public.users`. It succeeded on 2026-12-19 (run 50515046612); an earlier attempt failed harmlessly because the temporary script was not readable by the remote user (fixed in #141).
+**Removed**: the workflow, `infra/scripts/ssm-provision-pipeline.sh` and its test were deleted afterwards so no privileged one-off automation stays in the repository. They remain in Git history (pull requests #140 and #141). `.env.bak-pipeline-<timestamp>` remains on the host; delete it when you are satisfied, because it holds the older production settings.
 
 ## D-08 Pipeline network in production (2026-12-19)
 
