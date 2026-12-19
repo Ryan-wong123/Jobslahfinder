@@ -389,7 +389,7 @@ jobs:
         run: for f in infra/scripts/*.sh; do bash -n "$f"; done
 
       - name: Build application images
-        run: docker compose build backend frontend worker maintenance beat
+        run: docker compose build backend frontend worker maintenance
         env:
           POSTGRES_DB: jobapp
           POSTGRES_USER: jobapp
@@ -438,7 +438,7 @@ jobs:
         run: python infra/scripts/test-ssm-logs.py
 
       - name: Test the data-refresh and memory-report scripts
-        run: python infra/scripts/test-ssm-pipeline.py && python infra/scripts/test-ssm-memory.py
+        run: python infra/scripts/test-ssm-pipeline.py && python infra/scripts/test-ssm-memory.py && python infra/scripts/test-ssm-trim.py
 
       - name: Scan built backend image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25

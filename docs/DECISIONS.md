@@ -3,6 +3,14 @@
 Short records of decisions that shape the specification in `specs/001-job-search-companion/`. Newest first. "Proposed" means
 the agent recorded a default and the owner has not yet confirmed it.
 
+## D-10 Memory headroom on the t3.small (2026-12-19) - DECIDED by the owner: options A and B
+
+**Measured** (read-only host report): 1,905 MB total, 1,207 MB used, 698 MB available (target for SC-111: 1 GB); a 2 GB swap file exists with 188 MB used; no out-of-memory kills in 14 days. The biggest users were five Celery processes (worker with two children, beat, maintenance, about 590 MB RSS), dockerd 139, uvicorn 137, next-server 88, and idle host services (multipathd 26 and others).
+**Option A (software tuning)**: worker concurrency 2 to 1 with `--max-memory-per-child=262144` (a child is replaced after a task that grows past 256 MB), and `MALLOC_ARENA_MAX=2` for the Python containers. Effect: background jobs such as resume extraction run one at a time.
+**Option B (structural)**: (1) the scheduler (celery beat) now runs inside the maintenance worker (`-B`, solo pool) instead of as its own container, saving about 100 MB. This gives up the separate `beat` container's isolation, so the scheduler process now holds the maintenance worker's credentials (it only enqueues tasks); liveness is kept by extending the maintenance health check to require both a worker ping and a recent scheduler dispatch (the heartbeat file is now written for the maintenance role too). (2) A one-time workflow stops, disables and masks idle host services (multipathd, ModemManager, udisks2, fwupd), reversible with `systemctl unmask` and `enable --now`.
+**Honest expectation**: these save roughly 250 to 300 MB, which gets the host to about 1 GB available but may fall just short; the report is re-run afterwards and the result recorded in SC-111. A bigger instance remains the way to meet the target with margin.
+**Follow-ups**: `docs/deploymentarchitecture.md` still lists the `beat` container and is hand-maintained; update it yourself. Delete `trim-host-services.yml` and `infra/scripts/ssm-trim-host.sh` after use.
+
 ## D-07 One-time pipeline role provisioning through Systems Manager (2026-12-19) - DONE and removed
 
 **Situation**: the first data refresh stopped with `PIPELINE_DATABASE_URL is not set`: the production `.env` had no pipeline password, so the `jobapp_pipeline` role did not exist.

@@ -74,7 +74,7 @@ services:
     restart: unless-stopped
     env_file:
       - .env
-    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "private", "--loglevel=INFO", "--concurrency=2", "-Ofair"]
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "private", "--loglevel=INFO", "--concurrency=1", "--max-memory-per-child=262144", "-Ofair"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -95,7 +95,7 @@ services:
     environment:
       SERVICE_ROLE: maintenance
       DATABASE_URL: ${MAINTENANCE_DATABASE_URL:-${DATABASE_URL:-}}
-    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "private-maintenance", "--loglevel=INFO", "--pool=solo", "-n", "maintenance@%h"]
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "private-maintenance", "--loglevel=INFO", "--pool=solo", "-B", "--schedule=/tmp/celerybeat-schedule", "-n", "maintenance@%h"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -134,28 +134,6 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-
-  beat:
-    image: ${BACKEND_IMAGE:-jobslahfinder-backend:local}
-    build:
-      context: ./backend
-    restart: unless-stopped
-    env_file:
-      - .env
-    command:
-      [
-        "celery",
-        "-A",
-        "app.workers.celery_app",
-        "beat",
-        "--loglevel=INFO",
-        "--schedule=/tmp/celerybeat-schedule"
-      ]
-    depends_on:
-      redis:
-        condition: service_healthy
-    networks:
-      - internal
 
   frontend:
     image: ${FRONTEND_IMAGE:-jobslahfinder-frontend:local}

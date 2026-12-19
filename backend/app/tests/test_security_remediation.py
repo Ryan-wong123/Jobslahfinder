@@ -206,3 +206,11 @@ def test_scheduler_heartbeat_records_successful_beat_publication(tmp_path, monke
     monkeypatch.setattr(module, "settings", get_settings().model_copy(update={"service_role": "beat"}))
     module.record_scheduler_dispatch()
     assert heartbeat.is_file()
+    # the scheduler now runs inside the maintenance worker, so that role records dispatches too (decision D-10); the plain worker role does not
+    heartbeat.unlink()
+    monkeypatch.setattr(module, "settings", get_settings().model_copy(update={"service_role": "worker"}))
+    module.record_scheduler_dispatch()
+    assert not heartbeat.exists()
+    monkeypatch.setattr(module, "settings", get_settings().model_copy(update={"service_role": "maintenance"}))
+    module.record_scheduler_dispatch()
+    assert heartbeat.is_file()
