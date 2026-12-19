@@ -12,7 +12,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import column, func, select, table, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
@@ -108,6 +108,11 @@ def attribution(title: str, refreshed_at: str | None) -> str:
     )
 
 
+def _mart_table(info: MartInfo):
+    """A Core table for an analytics mart, built from the fixed registry above (never from request text), so no SQL string is assembled."""
+    return table(info.name, *(column(c) for c in info.columns), schema="analytics")
+
+
 def overview(db: Session) -> dict[str, Any]:
     items = []
     for info in MARTS.values():
@@ -115,7 +120,8 @@ def overview(db: Session) -> dict[str, Any]:
         period: dict[str, str | None] = {"from": None, "to": None}
         if refreshed_at is not None:
             try:
-                row = db.execute(text(f"SELECT min({info.period_column}), max({info.period_column}) FROM analytics.{info.name}")).first()
+                mart = _mart_table(info)
+                row = db.execute(select(func.min(mart.c[info.period_column]), func.max(mart.c[info.period_column]))).first()
                 period = {"from": row[0], "to": row[1]}
             except (ProgrammingError, OperationalError):
                 db.rollback()
@@ -132,15 +138,16 @@ def read_mart(db: Session, name: str, *, from_quarter: str | None = None, limit:
     refreshed_at, count = _refresh(db, name)
     if refreshed_at is None:
         raise NotAvailable(name)
-    clause, params = "", {"limit": max(1, min(limit, MAX_ROWS))}
+    mart = _mart_table(info)
+    query = select(*mart.c)
     if from_quarter is not None:
         if not QUARTER_RE.match(from_quarter):
             raise ValueError("bad quarter")
-        clause, params["from_q"] = f"WHERE {info.period_column} >= :from_q", from_quarter
-    columns = ", ".join(info.columns)
+        query = query.where(mart.c[info.period_column] >= from_quarter)
+    # newest first with the limit, then restored to chronological order below
+    query = query.order_by(*(mart.c[c.strip()].desc() for c in info.order_by.split(","))).limit(max(1, min(limit, MAX_ROWS)))
     try:
-        # newest first with the limit, then restored to chronological order below
-        rows = db.execute(text(f"SELECT {columns} FROM analytics.{name} {clause} ORDER BY {info.order_by} DESC LIMIT :limit"), params).all()
+        rows = db.execute(query).all()
     except (ProgrammingError, OperationalError) as error:
         db.rollback()
         raise NotAvailable(name) from error
