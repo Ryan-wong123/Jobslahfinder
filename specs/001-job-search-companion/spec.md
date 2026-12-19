@@ -496,7 +496,7 @@ Targets are stated before measurement and reported as measured, whatever the res
   suggestions) are denied and audited; the export and account deletion cover every new user-owned table.
 - **SC-110** 0 server requests to user-supplied addresses or non-allowlisted hosts, enforced by an automated test and by
   the fetch module's refusal tests; the web, worker and maintenance **code** contains no HTTP client and no code path requests a user-supplied or non-allowlisted address. (Corrected 2026-12-19: the images do still carry HTTP libraries as transitive dependencies of the Gemini SDK used by the existing AI features, so the guarantee is at code level, enforced by `test_no_outbound.py`, not at package level.)
-- **SC-111** After deployment, at least 1 GB of host memory remains free in normal use (existing SC-008).
+- **SC-111** After deployment, at least 1 GB of host memory remains free in normal use (existing SC-008). **Measured 2026-12-19 on the production t3.small: about 673 MB available with the stack running, so this criterion is not met** (decision D-06 lowers only the pipeline's own start guard to 512 MB).
 - **SC-112** A pilot with at least 10 consenting people over 2 weeks reports measured outcomes (suggestion acceptance rate,
   corrections, time to update the board, usefulness rating). Results are reported whatever they are; no pilot, no claim.
 - **SC-113** The README lets a new reader understand the problem, architecture, data sources, models, results and limits in

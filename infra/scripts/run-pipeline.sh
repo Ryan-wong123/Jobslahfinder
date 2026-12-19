@@ -3,7 +3,7 @@
 # Refuses to start when the host has less than MIN_FREE_MB of available memory, so a refresh can never push the site below the
 # 1 GB of headroom it needs. Extra arguments are passed to the pipeline (for example: --source KEY, --force).
 set -Eeuo pipefail
-MIN_FREE_MB="${PIPELINE_MIN_FREE_MB:-1024}"
+MIN_FREE_MB="${PIPELINE_MIN_FREE_MB:-512}"
 available_kb="$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)"
 available_mb=$(( available_kb / 1024 ))
 if [ "$available_mb" -lt "$MIN_FREE_MB" ]; then

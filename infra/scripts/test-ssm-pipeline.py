@@ -31,6 +31,10 @@ check("a source key and force are passed through", "--source mom_reentry_6m_quar
 for name, bad in [("shell metacharacters in the source", "x; rm -rf /"), ("upper case source", "BAD"), ("path-like source", "../etc"), ("backticks", "`id`"), ("space", "a b")]:
     r = run(PIPELINE_SOURCE=bad)
     check(f"refuses {name}", r.returncode != 0 and "rm -rf" not in r.stdout, r.stdout)
+check("the memory guard defaults to 512 MB and is exported to the batch", 'export PIPELINE_MIN_FREE_MB="512"' in ok.stdout, ok.stdout)
+check("the memory guard can be raised", 'export PIPELINE_MIN_FREE_MB="1024"' in run(PIPELINE_MIN_FREE_MB="1024").stdout)
+for bad_guard in ("255", "4097", "50", "abc", "512; id", "0x200"):
+    check(f"refuses a memory guard of {bad_guard!r}", run(PIPELINE_MIN_FREE_MB=bad_guard).returncode != 0)
 check("refuses a bad force value", run(PIPELINE_FORCE="yes; id").returncode != 0)
 check("refuses a bad instance id", run(INSTANCE_ID="i-nope").returncode != 0)
 check("refuses a relative deploy path", run(DEPLOY_PATH="opt/x").returncode != 0)
