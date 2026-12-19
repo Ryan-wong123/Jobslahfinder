@@ -495,7 +495,7 @@ Targets are stated before measurement and reported as measured, whatever the res
 - **SC-109** 100% of attempts to read another user's new entities (status events, rights checks, activity log, email
   suggestions) are denied and audited; the export and account deletion cover every new user-owned table.
 - **SC-110** 0 server requests to user-supplied addresses or non-allowlisted hosts, enforced by an automated test and by
-  the fetch module's refusal tests; the web, worker and maintenance images contain no HTTP client.
+  the fetch module's refusal tests; the web, worker and maintenance **code** contains no HTTP client and no code path requests a user-supplied or non-allowlisted address. (Corrected 2026-12-19: the images do still carry HTTP libraries as transitive dependencies of the Gemini SDK used by the existing AI features, so the guarantee is at code level, enforced by `test_no_outbound.py`, not at package level.)
 - **SC-111** After deployment, at least 1 GB of host memory remains free in normal use (existing SC-008).
 - **SC-112** A pilot with at least 10 consenting people over 2 weeks reports measured outcomes (suggestion acceptance rate,
   corrections, time to update the board, usefulness rating). Results are reported whatever they are; no pilot, no claim.

@@ -53,8 +53,7 @@ cd frontend && npm run lint && npm run typecheck && npm run build && npm run tes
 python -m pipelines run && python -m pipelines analyse   # needs network access to the two allowlisted hosts
 ```
 
-**Limits, stated plainly.** No pilot with real users has been run; the email model was never evaluated on real mail; benefit figures are advisory estimates from public rules; the pipeline Docker image and dbt were not
-built or adopted; CI changes have not yet run on GitHub; there is no public demo link yet. Nothing in this product is legal, financial or government advice.
+**Limits, stated plainly.** No pilot with real users has been run; the email model was never evaluated on real mail; benefit figures are advisory estimates from public rules; dbt is deliberately not used (the pipeline image was built and run once in a sandbox, not yet in CI or on the VM); CI changes have not yet run on GitHub; there is no public demo link yet. Nothing in this product is legal, financial or government advice.
 
 ## Direction (specified 2026-12-18)
 
@@ -67,7 +66,7 @@ checklist in [`tasks.md`](specs/001-job-search-companion/tasks.md); only ticked 
 |------------|--------------------|
 | **Retrenchment Rights Check** (`/rights`): advisory benefit range, MOM notification, TADM deadline, from verified official rules, with optional saved checks and deadline reminders | Delivered (backend, tests, frontend) |
 | Append-only application status history and a derived "no reply yet" flag | Delivered |
-| **Labour-market data platform**: allowlisted download of official open data, raw/staging/analytics layers, data contracts, quarantine, idempotent runs, marts, public insights (`/insights`), admin quality view (`/admin/data`) | Delivered; live run against the real sources passed 81/81 checks ([`docs/DATA_PLATFORM.md`](docs/DATA_PLATFORM.md)); image build and dbt not verified |
+| **Labour-market data platform**: allowlisted download of official open data, raw/staging/analytics layers, data contracts, quarantine, idempotent runs, marts, public insights (`/insights`), admin quality view (`/admin/data`) | Delivered; live run against the real sources passed 81/81 checks ([`docs/DATA_PLATFORM.md`](docs/DATA_PLATFORM.md)); image built and run once in a sandbox; dbt deliberately not used |
 | **Email-to-status suggestions** with a small model trained offline and scored in pure Python, and a documented labelled dataset | Delivered; synthetic and hand-authored data only, real-world accuracy unknown ([`docs/ML.md`](docs/ML.md)) |
 | **Support Navigator** and Jobseeker Support activity log (`/support`) | Delivered; six hand-prepared profiles ([`docs/support-cases.md`](docs/support-cases.md)) |
 | **Offer, salary and runway tools** (`/benchmarks`): percentile position from official MOM wages, CPF and take-home estimate, runway | Delivered; no AI |

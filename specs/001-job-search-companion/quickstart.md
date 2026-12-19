@@ -27,8 +27,7 @@ fit, drafts, interview, routine, guide) remain valid for the delivered baseline 
 4. Run against live hosts: expect batches with address, checksum, row count; peak memory and duration recorded.
 5. Open `/insights`: each chart shows source, period, refresh time and the method note. Open `/admin/data` as admin: run history,
    failed checks and freshness appear; no user data.
-6. Confirm no HTTP client is importable in the backend image: `python -c "import httpx"` fails there, and
-   `test_no_outbound.py` passes.
+6. Run `test_no_outbound.py`: it passes, so no web, worker or maintenance source imports an HTTP client or fetches a user-supplied address (the images still contain HTTP libraries pulled in by the Gemini SDK, so the guarantee is at code level).
 
 ## Q-3 Email suggestions (US3, SC-104, SC-105)
 

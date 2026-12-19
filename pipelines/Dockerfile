@@ -1,6 +1,6 @@
 # Batch image for the offline data pipeline (specs FR-062, plan Complexity Tracking). It is run on demand with
-# `docker compose --profile pipeline run --rm pipeline run`, never as an always-on service, and it is the only image that contains an
-# HTTP client. The web, worker and maintenance images must not (backend/app/tests/test_no_outbound.py).
+# `docker compose --profile pipeline run --rm pipeline run`, never as an always-on service, and it is the only image whose own code
+# fetches from the network. The web, worker and maintenance code must not (backend/app/tests/test_no_outbound.py).
 FROM python:3.15-slim@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928
 
 LABEL org.opencontainers.image.source="https://github.com/Ryan-wong123/Jobslahfinder"

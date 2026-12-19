@@ -113,10 +113,11 @@ Python row validator, which holds a file in memory and is meant for files up to 
 
 ### Known limits and next steps
 
-- The Docker image (`pipelines/Dockerfile`) and the compose profile are written and the hash-pinned lock was installed and run in a clean
-  virtual environment, but the image itself was **not built** (no Docker daemon in the development environment).
-- dbt was not used: the marts are plain SQL files run by the pipeline, because dbt could not be verified against a database here. Lineage is the
-  table in this document plus `mart_refresh.source_batches`. Adding dbt is possible later without changing the contracts.
+- The Docker image (`pipelines/Dockerfile`) was built on 2026-12-19 (280 MB) and run with the compose hardening (read-only filesystem, no capabilities, no-new-privileges, 768 MB limit)
+  against the live hosts: success, 6 batches promoted, 5 marts built, sampled memory about 53 MiB. The build needed the sandbox proxy's CA certificate, which is a property of that sandbox, not of the Dockerfile.
+  It has not been built or run in CI or on the target VM.
+- dbt is deliberately not used (owner decision D-05): the marts are plain SQL files run by the pipeline. Lineage is the
+  table in this document plus `mart_refresh.source_batches`.
 - Retrenchment counts and the unemployment rate were not found as open datasets (see `pipelines/sources.yml`); the marts use re-entry rates and
   the vacancy ratio. Three further datasets have verified ids but no column check yet.
 
