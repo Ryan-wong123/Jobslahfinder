@@ -1,5 +1,25 @@
 # Changelog
 
+## Re-entry companion and data platform (2026-12-18 to 2026-12-19)
+
+### Added
+- **Rights Check** (`/rights`, `/rights-check/*`): advisory retrenchment benefit range, MOM notification and TADM deadlines from verified rules; optional saved checks (max 5) with deadline reminders.
+- **Status history and "no reply yet"**: append-only `application_status_events` (migration 0014) and a derived, never-stored no-reply flag with a per-user threshold.
+- **Data platform** (`pipelines/`): allowlisted download from data.gov.sg into `lake_raw`, `lake_staging` and `analytics` (migration 0014a), data contracts, quarantine, idempotent runs, five SQL marts, CLI, `data-refresh` workflow, `pipeline` Compose profile and database role; public `/insights/labour-market` routes and `/insights` page; `/admin/data/*` routes and `/admin/data` page.
+- **Email suggestions** (`/email-suggestions/*`): pasted text or `.eml`, TF-IDF + logistic regression trained offline in `ml/` and scored in pure Python, keyword baseline, model card, data sheet, labelling guide. Suggestions never change an application without confirmation.
+- **Support Navigator and Jobseeker Support activity log** (`/support`, `/support/*`).
+- **Benchmarks** (`/benchmarks`, `/benchmarks/*`): salary percentile position from official MOM wages, offer comparison with CPF and take-home estimate, runway. No AI.
+- **Personal insights** (`/insights/me`, `/insights/me/settings`) and administrator product metrics (`/admin/data/product-metrics`, groups under 10 hidden).
+- Documents: `docs/DATA_PLATFORM.md`, `docs/ML.md`, `docs/ANALYSIS.md`, `docs/BASELINE.md`, `docs/DECISIONS.md`, `docs/support-cases.md`, `docs/insight-cases.md`, `docs/PILOT.md`, `docs/PRODUCT_RESEARCH.md`, `docs/THREAT_REVIEW.md`.
+
+### Changed
+- `test_no_outbound.py` now allows an HTTP client only in `pipelines/pipelines/fetch.py` and scans `pipelines/` and `ml/`.
+- Account erasure and data export cover every new user-owned table. Audit log has new events and redacted keys.
+- CI: new `data-and-ml` job, feature library tests, Bandit over `pipelines/`.
+
+### Known limits
+- No pilot with real users; email model never evaluated on real mail; pipeline image and dbt not built or adopted; CI changes not yet run on GitHub.
+
 ## Specification rewrite and constitution 1.1.0 (2026-12-18, documentation only)
 
 ### Changed
