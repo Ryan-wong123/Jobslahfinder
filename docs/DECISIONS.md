@@ -13,6 +13,10 @@ the agent recorded a default and the owner has not yet confirmed it.
 
 The first live refresh, after the role existed, failed with `failed to resolve host 'postgres'`: `docker-compose.prod.yml` assigns networks per service and had no entry for the pipeline, so it stayed on the legacy `internal` network where postgres is not attached. Fixed by giving the pipeline the `data` (database) and `outbound` (open-data hosts) networks, like the worker; its hardening is unchanged (read-only, no capabilities, 768 MB). A test now checks the entry.
 
+## D-09 Pipeline does not create existing schemas (2026-12-19)
+
+After the network fix, the live refresh reached the database and failed with `permission denied for database jobapp`: `ensure_schema` ran `CREATE SCHEMA IF NOT EXISTS lake_raw`, and PostgreSQL checks the CREATE privilege on the database (and table ownership for indexes) before looking at `IF NOT EXISTS`. The pipeline role correctly has neither, because migration `0014a` owns those objects. `ensure_schema` now first checks that the schemas, metadata tables and index exist and executes nothing when they do. A test reproduces the exact production error with a limited role and then runs the whole pipeline as that role.
+
 ## D-06 Pipeline memory guard lowered to 512 MB (2026-12-19) - DECIDED by the owner
 
 **Evidence**: the first data refresh on the production t3.small was refused by the batch's own check: `673 MB available, at least 1024 MB must stay free`. With the whole stack running the host has about 673 MB free, so the original 1 GB guard could never pass, and SC-111 (at least 1 GB free in normal use) is **not met on the real host**.

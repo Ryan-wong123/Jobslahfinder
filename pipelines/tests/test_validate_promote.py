@@ -113,3 +113,40 @@ def test_cli_commands_and_exit_codes(engine, registry, contracts, fixture_dir, m
     assert cli.main(["promote", str(bad), "--json"]) == 1
     assert json.loads(capsys.readouterr().out)["result"]["status"] == "quarantined"
     assert cli.main(["promote", str(good)]) == 0 and "unchanged" in capsys.readouterr().out
+
+
+# ---- production privilege model (found by the first live run) ----
+
+def test_schema_in_place_is_detected_and_ensure_schema_then_runs_no_ddl(engine, registry, contracts, fixture_dir) -> None:
+    import uuid
+
+    from pipelines import db
+
+    role = f"pipeline_limited_{uuid.uuid4().hex[:8]}"  # roles are cluster-wide, so use a unique name and drop it afterwards
+    with engine.begin() as conn:
+        assert db.schema_in_place(conn) is False
+        db.ensure_schema(conn)
+        assert db.schema_in_place(conn) is True
+    # a role that may not create schemas or indexes (as in production) must still be able to run the pipeline against existing objects
+    with engine.begin() as conn:
+        conn.execute(text(f"CREATE ROLE {role} LOGIN PASSWORD 'x' NOSUPERUSER NOCREATEDB NOCREATEROLE"))
+        conn.execute(text(f"GRANT USAGE, CREATE ON SCHEMA lake_raw, lake_staging, analytics TO {role}"))
+        conn.execute(text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA lake_raw, lake_staging, analytics TO {role}"))
+        conn.execute(text(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA lake_raw, lake_staging, analytics TO {role}"))
+    limited_url = engine.url.set(username=role, password="x")
+    import sqlalchemy as sa
+
+    limited = sa.create_engine(limited_url, poolclass=sa.pool.NullPool)
+    try:
+        with limited.begin() as conn:
+            with pytest.raises(sa.exc.ProgrammingError):
+                conn.execute(text("CREATE SCHEMA IF NOT EXISTS lake_raw"))  # the failure seen in production
+        with limited.begin() as conn:
+            db.ensure_schema(conn)  # no error: nothing is executed
+        report = Pipeline(limited, registry, contracts, LocalFiles(fixture_dir)).run()
+        assert report.outcome == "success" and all(r.status == "promoted" for r in report.sources)
+    finally:
+        limited.dispose()
+        with engine.begin() as conn:
+            conn.execute(text(f"DROP OWNED BY {role}"))
+            conn.execute(text(f"DROP ROLE {role}"))
