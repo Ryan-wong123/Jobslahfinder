@@ -413,3 +413,17 @@ def test_the_api_may_answer_200_or_201_but_the_file_host_must_answer_200(registr
     with pytest.raises(FetchError) as caught:
         fetcher.download_dataset(source(registry))
     assert caught.value.reason == "http_status"
+
+
+def test_deferred_sources_are_registered_with_their_shape_but_never_fetched(registry) -> None:
+    deferred = [s for s in registry.sources.values() if s.status == "columns_verified_deferred"]
+    assert len(deferred) == 8
+    fetcher, net, _ = build(registry, {})
+    for deferred_source in deferred:
+        assert deferred_source.columns and deferred_source.dataset_id and deferred_source.verified_on is not None
+        assert not deferred_source.downloadable  # only status "verified" is ever fetched
+        with pytest.raises(FetchError) as caught:
+            fetcher.download_dataset(deferred_source)
+        assert caught.value.reason == "source_not_verified"
+    assert net.requests == []
+    assert not [s for s in registry.sources.values() if s.status == "ids_verified_columns_pending"]

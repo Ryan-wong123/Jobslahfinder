@@ -32,7 +32,7 @@ RULE_ACTIVITY = {
     ActivityType.SUBMIT_JOB_APPLICATION: "submit_job_application",
     ActivityType.REGISTER_EMPLOYMENT_AGENCY: "register_employment_agency",
     ActivityType.CAREER_EVENT_WORKSHOP_SEMINAR: "career_event_workshop_seminar",
-    ActivityType.SKILLS_TRAINING_ADVISORY_SSG: "skills_training_advisory_ssg",
+    ActivityType.CAREERS_SKILLS_COMMUNITY_WORKSHOP: "careers_skills_community_workshop",
     ActivityType.NETWORK_WITH_INDUSTRY_PROFESSIONAL: "network_with_industry_professional",
     ActivityType.APPLY_JOB_ATTACHMENT_PROGRAMME: "apply_job_attachment_programme",
     ActivityType.ATTEND_TRAINING_COURSE: "attend_training_course",

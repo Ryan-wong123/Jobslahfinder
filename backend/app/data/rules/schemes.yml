@@ -45,26 +45,25 @@ rules:
 
   - rule_key: jobseeker_support.points_table
     kind: scheme
-    # Official "List of activities" PDF. "period" is the activity period in the document (the scheme's monthly period).
+    # Official "List of activities" PDF, version 8, read in full on 2026-12-19 (all 13 activities). "period" is the activity period in the document (the scheme's monthly period).
     value:
       - {activity: careers_finder_quiz,        points: 2, max_times: 1, max_points: 2}
-      - {activity: career_coaching_or_advisory, points: 4, max_times: 1, max_points: 1,
-         note: "The PDF text says 4 points but also '1 time (max. 1 point)'. Likely a typo in the source; owner to check the PDF. Until resolved the tracker shows 4 points and flags the inconsistency."}
+      - {activity: career_coaching_or_advisory, points: 4, max_times: 1, max_points: 4}   # v8 resolves the earlier "max. 1 point" wording: "1 time (max. 4 point)"
       - {activity: browse_career_content,      points: 1, max_times: 2, max_points: 2}
       - {activity: update_resume_online,       points: 2, max_times: 1, max_points: 2}
       - {activity: submit_job_application,     points: 1, max_times: 5, max_points: 5}
       - {activity: register_employment_agency, points: 1, max_times: 1, max_points: 1}
       - {activity: career_event_workshop_seminar, points: 2, max_times: 3, max_points: 6}
-      - {activity: skills_training_advisory_ssg, points: 1, max_times: 1, max_points: 1}
+      - {activity: careers_skills_community_workshop, points: 1, max_times: 1, max_points: 1}   # new in v8; the separate SSG advisory item is now part of the Career & Skills Advisory entry above
       - {activity: network_with_industry_professional, points: 3, max_times: 1, max_points: 3}
       - {activity: apply_job_attachment_programme, points: 1, max_times: 3, max_points: 3}
       - {activity: attend_training_course,     points: 2, max_times: 1, max_points: 2}
-      - {activity: employment_related_volunteer_programme, points: 2, max_times: null, max_points: null, note: "cap not shown in the text I read"}
-      - {activity: attend_job_interview,       points: 4, max_times: null, max_points: null, note: "cap not shown in the text I read (page ended)"}
-    source_url: https://static.mycareersfuture.gov.sg/jss/docs/List%20of%20Activities.pdf
-    read_on: 2026-12-18
+      - {activity: employment_related_volunteer_programme, points: 2, max_times: null, max_points: null, note: "the official list of activities (v8) states no maximum for this activity"}
+      - {activity: attend_job_interview,       points: 4, max_times: null, max_points: null, note: "the official list of activities (v8) states no maximum for this activity"}
+    source_url: https://static.mycareersfuture.gov.sg/jss/docs/List%20of%20Activities%20v8.pdf
+    read_on: 2026-12-19
     verified_by: "agent, on owner instruction"
-    verified_on: 2026-12-18
+    verified_on: 2026-12-19
 
   - rule_key: grit.eligibility
     kind: scheme

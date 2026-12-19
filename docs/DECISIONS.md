@@ -30,7 +30,7 @@ pro-rated by month, labelled an estimate); the agent verifies schemes, CPF and d
 |------|-------|-------|
 | Retrenchment rules (MOM, TADM) | **Verified** (owner confirmed) | `backend/app/data/rules/retrenchment.yml` |
 | Jobseeker Support eligibility, payout schedule, documents | **Verified** (SWDA, MyCareersFuture scheme site, MOM Annex A) | `schemes.yml` |
-| Jobseeker Support points table | **Verified** from the official List of Activities PDF; one inconsistency flagged (coaching: 4 points but "max 1 point") and two caps not shown | `schemes.yml` |
+| Jobseeker Support points table | **Verified** from the official List of Activities PDF version 8 (re-read in full 2026-12-19): the earlier coaching inconsistency is resolved (4 points, max 4), and the volunteer and interview activities state no maximum | `schemes.yml` |
 | GRIT eligibility | **Verified** (SWDA page published 2026-11-17) | `schemes.yml` |
 | Level-Up, Mid-Career Pathways, Career Conversion | **Verified from `togetherforbetter.gov.sg`**, page last updated 2025-06-30 (may be stale) | `schemes.yml` |
 | Career Health SG | No dedicated eligibility page found; pointer only (`confirm_with_agency`) | `schemes.yml` |

@@ -19,9 +19,9 @@ Anything the product says about entitlements, schemes or rates comes from a rule
 - Dated rules switch by date, not by deployment: the 2026 and 2027 CPF tables have `valid_from` and `valid_until`, and a test
   proves the 2027 table takes over on 2027-01-01.
 
-Verification state on 2026-12-18 is in `docs/DECISIONS.md`. Known open points: one inconsistency in the official Jobseeker
-Support list (career coaching: 4 points but "max 1 point"), two activity caps not visible, and the Level-Up and Mid-Career
-Pathways pages being last updated in 2025.
+Verification state on 2026-12-18 is in `docs/DECISIONS.md`. Resolved 2026-12-19 from the current official List of Activities (version 8): career coaching is 4 points, one time, maximum 4; the volunteer
+and interview activities state no maximum; a new 1-point Careers & Skills for Community workshop activity replaced the separate SkillsFuture Singapore advisory
+item. Still open: the Level-Up and Mid-Career Pathways pages being last updated in 2025.
 
 ### Retrenchment Rights Check
 
@@ -122,7 +122,7 @@ Python row validator, which holds a file in memory and is meant for files up to 
 - dbt is deliberately not used (owner decision D-05): the marts are plain SQL files run by the pipeline. Lineage is the
   table in this document plus `mart_refresh.source_batches`.
 - Retrenchment counts and the unemployment rate were not found as open datasets (see `pipelines/sources.yml`); the marts use re-entry rates and
-  the vacancy ratio. Three further datasets have verified ids but no column check yet.
+  the vacancy ratio. Eight further datasets (five wage breakdowns by industry, major group, establishment size, sex and age, plus 12-month re-entry by age, annual 6-month re-entry by age and job vacancy rate by occupation) were downloaded once on 2026-12-19 through the allowlisted fetcher; their ids, columns, row counts and checksums are recorded in `pipelines/sources.yml` with status `columns_verified_deferred`. They have no data contract or mart because no product feature reads them yet, and `run` never fetches them. To use one, write its contract in `pipelines/contracts/`, add a mart, change its status to `verified`, and add a fixture and tests.
 
 Attribution notice required by the licence (shown on the insights page):
 "Contains information from {dataset name} accessed on {date} from Ministry of Manpower via data.gov.sg, which is made available

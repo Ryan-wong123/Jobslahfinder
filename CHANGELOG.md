@@ -31,6 +31,9 @@
 - Removed the unused `rule_records` table from migration `0014` (rules are YAML files); if you applied `0014` to a database you keep, run `DROP TABLE IF EXISTS rule_records`.
 - Task, data-model and contract text reconciled with what was built.
 
+- Jobseeker Support points table re-read from the current official list (version 8): coaching is 4 points, max 4; new Careers & Skills for Community workshop activity (replaces the separate SkillsFuture Singapore advisory type in the activity allowlist).
+- Eight further MOM datasets verified (columns, rows, checksums) and recorded as deferred in `pipelines/sources.yml`.
+
 ### Fixed
 - Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
 - Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.

@@ -7,7 +7,7 @@ import pytest
 
 from app.services.rules import RuleStatus, load_rule_files, parse_rules
 
-TODAY = date(2026, 12, 18)
+TODAY = date(2026, 12, 19)
 
 
 def _rule(**overrides):

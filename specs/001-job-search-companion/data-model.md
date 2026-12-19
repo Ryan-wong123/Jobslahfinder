@@ -52,7 +52,7 @@ The calculation route persists nothing; only an explicit save writes this row. M
 | Column | Type | Notes |
 |--------|------|-------|
 | id, user_id | | |
-| activity_type | enum | allowlist mirroring the official Jobseeker Support activity list: `careers_finder_quiz`, `career_coaching_or_advisory`, `browse_career_content`, `update_resume_online`, `submit_job_application`, `register_employment_agency`, `career_event_workshop_seminar`, `skills_training_advisory_ssg`, `network_with_industry_professional`, `apply_job_attachment_programme`, `attend_training_course`, `employment_related_volunteer_programme`, `attend_job_interview`, `other` |
+| activity_type | enum | allowlist mirroring the official Jobseeker Support activity list: `careers_finder_quiz`, `career_coaching_or_advisory`, `browse_career_content`, `update_resume_online`, `submit_job_application`, `register_employment_agency`, `career_event_workshop_seminar`, `careers_skills_community_workshop`, `network_with_industry_professional`, `apply_job_attachment_programme`, `attend_training_course`, `employment_related_volunteer_programme`, `attend_job_interview`, `other` |
 | occurred_on | date NOT NULL | not in the future by more than 1 day |
 | note | varchar(200) NULL | plain text |
 | application_id | int NULL FK applications ON DELETE SET NULL | |

@@ -39,7 +39,7 @@ export type EligibilityResult = { schemes: SchemeResult[]; disclaimer: string; c
 
 export const ACTIVITY_TYPES = [
   "CAREERS_FINDER_QUIZ", "CAREER_COACHING_OR_ADVISORY", "BROWSE_CAREER_CONTENT", "UPDATE_RESUME_ONLINE", "SUBMIT_JOB_APPLICATION", "REGISTER_EMPLOYMENT_AGENCY",
-  "CAREER_EVENT_WORKSHOP_SEMINAR", "SKILLS_TRAINING_ADVISORY_SSG", "NETWORK_WITH_INDUSTRY_PROFESSIONAL", "APPLY_JOB_ATTACHMENT_PROGRAMME", "ATTEND_TRAINING_COURSE",
+  "CAREER_EVENT_WORKSHOP_SEMINAR", "CAREERS_SKILLS_COMMUNITY_WORKSHOP", "NETWORK_WITH_INDUSTRY_PROFESSIONAL", "APPLY_JOB_ATTACHMENT_PROGRAMME", "ATTEND_TRAINING_COURSE",
   "EMPLOYMENT_RELATED_VOLUNTEER_PROGRAMME", "ATTEND_JOB_INTERVIEW", "OTHER"
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
@@ -51,7 +51,7 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   SUBMIT_JOB_APPLICATION: "Submitted a job application",
   REGISTER_EMPLOYMENT_AGENCY: "Registered with an employment agency",
   CAREER_EVENT_WORKSHOP_SEMINAR: "Attended a career event, workshop or seminar",
-  SKILLS_TRAINING_ADVISORY_SSG: "Skills and Training Advisory (SkillsFuture Singapore)",
+  CAREERS_SKILLS_COMMUNITY_WORKSHOP: "Attended a Careers & Skills for Community workshop",
   NETWORK_WITH_INDUSTRY_PROFESSIONAL: "Networked with an industry professional",
   APPLY_JOB_ATTACHMENT_PROGRAMME: "Applied for a job attachment programme",
   ATTEND_TRAINING_COURSE: "Started a training course",

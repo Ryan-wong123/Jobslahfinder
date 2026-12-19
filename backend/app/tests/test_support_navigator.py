@@ -20,7 +20,7 @@ from app.services.support_navigator import Profile, Residency as R, evaluate
 from app.tests.application_helpers import add, audit_events, signed_in
 from app.tests.companion_support import companion_client, companion_db, login, make_user  # noqa: F401  (fixtures)
 
-TODAY = date(2026, 12, 18)
+TODAY = date(2026, 12, 19)
 RULES = load_rule_files(today=TODAY)
 
 
@@ -253,7 +253,7 @@ def fill(db, user_id, entries):
     db.commit()
 
 
-def test_the_summary_applies_the_official_caps_and_flags_the_inconsistent_entry(companion_db) -> None:
+def test_the_summary_applies_the_official_caps(companion_db) -> None:
     user = make_user(companion_db, "s@example.com")
     fill(companion_db, user.id, {"SUBMIT_JOB_APPLICATION": 7, "CAREER_COACHING_OR_ADVISORY": 1, "CAREER_EVENT_WORKSHOP_SEMINAR": 4, "ATTEND_JOB_INTERVIEW": 3, "OTHER": 2})
     result = summarise(companion_db, user.id, "2026-12", 1, ruleset=RULES, today=TODAY)
@@ -261,11 +261,29 @@ def test_the_summary_applies_the_official_caps_and_flags_the_inconsistent_entry(
     assert items["SUBMIT_JOB_APPLICATION"]["counted"] == 5 and items["SUBMIT_JOB_APPLICATION"]["points"] == 5          # 5 applications of 1 point each
     assert items["CAREER_EVENT_WORKSHOP_SEMINAR"]["counted"] == 3 and items["CAREER_EVENT_WORKSHOP_SEMINAR"]["points"] == 6  # 3 events of 2 points
     assert items["ATTEND_JOB_INTERVIEW"]["points"] == 12                                                                 # 3 interviews of 4 points (no cap in the source)
-    assert items["CAREER_COACHING_OR_ADVISORY"]["points"] == 4 and items["CAREER_COACHING_OR_ADVISORY"]["uncertain"] is True
+    assert items["CAREER_COACHING_OR_ADVISORY"]["points"] == 4 and items["CAREER_COACHING_OR_ADVISORY"]["uncertain"] is False  # official list v8: 1 time, max 4 points
+    assert items["ATTEND_JOB_INTERVIEW"]["note"] and "no maximum" in items["ATTEND_JOB_INTERVIEW"]["note"]
     assert items["OTHER"]["points"] == 0 and items["OTHER"]["logged"] == 2
     assert result["total_points"] == 5 + 6 + 12 + 4 and result["points_available"] is True
     assert result["target_points"] == 10 and result["target_met"] is True and result["max_payout_sgd"] == 1500
     assert "decides your points and payouts" in result["notice"]
+
+
+def test_an_entry_whose_maximum_is_below_its_own_points_is_flagged_not_trusted(companion_db) -> None:
+    documents = {"s.yml": {"rules": [{"rule_key": "jobseeker_support.points_table", "kind": "scheme", "source_url": "https://jobseekersupport.mycareersfuture.gov.sg/x",
+                                      "verified_by": "t", "verified_on": date(2026, 12, 18), "valid_from": date(2026, 1, 1),
+                                      "value": [{"activity": "career_coaching_or_advisory", "points": 4, "max_times": 1, "max_points": 1}]}]}}
+    user = make_user(companion_db, "inc@example.com")
+    fill(companion_db, user.id, {"CAREER_COACHING_OR_ADVISORY": 1})
+    item = summarise(companion_db, user.id, "2026-12", ruleset=parse_rules(documents, today=TODAY), today=TODAY)["items"][0]
+    assert item["uncertain"] is True and item["points"] == 4 and "inconsistent" in item["note"]
+
+
+def test_the_careers_and_skills_workshop_is_a_one_point_activity_capped_at_one(companion_db) -> None:
+    user = make_user(companion_db, "csc@example.com")
+    fill(companion_db, user.id, {"CAREERS_SKILLS_COMMUNITY_WORKSHOP": 2})
+    item = summarise(companion_db, user.id, "2026-12", ruleset=RULES, today=TODAY)["items"][0]
+    assert (item["logged"], item["counted"], item["points"]) == (2, 1, 1)
 
 
 @pytest.mark.parametrize("scheme_month,target,payout", [(1, 10, 1500), (2, 10, 1250), (3, 10, 1000), (4, 5, 750), (5, 5, 750), (6, 5, 750)])
