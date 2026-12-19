@@ -24,6 +24,23 @@ rights, the support they qualify for, and where each application stands, across 
 
 **Architecture.** Next.js 16 frontend and FastAPI backend behind Nginx on one small AWS VM with PostgreSQL 16, Redis 7 and Celery; the pipeline is a separate offline job (Compose `pipeline` profile, own database role) and the web app only reads the marts.
 
+```mermaid
+flowchart LR
+  subgraph Offline["Offline jobs (no user data)"]
+    DG["data.gov.sg API (allowlisted hosts)"] --> F["fetch.py"] --> RAW[("lake_raw")] --> V["data contracts, quarantine"] --> STG[("lake_staging")] --> M[("analytics marts")]
+    ML["ml/ training (scikit-learn)"] --> ART["model JSON artefact"]
+  end
+  subgraph Web["Web app on one VM"]
+    N["Nginx"] --> FE["Next.js"] --> API["FastAPI"]
+    API --> PG[("PostgreSQL: users, applications, status events")]
+    API --> R[("Redis")]
+    W["Celery worker, beat"] --> PG
+  end
+  M -- "read only" --> API
+  ART -- "pure-Python scorer" --> API
+  RULES["rules/*.yml (source + verified date)"] --> API
+```
+
 **Data sources.** Official MOM datasets on data.gov.sg under the Singapore Open Data Licence v1.0 (resident occupational wages; re-entry after retrenchment by age and occupation; job vacancy to unemployed ratio), plus official agency pages read and recorded as dated rules (MOM, TADM, CPF Board, SkillsFuture, SWDA). The full list with dataset ids is in [`pipelines/sources.yml`](pipelines/sources.yml).
 
 **Reproduce.**
