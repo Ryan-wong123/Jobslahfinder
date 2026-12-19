@@ -23,7 +23,11 @@
 
 ### Verified on real infrastructure (2026-12-19)
 - Pipeline Docker image built and run hardened against the live hosts; database-security script passed; migrations and read services exercised on PostgreSQL 16 with real MOM data.
+- `infra/scripts/acceptance-live.py`: 27 API-level acceptance steps passed against a live server with real PostgreSQL and Redis.
 - Corrected SC-110: the images contain HTTP libraries (Gemini SDK dependencies); the guarantee is that no web, worker or maintenance code makes outbound requests to user-supplied or non-allowlisted addresses.
+
+### Fixed
+- Email suggestion responses serialised `suggested_status` as a plain string into an enum field (a pydantic serializer warning in the server log); it now returns the enum.
 
 ### Known limits
 - No pilot with real users; email model never evaluated on real mail; dbt not adopted; CI changes not yet run on GitHub.

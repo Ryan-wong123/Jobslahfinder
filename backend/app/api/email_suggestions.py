@@ -41,7 +41,8 @@ def _band(row: EmailSuggestion) -> str:
 def _out(row: EmailSuggestion) -> SuggestionOut:
     item = SuggestionOut.model_validate(row)
     item.band = _band(row)
-    item.suggested_status = analysis.STAGE_TO_STATUS.get(row.predicted_stage)  # type: ignore[assignment]
+    suggested = analysis.STAGE_TO_STATUS.get(row.predicted_stage)
+    item.suggested_status = ApplicationStatus(suggested) if suggested else None
     item.confidence = float(row.confidence)
     item.candidates = [CandidateOut(**c) for c in (row.candidates or [])]
     return item
