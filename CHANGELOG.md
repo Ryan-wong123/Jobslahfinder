@@ -43,6 +43,8 @@
 
 - `infra/scripts/acceptance-live.py` now sends an `Origin` header (production's CSRF check needs it), makes the administrator steps optional and always deletes its throwaway accounts; it passed 24 steps against the production site.
 
+- Read-only `host-memory-report.yml` workflow (`infra/scripts/ssm-memory.sh`): prints free memory, swap, container usage against limits, largest processes and recent out-of-memory kills from the production host, to diagnose the memory headroom (SC-111).
+
 ### Fixed
 - Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
 - Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.
