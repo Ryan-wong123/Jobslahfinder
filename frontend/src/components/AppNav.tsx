@@ -51,10 +51,10 @@ export function AppNav() {
   if (!signedIn || isAdmin) return null;
   return (
     <nav aria-label="Main" className="border-b border-zinc-200 bg-white">
-      <ul className="mx-auto flex max-w-6xl gap-1 px-6 py-2 text-sm">
+      <ul className="mx-auto flex max-w-6xl flex-wrap gap-x-1 gap-y-1 px-6 py-2 text-sm">
         {links.map((link) => (
           <li key={link.href}>
-            <Link className="rounded px-3 py-1.5 text-zinc-700 hover:bg-zinc-100" href={link.href}>
+            <Link className="whitespace-nowrap rounded px-3 py-1.5 text-zinc-700 hover:bg-zinc-100" href={link.href}>
               {link.label}
             </Link>
           </li>
