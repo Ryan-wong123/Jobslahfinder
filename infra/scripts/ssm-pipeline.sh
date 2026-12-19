@@ -4,7 +4,8 @@
 # batch container started on demand (infra/scripts/run-pipeline.sh checks free memory first); nothing stays running afterwards.
 #
 # Required env: INSTANCE_ID, DEPLOY_PATH, AWS_REGION
-# Optional env: PIPELINE_SOURCE (one verified source key), PIPELINE_FORCE (true/false), REMOTE_USER (default ubuntu),
+# Optional env: PIPELINE_SOURCE (one verified source key), PIPELINE_FORCE (true/false), PIPELINE_MIN_FREE_MB (memory that must stay free,
+#               256 to 4096, default 512; decision D-06), REMOTE_USER (default ubuntu),
 #               PIPELINE_DRY_RUN=1 (print the remote script and stop; used by the tests)
 set -Eeuo pipefail
 
@@ -13,6 +14,7 @@ set -Eeuo pipefail
 : "${AWS_REGION:?AWS_REGION is required}"
 PIPELINE_SOURCE="${PIPELINE_SOURCE:-}"
 PIPELINE_FORCE="${PIPELINE_FORCE:-false}"
+PIPELINE_MIN_FREE_MB="${PIPELINE_MIN_FREE_MB:-512}"
 REMOTE_USER="${REMOTE_USER:-ubuntu}"
 
 # Everything interpolated into the remote script is validated against a strict allowlist.
@@ -20,6 +22,7 @@ REMOTE_USER="${REMOTE_USER:-ubuntu}"
 [[ "$DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "DEPLOY_PATH must be a simple absolute path." >&2; exit 1; }
 [[ "$REMOTE_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "REMOTE_USER looks invalid." >&2; exit 1; }
 [[ -z "$PIPELINE_SOURCE" || "$PIPELINE_SOURCE" =~ ^[a-z][a-z0-9_]{2,79}$ ]] || { echo "PIPELINE_SOURCE must be a source key." >&2; exit 1; }
+[[ "$PIPELINE_MIN_FREE_MB" =~ ^[0-9]{3,4}$ && "$PIPELINE_MIN_FREE_MB" -ge 256 && "$PIPELINE_MIN_FREE_MB" -le 4096 ]] || { echo "PIPELINE_MIN_FREE_MB must be a whole number from 256 to 4096." >&2; exit 1; }
 case "$PIPELINE_FORCE" in true|false) ;; *) echo "PIPELINE_FORCE must be true or false." >&2; exit 1 ;; esac
 
 ARGS=""
@@ -30,6 +33,7 @@ REMOTE_SCRIPT=$(cat <<REMOTE
 set -Eeuo pipefail
 cd "$DEPLOY_PATH"
 export COMPOSE_FILE="docker-compose.yml:docker-compose.prod.yml"
+export PIPELINE_MIN_FREE_MB="$PIPELINE_MIN_FREE_MB"
 bash infra/scripts/run-pipeline.sh$ARGS 2>&1 | bash infra/scripts/mask-logs.sh
 REMOTE
 )

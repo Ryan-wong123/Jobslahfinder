@@ -3,6 +3,12 @@
 Short records of decisions that shape the specification in `specs/001-job-search-companion/`. Newest first. "Proposed" means
 the agent recorded a default and the owner has not yet confirmed it.
 
+## D-06 Pipeline memory guard lowered to 512 MB (2026-12-19) - DECIDED by the owner
+
+**Evidence**: the first data refresh on the production t3.small was refused by the batch's own check: `673 MB available, at least 1024 MB must stay free`. With the whole stack running the host has about 673 MB free, so the original 1 GB guard could never pass, and SC-111 (at least 1 GB free in normal use) is **not met on the real host**.
+**Decision (owner)**: lower the guard for the pipeline to 512 MB (a workflow input, `min_free_mb`, default 512, allowed 256 to 4096; the script default is also 512). The measured pipeline container peak was about 53 MiB in a sandbox run and compose caps it at 768 MB, so a run should not exhaust the host, but that has not been measured on the host itself.
+**Not resolved**: SC-111 still fails. Options noted for later: tighten container limits, a larger instance, or swap. Record `free -m` and `docker stats` during a real run.
+
 ## D-05 dbt (2026-12-19) - DECIDED: skip
 
 **Decision (owner)**: do not adopt dbt. Transformations stay as plain SQL marts run by `pipelines/runner.py`, tested by the pipeline suite and data contracts.

@@ -34,6 +34,8 @@
 - Jobseeker Support points table re-read from the current official list (version 8): coaching is 4 points, max 4; new Careers & Skills for Community workshop activity (replaces the separate SkillsFuture Singapore advisory type in the activity allowlist).
 - Eight further MOM datasets verified (columns, rows, checksums) and recorded as deferred in `pipelines/sources.yml`.
 
+- Data-refresh workflow gains a `min_free_mb` input (default 512, was a fixed 1,024) after the first production run was refused with 673 MB available (decision D-06; SC-111 is not met on the t3.small).
+
 ### Fixed
 - Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
 - Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.
