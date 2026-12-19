@@ -9,6 +9,10 @@ the agent recorded a default and the owner has not yet confirmed it.
 **Decision (owner)**: add a manual-only workflow, `provision-pipeline-role.yml`, that sets this up on the host through Systems Manager (the same OIDC role and mechanism as deploy and data refresh) instead of the owner typing the commands. The password is generated on the server and never leaves it; output goes through `mask-logs.sh`; only the postgres container is recreated, briefly, with its data volume kept; running it again changes nothing. Tests in `infra/scripts/test-ssm-provision.py` run the remote script against stub commands.
 **Follow-up**: delete the workflow and `infra/scripts/ssm-provision-pipeline.sh` after the first successful run, so no privileged one-off automation stays in the repository.
 
+## D-08 Pipeline network in production (2026-12-19)
+
+The first live refresh, after the role existed, failed with `failed to resolve host 'postgres'`: `docker-compose.prod.yml` assigns networks per service and had no entry for the pipeline, so it stayed on the legacy `internal` network where postgres is not attached. Fixed by giving the pipeline the `data` (database) and `outbound` (open-data hosts) networks, like the worker; its hardening is unchanged (read-only, no capabilities, 768 MB). A test now checks the entry.
+
 ## D-06 Pipeline memory guard lowered to 512 MB (2026-12-19) - DECIDED by the owner
 
 **Evidence**: the first data refresh on the production t3.small was refused by the batch's own check: `673 MB available, at least 1024 MB must stay free`. With the whole stack running the host has about 673 MB free, so the original 1 GB guard could never pass, and SC-111 (at least 1 GB free in normal use) is **not met on the real host**.

@@ -36,6 +36,7 @@
 
 - Data-refresh workflow gains a `min_free_mb` input (default 512, was a fixed 1,024) after the first production run was refused with 673 MB available (decision D-06; SC-111 is not met on the t3.small).
 
+- Production compose: the pipeline service is now on the `data` and `outbound` networks (decision D-08); before this it could not reach postgres.
 - One-time workflow `provision-pipeline-role.yml` and `infra/scripts/ssm-provision-pipeline.sh` to create the pipeline database role on the host (decision D-07); delete after first use.
 
 ### Fixed
