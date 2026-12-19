@@ -55,10 +55,10 @@ with tempfile.TemporaryDirectory() as tmp:
         '  *"pg_isready"*) exit 0;;\n'
         '  *"psql"*) echo "stub psql ok"; exit 0;;\n'
         "esac\nexit 0\n")
-    (bindir / "openssl").write_text('#!/usr/bin/env bash\necho "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"\n')
+    secret = "ab12" * 16  # a fake 64-character value, not a real secret
+    (bindir / "openssl").write_text(f'#!/usr/bin/env bash\necho "{secret}"\n')
     for f in bindir.iterdir():
         f.chmod(f.stat().st_mode | stat.S_IXUSR)
-    secret = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
     (deploy / ".env").write_text("POSTGRES_DB=jobapp\nPIPELINE_DB_PASSWORD=change-me\nPIPELINE_DATABASE_URL=postgresql+psycopg://jobapp_pipeline:change-me@postgres:5432/jobapp\nAPP_DB_PASSWORD=keep-this-value\n")
     log, state = Path(tmp) / "log", Path(tmp) / "state"
     remote = run(DEPLOY_PATH=str(deploy)).stdout
