@@ -21,3 +21,10 @@ Full details, intervals, calibration, failure modes and reproduction commands: [
 Retrenchment benefit ranges, CPF rates and Support Navigator eligibility come from verified official pages stored as data (`backend/app/data/rules/*.yml`, each with a
 source URL, a verified date and a validity window), never from a model. An unverified or expired rule shows "could not be checked". No AI is used for salary
 benchmarks, CPF estimates or runway (FR-086).
+
+## Posting red-flag check: rules only, no model
+
+`backend/app/services/redflags.py` is a fixed, documented rule set (four warning kinds, each flag quotes its phrase and gives a reason). There is **no trained component**: an optional
+classifier was not built because no real labelled postings exist and any model would only learn the author's own templates. It is evaluated on 84 postings written by the agent to
+imitate Singapore wording ([`ml/reports/redflags_report.md`](../ml/reports/redflags_report.md), data sheet notes in `ml/data/DATASHEET.md`). Results are optimistic (same author for rules and test set, one
+labeller): any-warning recall 0.767, 4 of 24 clean postings and 4 of 12 hard negatives received a false flag. The output never says a posting is safe or legitimate.

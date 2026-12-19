@@ -77,3 +77,8 @@ __all__ = [
     "limit_consent_change",
     "limit_list",
 ]
+
+
+def limit_redflags(user_id: int, settings: Settings | None = None) -> None:
+    """Posting warning-sign checks: 60 per hour per user (contracts/api.md)."""
+    check_rate_limit(f"reentry:redflags:user:{user_id}", 60, HOUR, settings)

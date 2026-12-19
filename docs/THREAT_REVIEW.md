@@ -11,6 +11,7 @@ Tools run: Bandit (medium and above) over `backend/app` and `pipelines/pipelines
 | Rules loading (`services/rules.py`) | Tampered or stale rule file changing legal or money output | Rules ship in the image (not user input); loader requires verified-by, verified-on, an approved source host and validity dates; otherwise "unavailable" | `test_rules.py`; unverified and expired cases in Support and Rights tests |
 | Benchmarks and runway | Over-trust of an estimate, input abuse | No AI; bounded integers; estimates labelled with assumptions and sources; PR and work-pass cases refuse rather than approximate | `test_benchmarks.py` |
 | Personal insights and admin metrics | Leaking one user's data to another or to an admin | Every query filtered by user id; admin metrics use only counts grouped by enumerated columns, small groups and complements hidden | `test_insights.py` (other user sees nothing), `test_product_metrics.py` (column scan) |
+| Posting check (`services/redflags.py`) | Regex denial of service, hostile text echoed, over-trust | Patterns use bounded gaps, input capped at 20,000 characters, a timing test on pathological text; only the matched phrase (max 120 characters) is returned and rendered as text; nothing stored or logged; no model or network; output never says safe or legitimate | `test_redflags.py` |
 
 ## Findings
 

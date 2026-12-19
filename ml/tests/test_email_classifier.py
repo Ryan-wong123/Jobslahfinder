@@ -151,3 +151,26 @@ def test_metric_helpers() -> None:
     assert evaluate.macro_f1(["OFFER", "INTERVIEW"], ["OFFER", "INTERVIEW"]) == pytest.approx(0.4)  # only 2 of 5 classes present
     low, high = evaluate.bootstrap_ci(["OTHER"] * 30 + ["OFFER"] * 30, ["OTHER"] * 30 + ["OFFER"] * 30, 1, 200)
     assert low <= high <= 1.0
+
+
+# ------------------------------------------------------------------- red-flag rules (T198) --------------------------------------------
+
+def test_redflag_report_is_what_evaluate_redflags_regenerates() -> None:
+    import evaluate_redflags
+
+    fresh = evaluate_redflags.evaluate()
+    committed = json.loads((ML / "reports/redflags_results.json").read_text())
+    assert fresh == committed, "ml/reports/redflags_* is stale: rerun python ml/evaluate_redflags.py"
+    assert evaluate_redflags.markdown(committed) == (ML / "reports/redflags_report.md").read_text(encoding="utf-8")
+
+
+def test_redflag_test_set_is_well_formed_and_never_says_safe() -> None:
+    import evaluate_redflags
+
+    rows = evaluate_redflags.load_rows()
+    assert len({r["id"] for r in rows}) == len(rows) == 84
+    assert all(set(r["labels"]) <= {"fee_request", "off_platform_contact", "missing_employer_identity", "pressure_wording"} for r in rows)
+    module = backend_modules.load("redflags")
+    for r in rows:
+        out = json.dumps(module.check(r["text"])).lower()
+        assert "safe" not in out and "legitimate" not in out and "genuine posting" not in out

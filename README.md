@@ -72,6 +72,7 @@ checklist in [`tasks.md`](specs/001-job-search-companion/tasks.md); only ticked 
 | **Support Navigator** and Jobseeker Support activity log (`/support`) | Delivered; six hand-prepared profiles ([`docs/support-cases.md`](docs/support-cases.md)) |
 | **Offer, salary and runway tools** (`/benchmarks`): percentile position from official MOM wages, CPF and take-home estimate, runway | Delivered; no AI |
 | **Personal search insights** (`/insights/me`) with small-sample rules | Delivered |
+| **Posting check** (`/redflags`): documented rules for fees, off-platform contact, unnamed employers and pressure wording, with quoted phrases | Delivered as rules only; measured on agent-written postings, optimistic ([`ml/reports/redflags_report.md`](ml/reports/redflags_report.md)) |
 | 2-week pilot with real users | Chosen (D-04), not yet run; no pilot results exist |
 
 Rules shown to users carry an official source and a verified date (see [`docs/DATA_PLATFORM.md`](docs/DATA_PLATFORM.md)); no user

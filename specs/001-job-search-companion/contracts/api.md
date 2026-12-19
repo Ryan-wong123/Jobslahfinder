@@ -75,6 +75,12 @@ No route changes status without `confirm`.
 | `GET /admin/data/quality` | Latest check results and source freshness | No user data. Flags stale sources. |
 | `GET /admin/data/product-metrics` | Aggregate product counts | Returns `users_by_role`, `applications_by_status`, `email_suggestions_by_state`, `totals`, each cell `{count, suppressed}`; groups under 10 are `count: null`, and when exactly one group would be hidden the smallest other group is hidden too; never reads content columns. Audit `admin.product_metrics_view`. |
 
+## Red-flag check (`api/redflags.py`)
+
+| Route | Purpose | Notes |
+|-------|---------|-------|
+| `POST /redflags/check` | Check pasted posting text for warning wording | Authenticated. Body `{text}` (1..20,000 characters, no NUL, not blank, no extra fields). Returns `{rules_version, flags[{rule_id, category, phrase, why}], categories[], summary, note, is_suggestion}`; categories are `fee_request`, `off_platform_contact`, `missing_employer_identity`, `pressure_wording`; at most 12 flags, each phrase at most 120 characters (only the matched phrase is returned, never the surrounding text). With no flags `summary` is "No warning signs found by this check." and the response never says safe or legitimate (FR-089). Stateless: nothing stored or logged, no model, no link fetched. `Cache-Control: no-store`. 60 per hour per user. |
+
 ## Amended carried-forward behaviour
 
 - `PATCH /applications/{id}`: a status change writes an `application_status_events` row in the same transaction (FR-063).

@@ -11,6 +11,7 @@ const links = [
   { href: "/rights", label: "Rights check" },
   { href: "/support", label: "Support" },
   { href: "/benchmarks", label: "Offer check" },
+  { href: "/redflags", label: "Posting check" },
   { href: "/insights", label: "Market insights" },
   { href: "/insights/me", label: "My search" },
   { href: "/routine", label: "Routine" },

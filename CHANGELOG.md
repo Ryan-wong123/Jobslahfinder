@@ -9,6 +9,7 @@
 - **Email suggestions** (`/email-suggestions/*`): pasted text or `.eml`, TF-IDF + logistic regression trained offline in `ml/` and scored in pure Python, keyword baseline, model card, data sheet, labelling guide. Suggestions never change an application without confirmation.
 - **Support Navigator and Jobseeker Support activity log** (`/support`, `/support/*`).
 - **Benchmarks** (`/benchmarks`, `/benchmarks/*`): salary percentile position from official MOM wages, offer comparison with CPF and take-home estimate, runway. No AI.
+- **Posting check** (`/redflags`, `POST /redflags/check`): documented rules for fee requests, off-platform contact, unnamed employers and pressure wording; quotes the matching phrase; never says safe or legitimate. Evaluated on 84 agent-written Singapore-style postings (`ml/reports/redflags_report.md`); no trained component.
 - **Personal insights** (`/insights/me`, `/insights/me/settings`) and administrator product metrics (`/admin/data/product-metrics`, groups under 10 hidden).
 - Documents: `docs/DATA_PLATFORM.md`, `docs/ML.md`, `docs/ANALYSIS.md`, `docs/BASELINE.md`, `docs/DECISIONS.md`, `docs/support-cases.md`, `docs/insight-cases.md`, `docs/PILOT.md`, `docs/PRODUCT_RESEARCH.md`, `docs/THREAT_REVIEW.md`.
 

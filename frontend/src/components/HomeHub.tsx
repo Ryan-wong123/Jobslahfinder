@@ -12,6 +12,7 @@ const workspaces = [
   { label: "Rights check", value: "Know", href: "/rights" },
   { label: "Support", value: "Claim", href: "/support" },
   { label: "Offer check", value: "Compare", href: "/benchmarks" },
+  { label: "Posting check", value: "Verify", href: "/redflags" },
   { label: "Routine", value: "Plan", href: "/routine" },
   { label: "Guide", value: "Learn", href: "/guide" },
   { label: "Resume", value: "Upload", href: "/resumes" }

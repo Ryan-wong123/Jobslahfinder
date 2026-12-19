@@ -8,7 +8,7 @@ from pathlib import Path
 from types import ModuleType
 
 SERVICES = Path(__file__).resolve().parents[1] / "backend" / "app" / "services"
-ALLOWED = {"email_rules", "email_classifier"}
+ALLOWED = {"email_rules", "email_classifier", "redflags"}
 
 
 def load(name: str) -> ModuleType:

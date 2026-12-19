@@ -238,7 +238,7 @@ jobs:
         run: npm run test:frontend-flows
 
       - name: Run feature library tests
-        run: npm run test:consent && npm run test:tracker && npm run test:rights && npm run test:insights && npm run test:email-suggestions && npm run test:support && npm run test:benchmarks && npm run test:personal-insights
+        run: npm run test:consent && npm run test:tracker && npm run test:rights && npm run test:insights && npm run test:email-suggestions && npm run test:support && npm run test:benchmarks && npm run test:personal-insights && npm run test:redflags
 
       - name: Build frontend
         run: npm run build

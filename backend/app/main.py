@@ -16,6 +16,7 @@ from app.api.fit_checks import router as fit_checks_router
 from app.api.interview_prep import router as interview_prep_router
 from app.api.rights_check import router as rights_check_router
 from app.api.routine import router as routine_router
+from app.api.redflags import router as redflags_router
 from app.api.support import router as support_router
 from app.api.guidance import router as guidance_router
 from app.api.insights import router as insights_router
@@ -58,6 +59,7 @@ app.include_router(insights_router)
 app.include_router(email_suggestions_router)
 app.include_router(support_router)
 app.include_router(benchmarks_router)
+app.include_router(redflags_router)
 app.include_router(data_export_router)
 app.mount("/risk-engine", risk_engine_app)
 

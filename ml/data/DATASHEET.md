@@ -20,6 +20,11 @@ Status: licence decisions made 2026-12-18 (task T109). No training data has been
 - **Consented real emails** (T152, **not done**): none had been collected on 2026-12-18. They need the owner's and classmates' written consent and redaction, and are never taken from the app's users (FR-091).
 - **Labelling** (T150 done, T153 partly): the guide was written before any labelling or training. Cohen's kappa could not be computed (no second annotator). Test-retest agreement of a single annotator after
   a week is the stated fallback and has not been done.
+- **Singapore-style red-flag postings** (T198, done): `ml/data/redflags/singapore_style_test.jsonl`, 84 postings built by `ml/data/redflags/build_singapore_style.py`: 12 per warning kind
+  (fee request, off-platform contact, missing employer identity, pressure wording; 3 or 4 of each 12 are deliberate paraphrases the rules do not know), 12 with several warnings, and 24 clean (12 of them hard
+  negatives such as a licensed agency saying "our client", or a real recruiter confirming a time on WhatsApp). Written by the agent, **not real or scraped postings**, fictional employers and numbers,
+  one labeller who labelled what a careful reader would flag. **Used only to evaluate the rule set**, never for training (nothing is trained). The public EMSCAD fraud dataset was not used (US-centric, 2012 to 2014, licence
+  not confirmed above), so there is no public-to-Singapore domain shift to measure; the report says so.
 
 ## Remaining fields
 
