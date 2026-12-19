@@ -40,11 +40,11 @@ Set these on the host (values only you hold; never commit them or paste them int
 - [ ] Run the **Refresh Labour-Market Data** workflow once manually (Actions, leave inputs empty). It runs the pipeline container on the host through SSM, checks free memory first (refuses below 1 GB), and keeps the last good data if a file fails.
 - [ ] Open `/insights` (charts should show 54.9% six-month re-entry for 2026 Q2, matching MOM) and, signed in as admin, `/admin/data` (run, checks, source freshness, no user data).
 - [ ] Confirm `/benchmarks` finds occupations (it returns "not available" until the first load).
-- [ ] While the run is going, record `free -m` and `docker stats` for the acceptance record (SC-111, T197). It scheduled itself for the 5th of each month afterwards.
+- [ ] While the run is going, record `free -m` and `docker stats` for the acceptance record (SC-111, T197). Afterwards it runs by itself on the 5th of each month.
 
 ## 5. Acceptance run on the real host (T197)
 
-- [ ] From a machine that can reach the site, run `python infra/scripts/acceptance-live.py https://YOUR-DOMAIN --admin-email ADMIN_EMAIL` with `ADMIN_PASSWORD` set in the environment. It registers throwaway users, runs 27 API checks and deletes them. The admin account needs two-factor already set up for the script's login path: if it is, use a fresh admin created for the test (the script supports only first-time 2FA setup).
+- [ ] From a machine that can reach the site, run `python infra/scripts/acceptance-live.py https://YOUR-DOMAIN --admin-email ADMIN_EMAIL` with `ADMIN_PASSWORD` set in the environment. It registers throwaway users, runs 27 API checks and deletes them. The script signs in the admin through first-time two-factor setup, so use a fresh admin account created for the test (it cannot log in to an admin that already has two-factor, because it would need your authenticator code).
 - [ ] Walk `specs/001-job-search-companion/quickstart.md` Q-1 to Q-7 in a browser once and note the date and commit in the progress log of `tasks.md`.
 - [ ] Confirm at least 1 GB of host memory stays free in normal use; tick T197 only if it does.
 
