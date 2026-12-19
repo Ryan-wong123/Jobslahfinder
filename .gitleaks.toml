@@ -40,3 +40,9 @@ regexTarget = "line"
 regexes = [
   '''^\s*(-\s*)?(rule_key|key|only_reachable_via):\s*\S.*$''',
 ]
+
+[[allowlists]]
+description = "Fake 64-character value used to test that the provisioning script never prints a generated password (a stub, not a secret)"
+paths = [
+  '''infra/scripts/test-ssm-provision\.py''',
+]
