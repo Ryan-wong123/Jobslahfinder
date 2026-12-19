@@ -53,7 +53,7 @@ cd frontend && npm run lint && npm run typecheck && npm run build && npm run tes
 python -m pipelines run && python -m pipelines analyse   # needs network access to the two allowlisted hosts
 ```
 
-**Limits, stated plainly.** No pilot with real users has been run; the email model was never evaluated on real mail; benefit figures are advisory estimates from public rules; dbt is deliberately not used (the pipeline image was built and run once in a sandbox, not yet in CI or on the VM); CI ran green on this branch by manual dispatch (not yet on `main`); there is no public demo link yet. Nothing in this product is legal, financial or government advice.
+**Limits, stated plainly.** No pilot with real users has been run; the email model was never evaluated on real mail; benefit figures are advisory estimates from public rules; dbt is deliberately not used (the pipeline image was built and run once in a sandbox, not yet in CI or on the VM); the work is merged and deployed to production with a first successful data refresh (the host has less free memory than the stated 1 GB target, see `docs/DECISIONS.md` D-06); there is no public demo link yet. Nothing in this product is legal, financial or government advice.
 
 ## Direction (specified 2026-12-18)
 

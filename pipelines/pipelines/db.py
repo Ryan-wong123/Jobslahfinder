@@ -26,8 +26,28 @@ def engine_from_env() -> Engine:
     return create_engine(url, pool_pre_ping=True)
 
 
+SCHEMAS = ("lake_raw", "lake_staging", "analytics")
+METADATA_TABLES = ("sources", "batches", "raw_rows", "pipeline_runs", "pipeline_check_results")
+METADATA_INDEX = "ix_check_results_run"
+
+
+def schema_in_place(conn: Connection) -> bool:
+    """True when the three schemas, the five run-metadata tables and their index already exist (created by Alembic revision 0014a)."""
+    schemas = {r[0] for r in conn.execute(text("SELECT nspname FROM pg_namespace WHERE nspname = ANY(:n)"), dict(n=list(SCHEMAS)))}
+    tables = {r[0] for r in conn.execute(text("SELECT table_name FROM information_schema.tables WHERE table_schema = 'lake_raw'"))}
+    index = conn.execute(text("SELECT 1 FROM pg_indexes WHERE schemaname = 'lake_raw' AND indexname = :i"), dict(i=METADATA_INDEX)).first()
+    return set(SCHEMAS) <= schemas and set(METADATA_TABLES) <= tables and index is not None
+
+
 def ensure_schema(conn: Connection) -> None:
-    """Create the three schemas and the run-metadata tables if missing (the same objects as Alembic revision 0014a)."""
+    """Create the three schemas and the run-metadata tables if they are missing (the same objects as Alembic revision 0014a).
+
+    In production the migration owns these objects and the pipeline's role may not create schemas or indexes on them: PostgreSQL checks the CREATE
+    privilege on the database (and table ownership for an index) before it looks at ``IF NOT EXISTS``, so running the DDL against existing objects fails
+    with "permission denied". When everything is already in place nothing is executed.
+    """
+    if schema_in_place(conn):
+        return
     for statement in DDL.read_text(encoding="utf-8").split(";\n"):
         if statement.strip():
             conn.execute(text(statement))

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for infra/scripts/ssm-pipeline.sh and run-pipeline.sh (dry run only; no AWS or Docker needed)."""
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,9 @@ check("the memory guard defaults to 512 MB and is exported to the batch", 'expor
 check("the memory guard can be raised", 'export PIPELINE_MIN_FREE_MB="1024"' in run(PIPELINE_MIN_FREE_MB="1024").stdout)
 for bad_guard in ("255", "4097", "50", "abc", "512; id", "0x200"):
     check(f"refuses a memory guard of {bad_guard!r}", run(PIPELINE_MIN_FREE_MB=bad_guard).returncode != 0)
+prod = (ROOT / "docker-compose.prod.yml").read_text()
+block = re.search(r"\n  pipeline:\n((?:    .*\n|\n)+)", prod)
+check("the production compose file puts the pipeline on the data and outbound networks (found by the first live run)", bool(block) and "networks: !override [data, outbound]" in block.group(1), "pipeline is missing from docker-compose.prod.yml")
 check("refuses a bad force value", run(PIPELINE_FORCE="yes; id").returncode != 0)
 check("refuses a bad instance id", run(INSTANCE_ID="i-nope").returncode != 0)
 check("refuses a relative deploy path", run(DEPLOY_PATH="opt/x").returncode != 0)

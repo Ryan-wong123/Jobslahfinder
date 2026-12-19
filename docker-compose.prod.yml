@@ -105,6 +105,12 @@ services:
           pids: 128
           memory: 512m
 
+  # The offline data pipeline (profile "pipeline"): it needs the database (data network) and the official open-data hosts (outbound network).
+  # Without this entry it stayed on the legacy internal network, where postgres is not reachable.
+  pipeline:
+    networks: !override [data, outbound]
+    logging: *default-logging
+
   worker:
     read_only: true
     tmpfs: ["/tmp:size=64m,mode=1777"]

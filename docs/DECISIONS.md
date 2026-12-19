@@ -3,11 +3,19 @@
 Short records of decisions that shape the specification in `specs/001-job-search-companion/`. Newest first. "Proposed" means
 the agent recorded a default and the owner has not yet confirmed it.
 
-## D-07 One-time pipeline role provisioning through Systems Manager (2026-12-19) - DECIDED by the owner
+## D-07 One-time pipeline role provisioning through Systems Manager (2026-12-19) - DONE and removed
 
-**Situation**: the first data refresh reached the database step and stopped with `PIPELINE_DATABASE_URL is not set`: the production `.env` had no pipeline password, so the `jobapp_pipeline` role did not exist.
-**Decision (owner)**: add a manual-only workflow, `provision-pipeline-role.yml`, that sets this up on the host through Systems Manager (the same OIDC role and mechanism as deploy and data refresh) instead of the owner typing the commands. The password is generated on the server and never leaves it; output goes through `mask-logs.sh`; only the postgres container is recreated, briefly, with its data volume kept; running it again changes nothing. Tests in `infra/scripts/test-ssm-provision.py` run the remote script against stub commands.
-**Follow-up**: delete the workflow and `infra/scripts/ssm-provision-pipeline.sh` after the first successful run, so no privileged one-off automation stays in the repository.
+**Situation**: the first data refresh stopped with `PIPELINE_DATABASE_URL is not set`: the production `.env` had no pipeline password, so the `jobapp_pipeline` role did not exist.
+**What was done (owner approved)**: a manual-only workflow ran a script on the host through Systems Manager (the same OIDC role and mechanism as deploy and data refresh). It backed up `.env`, generated the password **on the server** (never printed; output masked), wrote `PIPELINE_DATABASE_URL`, recreated only the postgres container (data volume kept), ran `provision-db-roles.sh` and checked that the role signs in, can create in `lake_raw` and cannot read `public.users`. It succeeded on 2026-12-19 (run 50515046612); an earlier attempt failed harmlessly because the temporary script was not readable by the remote user (fixed in #141).
+**Removed**: the workflow, `infra/scripts/ssm-provision-pipeline.sh` and its test were deleted afterwards so no privileged one-off automation stays in the repository. They remain in Git history (pull requests #140 and #141). `.env.bak-pipeline-<timestamp>` remains on the host; delete it when you are satisfied, because it holds the older production settings.
+
+## D-08 Pipeline network in production (2026-12-19)
+
+The first live refresh, after the role existed, failed with `failed to resolve host 'postgres'`: `docker-compose.prod.yml` assigns networks per service and had no entry for the pipeline, so it stayed on the legacy `internal` network where postgres is not attached. Fixed by giving the pipeline the `data` (database) and `outbound` (open-data hosts) networks, like the worker; its hardening is unchanged (read-only, no capabilities, 768 MB). A test now checks the entry.
+
+## D-09 Pipeline does not create existing schemas (2026-12-19)
+
+After the network fix, the live refresh reached the database and failed with `permission denied for database jobapp`: `ensure_schema` ran `CREATE SCHEMA IF NOT EXISTS lake_raw`, and PostgreSQL checks the CREATE privilege on the database (and table ownership for indexes) before looking at `IF NOT EXISTS`. The pipeline role correctly has neither, because migration `0014a` owns those objects. `ensure_schema` now first checks that the schemas, metadata tables and index exist and executes nothing when they do. A test reproduces the exact production error with a limited role and then runs the whole pipeline as that role.
 
 ## D-06 Pipeline memory guard lowered to 512 MB (2026-12-19) - DECIDED by the owner
 
