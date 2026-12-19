@@ -12,7 +12,8 @@ SCHEDULER_HEARTBEAT = Path("/tmp/celerybeat-heartbeat")
 
 @after_task_publish.connect
 def record_scheduler_dispatch(**kwargs):
-    if settings.service_role == "beat":
+    # The scheduler runs inside the maintenance worker (decision D-10); the standalone "beat" role is kept for local use.
+    if settings.service_role in {"beat", "maintenance"}:
         SCHEDULER_HEARTBEAT.touch(mode=0o600)
 
 

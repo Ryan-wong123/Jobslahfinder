@@ -10,7 +10,7 @@ on:
         type: choice
         required: true
         default: maintenance
-        options: [backend, worker, maintenance, beat, frontend, nginx, redis, postgres]
+        options: [backend, worker, maintenance, frontend, nginx, redis, postgres]
       lines:
         description: How many recent log lines
         type: choice

@@ -1,0 +1,54 @@
+name: Trim Idle Host Services (one time)
+
+# ONE-TIME (decision D-10): stops, disables and masks host services a small cloud VM does not use (multipathd, ModemManager, udisks2, fwupd) to free memory,
+# through AWS Systems Manager with the same short-lived OIDC role as the deploy job. Prints memory before and after. Idempotent. Undo with
+# `sudo systemctl unmask <unit> && sudo systemctl enable --now <unit>`. Delete this workflow and infra/scripts/ssm-trim-host.sh after use.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "trim" to confirm that these idle host services may be stopped
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  trim:
+    name: Trim idle host services
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'trim'
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: trim-host-services
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Validate required secrets
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          EC2_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
+        run: |
+          test -n "$AWS_DEPLOY_ROLE_ARN"
+          test -n "$EC2_INSTANCE_ID"
+
+      - name: Configure AWS credentials (OIDC, short-lived)
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
+          role-session-name: github-trim-host
+
+      - name: Trim through AWS Systems Manager
+        env:
+          INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
+        run: bash infra/scripts/ssm-trim-host.sh

@@ -86,13 +86,13 @@ exit 0
                 assert process.returncode==1
                 if mode=="legacy-failure":
                     assert "--pull never"not in events
-                    assert "stop backend worker maintenance beat"in events
+                    assert "stop backend worker maintenance"in events
                 else:
                     assert "--no-deps --no-build --pull never"in events
                     if mode=="compatible-failure":
                         assert IMAGE+"b"*64 in(root/".env").read_text()
                     else:
-                        assert "stop backend worker maintenance beat"in events
+                        assert "stop backend worker maintenance"in events
             print("PASS deployment decision:",mode)
 
 

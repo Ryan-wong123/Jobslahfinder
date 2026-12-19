@@ -16,7 +16,7 @@ LOG_ERRORS_ONLY="${LOG_ERRORS_ONLY:-false}"
 REMOTE_USER="${REMOTE_USER:-ubuntu}"
 
 # Everything interpolated into the remote script is validated against a strict allowlist.
-case "$LOG_SERVICE" in backend|worker|maintenance|beat|frontend|nginx|redis|postgres) ;; *) echo "Unknown service." >&2; exit 1 ;; esac
+case "$LOG_SERVICE" in backend|worker|maintenance|frontend|nginx|redis|postgres) ;; *) echo "Unknown service." >&2; exit 1 ;; esac
 case "$LOG_LINES" in 25|50|100|200|400) ;; *) echo "LOG_LINES must be 25, 50, 100, 200 or 400." >&2; exit 1 ;; esac
 case "$LOG_ERRORS_ONLY" in true|false) ;; *) echo "LOG_ERRORS_ONLY must be true or false." >&2; exit 1 ;; esac
 [[ "$INSTANCE_ID" =~ ^i-[0-9a-f]{8,17}$ ]] || { echo "INSTANCE_ID looks invalid." >&2; exit 1; }

@@ -20,7 +20,7 @@ def main():
     assert "grep" not in ok.stdout  # not filtered unless asked
     filtered = run(LOG_ERRORS_ONLY="true", LOG_LINES="400", LOG_SERVICE="backend")
     assert filtered.returncode == 0 and "grep -iE" in filtered.stdout and "--tail 400 backend" in filtered.stdout
-    for name in ("backend", "worker", "maintenance", "beat", "frontend", "nginx", "redis", "postgres"):
+    for name in ("backend", "worker", "maintenance", "frontend", "nginx", "redis", "postgres"):
         assert run(LOG_SERVICE=name).returncode == 0, name
     bad_inputs = [
         {"LOG_SERVICE": "maintenance; rm -rf /"}, {"LOG_SERVICE": "../etc"}, {"LOG_SERVICE": "certbot"}, {"LOG_SERVICE": ""},

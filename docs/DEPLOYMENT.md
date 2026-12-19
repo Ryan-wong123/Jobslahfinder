@@ -13,7 +13,7 @@ Internet --443/80--> Nginx (TLS, rate limits, headers)
                        |-- /            -> Next.js frontend   (internal)
                        |-- /api/*       -> FastAPI backend     (internal)
                        `-- /risk-engine -> backend risk engine (internal)
-FastAPI backend + Celery worker + Celery beat -> PostgreSQL, Redis (internal only, never published)
+FastAPI backend + Celery worker + maintenance worker (with the Celery beat scheduler) -> PostgreSQL, Redis (internal only, never published)
 Resume files live in a Docker volume, outside any web root.
 ```
 
@@ -660,7 +660,7 @@ commit with `git log -1 --oneline` on EC2 and run `bash infra/scripts/verify-dep
 | Task | Command (server, in `/opt/jobslahfinder`) |
 | --- | --- |
 | Status of all services | `docker compose ps` |
-| Logs | `docker compose logs --tail=80 backend` (also `worker`, `maintenance`, `nginx`, `frontend`, `beat`) |
+| Logs | `docker compose logs --tail=80 backend` (also `worker`, `maintenance` (which includes the scheduler), `nginx`, `frontend`) |
 | Restart backend and worker | `docker compose up -d --no-build backend worker` |
 | Deploy current `main` on demand | GitHub Actions → **CI/CD** → **Run workflow** → `main` |
 | Take a backup now | `sudo bash infra/scripts/backup-prod.sh` |
@@ -672,7 +672,7 @@ commit with `git log -1 --oneline` on EC2 and run `bash infra/scripts/verify-dep
 - **Your IP changed** (new network, hotspot): SSH stops working. Edit the security group's SSH rule (EC2 -> instance -> Security -> the group -> Edit inbound rules) and set the source to **My IP** again.
 - **Resume extraction suddenly fails** with `parser_failed` and the worker log shows `404 Not Found` from `generativelanguage.googleapis.com`: the Gemini model was retired. Re-run the model test in 7.2 and update `GEMINI_RESUME_MODEL` and `GEMINI_COVER_LETTER_MODEL` in `.env`, then `docker compose up -d --no-build backend worker`.
 - **Never re-generate secrets** once the database exists. `configure-env.sh` already protects the database password; do not edit `POSTGRES_PASSWORD` by hand.
-- **Scheduled jobs:** account mail, reminders, weekly check-in nudges and the account clean-up run from Celery beat (see `backend/app/workers/celery_app.py`). Check `docker compose ps` for the `beat` service.
+- **Scheduled jobs:** account mail, reminders, weekly check-in nudges and the account clean-up run from the Celery beat scheduler inside the maintenance worker (see `backend/app/workers/celery_app.py`). Check `docker compose ps` for the `beat` service.
 - **Updating the risk-engine key or other secrets:** edit `.env` on the server, then `docker compose up -d`.
 
 ---

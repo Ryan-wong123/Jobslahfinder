@@ -34,7 +34,7 @@ flowchart LR
     N["Nginx"] --> FE["Next.js"] --> API["FastAPI"]
     API --> PG[("PostgreSQL: users, applications, status events")]
     API --> R[("Redis")]
-    W["Celery worker, beat"] --> PG
+    W["Celery worker, maintenance worker with scheduler"] --> PG
   end
   M -- "read only" --> API
   ART -- "pure-Python scorer" --> API
@@ -341,7 +341,7 @@ Show logs for one service:
 docker compose logs backend
 docker compose logs frontend
 docker compose logs worker
-docker compose logs beat
+docker compose logs maintenance   # the scheduler runs inside the maintenance worker
 docker compose logs maintenance
 ```
 
@@ -389,8 +389,8 @@ This creates an admin login for `admin@example.com`. The password is not generat
 Use this for changes under `backend/app/` that do not add dependencies or migrations.
 
 ```powershell
-docker compose build backend worker maintenance beat
-docker compose up -d backend worker maintenance beat nginx
+docker compose build backend worker maintenance
+docker compose up -d backend worker maintenance nginx
 docker compose logs --tail=80 backend
 ```
 
@@ -407,21 +407,21 @@ python -m pytest --cov=app --cov-fail-under=70
 Use this when SQLAlchemy models or Alembic migrations changed.
 
 ```powershell
-docker compose build backend worker maintenance beat
+docker compose build backend worker maintenance
 docker compose run --rm backend alembic upgrade head
-docker compose up -d backend worker maintenance beat nginx
+docker compose up -d backend worker maintenance nginx
 docker compose run --rm backend alembic current
 ```
 
 ### Worker Or Scheduled Task Change
 
-Use this for resume extraction, Celery task, or beat schedule changes.
+Use this for resume extraction, Celery task, or schedule changes.
 
 ```powershell
-docker compose build worker beat
-docker compose up -d worker beat nginx
+docker compose build worker maintenance
+docker compose up -d worker maintenance nginx
 docker compose logs --tail=120 worker
-docker compose logs --tail=120 beat
+docker compose logs --tail=120 maintenance
 ```
 
 ### Frontend Code Only
@@ -451,9 +451,9 @@ docker compose up -d frontend nginx
 Use this when `backend/pyproject.toml` or `backend/Dockerfile` changed.
 
 ```powershell
-docker compose build backend worker maintenance beat
-docker compose up -d backend worker maintenance beat nginx
-docker compose up -d --build backend worker beat frontend nginx
+docker compose build backend worker maintenance
+docker compose up -d backend worker maintenance nginx
+docker compose up -d --build backend worker maintenance frontend nginx
 ```
 
 ### Nginx Or Docker Compose Change
@@ -461,7 +461,7 @@ docker compose up -d --build backend worker beat frontend nginx
 Use this when `docker-compose.yml` or files under `infra/nginx/` changed.
 
 ```powershell
-docker compose up -d --build nginx frontend backend worker beat
+docker compose up -d --build nginx frontend backend worker maintenance
 docker compose ps
 ```
 
@@ -597,7 +597,7 @@ GitHub Actions workflows live under `.github/workflows/`:
 - The `Database Migration Check` job inspects Alembic heads, applies migrations to a CI-only PostgreSQL service using placeholder credentials, and verifies the current migration.
 - The `Frontend Checks` job installs frontend dependencies with `npm ci`, runs lint, typecheck, source/flow frontend tests, builds the app, and runs the Selenium smoke suite against a local Next server.
 - The `Security Checks` job runs Bandit, Python dependency auditing, `npm audit`, Gitleaks, and Trivy filesystem/config/security scanning.
-- The `Docker Build` job validates the Docker Compose configuration and builds the backend, frontend, worker, and beat images.
+- The `Docker Build` job validates the Docker Compose configuration and builds the backend, frontend, worker, and maintenance images.
 - The `Deploy To EC2` job runs only for manual workflow dispatch or pushes to `main` after all required jobs pass, then deploys to the configured EC2 host using repository secrets.
 
 The workflows use read-only repository permissions and run on `push` and `pull_request` without `pull_request_target`, so untrusted pull request code is not executed with write tokens. CI is configured to fail closed on backend test failures, frontend lint/type/build failures, migration errors, committed secrets, and high or critical dependency/security findings.
