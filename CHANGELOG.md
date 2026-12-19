@@ -27,11 +27,12 @@
 - Corrected SC-110: the images contain HTTP libraries (Gemini SDK dependencies); the guarantee is that no web, worker or maintenance code makes outbound requests to user-supplied or non-allowlisted addresses.
 
 ### Fixed
+- Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
 - Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.
 - Email suggestion responses serialised `suggested_status` as a plain string into an enum field (a pydantic serializer warning in the server log); it now returns the enum.
 
 ### Known limits
-- No pilot with real users; email model never evaluated on real mail; dbt not adopted; CI changes not yet run on GitHub.
+- No pilot with real users; email model never evaluated on real mail; dbt not adopted; 
 
 ## Specification rewrite and constitution 1.1.0 (2026-12-18, documentation only)
 
