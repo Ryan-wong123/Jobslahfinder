@@ -1,7 +1,7 @@
 """Live-server acceptance walk-through of quickstart Q-1, Q-3 to Q-7 (API level) against a running stack (task T197).
 
-Usage: python infra/scripts/acceptance-live.py BASE_URL --admin-email EMAIL   (the admin account must already exist with role ADMIN and password
-ADMIN_PASSWORD env; two-factor is set up through the real endpoints). It registers throwaway users, uses only fictional data, prints PASS or FAIL per
+Usage: python infra/scripts/acceptance-live.py BASE_URL [--admin-email EMAIL]   (an administrator account is optional: it must already exist with role ADMIN and its
+password in the ADMIN_PASSWORD env var; two-factor is set up through the real endpoints. Without it the administrator steps are reported as SKIP and everything else runs). It registers throwaway users, uses only fictional data, prints PASS or FAIL per
 step, and deletes the throwaway accounts at the end through the real deletion endpoint. Exit code 1 if any step fails. No secrets are printed.
 """
 from __future__ import annotations
@@ -12,6 +12,8 @@ import secrets
 import sys
 import uuid
 from datetime import date, timedelta
+
+from urllib.parse import urlsplit
 
 import pyotp
 import requests
@@ -29,6 +31,9 @@ class Client:
     def __init__(self, base: str) -> None:
         self.base, self.s = base.rstrip("/"), requests.Session()
         self.secret: str | None = None
+        parts = urlsplit(self.base)
+        # A browser sends Origin on state-changing requests and production rejects requests without an allowed origin (CSRF check).
+        self.s.headers["Origin"] = f"{parts.scheme}://{parts.netloc}"
 
     def call(self, method: str, path: str, **kw):
         return self.s.request(method, self.base + path, timeout=30, **kw)
@@ -48,14 +53,29 @@ class Client:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("base")
-    ap.add_argument("--admin-email", required=True)
+    ap.add_argument("--admin-email", default=None, help="optional administrator account; needs ADMIN_PASSWORD in the environment")
     args = ap.parse_args()
     password = "Accept-" + secrets.token_hex(8)
     tag = uuid.uuid4().hex[:8]
     owner, other, admin = Client(args.base), Client(args.base), Client(args.base)
     emails = {"owner": f"owner-{tag}@example.com", "other": f"other-{tag}@example.com"}
+    print(f"throwaway accounts: {emails['owner']} and {emails['other']} (deleted at the end, also on failure)")
+    created: list[Client] = []
+    try:
+        return run_steps(args, password, owner, other, admin, emails, created)
+    finally:
+        for c in created:
+            try:
+                if c.s.cookies.get_dict():
+                    c.call("DELETE", "/me", json={"password": password})
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def run_steps(args, password, owner, other, admin, emails, created) -> int:
     for c, e in ((owner, emails["owner"]), (other, emails["other"])):
         assert c.call("POST", "/auth/register", json={"email": e, "password": password}).status_code == 201
+        created.append(c)
         c.login(e, password)
 
     # Q-1 Rights Check
@@ -120,11 +140,14 @@ def main() -> int:
     check("Q-6 own insights: too few applications gives counts not percentages", ins.status_code == 200 and ins.json()["no_reply_share"]["too_few"] is True and ins.json()["funnel"]["saved"] == 1, ins.text[:200])
     check("Q-6 other user sees an empty funnel", other.call("GET", "/insights/me").json()["funnel"]["saved"] == 0)
     check("Q-6 member cannot open admin product metrics", owner.call("GET", "/admin/data/product-metrics").status_code == 403)
-    admin.login(args.admin_email, os.environ["ADMIN_PASSWORD"])
-    pm = admin.call("GET", "/admin/data/product-metrics")
-    check("Q-6 admin metrics hide small groups and carry no content", pm.status_code == 200 and pm.json()["applications_by_status"]["INTERVIEWING"]["suppressed"] is True and "Bluewater" not in pm.text and "example.com" not in pm.text, pm.text[:200])
-    q = admin.call("GET", "/admin/data/quality")
-    check("Q-2 admin quality view lists sources without user data", q.status_code == 200 and "Bluewater" not in q.text)
+    if args.admin_email and os.environ.get("ADMIN_PASSWORD"):
+        admin.login(args.admin_email, os.environ["ADMIN_PASSWORD"])
+        pm = admin.call("GET", "/admin/data/product-metrics")
+        check("Q-6 admin metrics hide small groups and carry no content", pm.status_code == 200 and pm.json()["applications_by_status"]["INTERVIEWING"]["suppressed"] is True and "Bluewater" not in pm.text and "example.com" not in pm.text, pm.text[:200])
+        q = admin.call("GET", "/admin/data/quality")
+        check("Q-2 admin quality view lists sources without user data", q.status_code == 200 and "Bluewater" not in q.text)
+    else:
+        print("SKIP Q-6 admin product metrics and Q-2 admin quality view (no administrator account supplied)")
 
     # Red-flag check
     rf = owner.call("POST", "/redflags/check", json={"text": "Urgent hiring! WhatsApp us and pay a registration fee."})
