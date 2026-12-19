@@ -73,26 +73,23 @@ def _squash(value: str) -> str:
 
 def check(text: str) -> dict:
     """Return flags (quoted phrase, rule id, category, reason) for ``text``. Deterministic; the same text always gives the same result."""
-    flags: list[Flag] = []
-    seen: set[tuple[str, str]] = set()
-    spans: dict[str, list[tuple[int, int]]] = {c: [] for c in CATEGORIES}
+    found: list[tuple[int, int, Flag]] = []
     for rule_id, category, pattern in _COMPILED:
         for match in pattern.finditer(text):
             if category == "fee_request" and _NEGATION.search(text[max(0, match.start() - 40): match.start()]):
                 continue
-            if any(start <= match.start() and match.end() <= end for start, end in spans[category]):
-                continue  # already covered by a longer phrase of the same kind
-            phrase = _squash(match.group(0))[:MAX_PHRASE]
-            key = (category, phrase.lower())
-            if key in seen:
-                continue
-            seen.add(key)
-            spans[category].append((match.start(), match.end()))
-            flags.append(Flag(rule_id, category, phrase, WHY[category]))
-            if len(flags) >= MAX_FLAGS:
+            found.append((match.start(), match.end(), Flag(rule_id, category, _squash(match.group(0))[:MAX_PHRASE], WHY[category])))
+            if len(found) >= 4 * MAX_FLAGS:
                 break
-        if len(flags) >= MAX_FLAGS:
-            break
+    # A phrase inside a longer phrase of the same kind is the same warning sign: keep the longer one, and one flag per distinct phrase.
+    kept: list[tuple[int, int, Flag]] = []
+    for start, end, flag in sorted(found, key=lambda item: (item[0], -(item[1] - item[0]))):
+        if any(k.category == flag.category and ks <= start and end <= ke for ks, ke, k in kept):
+            continue
+        if any(k.category == flag.category and k.phrase.lower() == flag.phrase.lower() for _, _, k in kept):
+            continue
+        kept.append((start, end, flag))
+    flags = [flag for _, _, flag in kept[:MAX_FLAGS]]
     categories = [c for c in CATEGORIES if any(f.category == c for f in flags)]
     return {
         "rules_version": RULES_VERSION,

@@ -27,6 +27,7 @@
 - Corrected SC-110: the images contain HTTP libraries (Gemini SDK dependencies); the guarantee is that no web, worker or maintenance code makes outbound requests to user-supplied or non-allowlisted addresses.
 
 ### Fixed
+- Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.
 - Email suggestion responses serialised `suggested_status` as a plain string into an enum field (a pydantic serializer warning in the server log); it now returns the enum.
 
 ### Known limits

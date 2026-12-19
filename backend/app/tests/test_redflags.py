@@ -110,3 +110,10 @@ def test_route_is_rate_limited(companion_db, companion_client) -> None:
     signed_in(companion_db, companion_client)
     statuses = [companion_client.post("/redflags/check", json={"text": "hello"}).status_code for _ in range(62)]
     assert statuses[:60] == [200] * 60 and statuses[60] == 429
+
+
+def test_a_phrase_inside_a_longer_phrase_of_the_same_kind_is_one_flag() -> None:
+    result = redflags.check("Pay a registration fee to start.")
+    fees = [f for f in result["flags"] if f["category"] == "fee_request"]
+    assert [f["phrase"] for f in fees] == ["Pay a registration fee"]
+    assert result["summary"] == "1 possible warning sign found by this check."
