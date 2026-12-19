@@ -3,6 +3,12 @@
 Short records of decisions that shape the specification in `specs/001-job-search-companion/`. Newest first. "Proposed" means
 the agent recorded a default and the owner has not yet confirmed it.
 
+## D-07 One-time pipeline role provisioning through Systems Manager (2026-12-19) - DECIDED by the owner
+
+**Situation**: the first data refresh reached the database step and stopped with `PIPELINE_DATABASE_URL is not set`: the production `.env` had no pipeline password, so the `jobapp_pipeline` role did not exist.
+**Decision (owner)**: add a manual-only workflow, `provision-pipeline-role.yml`, that sets this up on the host through Systems Manager (the same OIDC role and mechanism as deploy and data refresh) instead of the owner typing the commands. The password is generated on the server and never leaves it; output goes through `mask-logs.sh`; only the postgres container is recreated, briefly, with its data volume kept; running it again changes nothing. Tests in `infra/scripts/test-ssm-provision.py` run the remote script against stub commands.
+**Follow-up**: delete the workflow and `infra/scripts/ssm-provision-pipeline.sh` after the first successful run, so no privileged one-off automation stays in the repository.
+
 ## D-06 Pipeline memory guard lowered to 512 MB (2026-12-19) - DECIDED by the owner
 
 **Evidence**: the first data refresh on the production t3.small was refused by the batch's own check: `673 MB available, at least 1024 MB must stay free`. With the whole stack running the host has about 673 MB free, so the original 1 GB guard could never pass, and SC-111 (at least 1 GB free in normal use) is **not met on the real host**.
