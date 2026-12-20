@@ -45,7 +45,7 @@
 
 - Read-only `host-memory-report.yml` workflow (`infra/scripts/ssm-memory.sh`): prints free memory, swap, container usage against limits, largest processes and recent out-of-memory kills from the production host, to diagnose the memory headroom (SC-111).
 
-- Memory tuning for the 2 GB host (decision D-10): worker concurrency 1 with a per-child memory cap, `MALLOC_ARENA_MAX=2`, the celery beat scheduler now runs inside the maintenance worker (the separate `beat` container is gone; its health check is folded into the maintenance one), and a one-time workflow to stop idle host services.
+- Memory tuning for the 2 GB host (decision D-10): worker concurrency 1 with a per-child memory cap, `MALLOC_ARENA_MAX=2`, the celery beat scheduler now runs inside the maintenance worker (the separate `beat` container is gone; its health check is folded into the maintenance one), and idle host services stopped through a one-time workflow (deleted after use). Measured result: available memory 698 MB to about 898 MB; SC-111 still about 125 MB short.
 
 ### Fixed
 - Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
