@@ -47,6 +47,8 @@
 
 - Memory tuning for the 2 GB host (decision D-10): worker concurrency 1 with a per-child memory cap, `MALLOC_ARENA_MAX=2`, the celery beat scheduler now runs inside the maintenance worker (the separate `beat` container is gone; its health check is folded into the maintenance one), and idle host services stopped through a one-time workflow (deleted after use). Measured result: available memory 698 MB to about 898 MB; SC-111 still about 125 MB short.
 
+- Front end: a real landing page (what the product is for, a live official re-entry figure, every tool grouped by purpose, how data is treated, where the numbers come from, disclaimer) replacing the old generic "Secure Job Platform" screen; a signed-in dashboard at `/dashboard` listing all tools with descriptions; a "Home" link in the navigation; a small public header for visitors on public pages; product name in the page title. One catalogue (`frontend/src/lib/features.ts`) feeds the landing page and the dashboard, with tests that every card has a page. Signed-in job seekers still land on the board (T026).
+
 ### Fixed
 - Found by the first CI run on this branch: pipeline test fixtures were never committed (hidden by `*.csv` in `.gitignore`); f-string SQL in the labour-market service replaced with SQLAlchemy table constructs; Gitleaks false positives on rule-key names allowlisted; ML retraining check made tolerant of solver rounding. A later full run was green.
 - Red-flag check counted a phrase and a longer phrase containing it ("registration fee" and "pay a registration fee") as two warning signs; the longer one is now kept.

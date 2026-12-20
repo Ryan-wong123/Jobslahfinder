@@ -173,10 +173,16 @@ test("frontend security guardrails avoid unsafe HTML rendering and browser token
   assert.match(readProjectFile("src", "lib", "api.ts"), /cache: "no-store"/);
 });
 
-test("main navigation is for job seekers only; administrators get their links on the admin dashboard", () => {
+test("the job seeker navigation is hidden from administrators, who get their links on the admin dashboard; visitors get only a small public header", () => {
   const nav = readComponent("AppNav");
   assert.match(nav, /user\.role === "ADMIN"/);
-  assert.match(nav, /if \(!signedIn \|\| isAdmin\) return null;/);
+  assert.match(nav, /if \(isAdmin\) return null;/);
   assert.doesNotMatch(nav, /\/admin/);
+  // The visitor header offers only public destinations and sign-in, never the job seeker tools.
+  const visitor = nav.slice(nav.indexOf("if (!signedIn)"), nav.indexOf("return (", nav.indexOf("if (!signedIn)") + 400));
+  assert.match(visitor, /pathname === "\/"/);
+  const visitorMarkup = nav.slice(nav.indexOf('aria-label="Site"'), nav.indexOf("</nav>", nav.indexOf('aria-label="Site"')));
+  for (const href of ["/insights", "/login", "/register"]) assert.ok(visitorMarkup.includes(href), href);
+  for (const tool of ["/rights", "/board", "/support", "/benchmarks", "/redflags"]) assert.ok(!visitorMarkup.includes(tool), tool);
 });
 

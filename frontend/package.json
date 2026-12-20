@@ -13,14 +13,15 @@
     "test:consent": "node scripts/consent.test.mjs",
     "test:tracker": "node scripts/tracker.test.mjs",
     "test:selenium": "python scripts/selenium-app-smoke.py",
-    "test:all": "npm run test:auth-pages && npm run test:frontend-flows && npm run test:consent && npm run test:tracker && npm run test:rights && npm run test:insights && npm run test:email-suggestions && npm run test:support && npm run test:benchmarks && npm run test:personal-insights && npm run test:redflags && npm run test:selenium",
+    "test:all": "npm run test:auth-pages && npm run test:frontend-flows && npm run test:consent && npm run test:tracker && npm run test:rights && npm run test:insights && npm run test:email-suggestions && npm run test:support && npm run test:benchmarks && npm run test:personal-insights && npm run test:redflags && npm run test:features && npm run test:selenium",
     "test:rights": "node scripts/rights.test.mjs",
     "test:insights": "node scripts/insights.test.mjs",
     "test:email-suggestions": "node scripts/email-suggestions.test.mjs",
     "test:support": "node scripts/support.test.mjs",
     "test:benchmarks": "node scripts/benchmarks.test.mjs",
     "test:personal-insights": "node scripts/personal-insights.test.mjs",
-    "test:redflags": "node scripts/redflags.test.mjs"
+    "test:redflags": "node scripts/redflags.test.mjs",
+    "test:features": "node scripts/features.test.mjs"
   },
   "dependencies": {
     "next": "^16.5.2",

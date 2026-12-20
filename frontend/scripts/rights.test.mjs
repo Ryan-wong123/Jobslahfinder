@@ -64,5 +64,8 @@ test("resources open only through the click-through warning component", () => {
 
 test("the main navigation and home hub link to the rights check", () => {
   assert.match(read("src", "components", "AppNav.tsx"), /href: "\/rights"/);
-  assert.match(read("src", "components", "HomeHub.tsx"), /href: "\/rights"/);
+  // the home page and dashboard list every tool from one catalogue
+  assert.match(read("src", "lib", "features.ts"), /href: "\/rights"/);
+  assert.match(read("src", "components", "HomeHub.tsx"), /FeatureGroups/);
+  assert.match(read("src", "components", "DashboardPanel.tsx"), /FeatureGroups/);
 });
